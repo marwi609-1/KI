@@ -144,7 +144,7 @@
     const eyeMat = new THREE.MeshPhysicalMaterial({
       color: 0x080504, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04
     });
-    const eyeGeo = new THREE.SphereGeometry(0.03, 24, 16);
+    const eyeGeo = new THREE.SphereGeometry(0.032, 24, 16);
     const lidMat = new THREE.MeshStandardMaterial({ color: 0x150e0a, roughness: 0.75 });
     const ears = [];
     const earMat = G.Material.createEarMaterial();
@@ -178,7 +178,7 @@
       }
 
       const pivot = new THREE.Object3D();
-      pivot.position.copy(toHead(A.head.local(0.005, 0.105, s * 0.075)));
+      pivot.position.copy(toHead(A.head.local(0.005, 0.10, s * 0.085)));
       const earDir = [
         -0.55 * HD[0] - 0.05 * HN[0], -0.55 * HD[1] - 0.05 * HN[1], s * 0.85
       ];

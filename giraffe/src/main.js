@@ -4,8 +4,8 @@
 (function (G) {
   'use strict';
   const params = new URLSearchParams(location.search);
-  const quality = params.get('q') || 'high';
-  const resolution = { low: 0.022, medium: 0.018, high: 0.015 }[quality] || 0.015;
+  const quality = params.get('q') || 'medium';
+  const resolution = { low: 0.022, medium: 0.017, high: 0.013 }[quality] || 0.017;
 
   const container = document.getElementById('app');
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -69,11 +69,14 @@
       'rear': [fwd.clone().multiplyScalar(-9).add(right.clone().multiplyScalar(2.5)), 0.6, 0],
       'low': [right.clone().multiplyScalar(5.5).add(fwd.clone().multiplyScalar(3.2)), -1.9, 0],
       'legs': [right.clone().multiplyScalar(4.8).add(fwd.clone().multiplyScalar(0.8)), -1.6, -1.4],
-      'head': [right.clone().multiplyScalar(2.4).add(fwd.clone().multiplyScalar(2.6)), 2.0, 1.95]
+      'head': [right.clone().multiplyScalar(2.1).add(fwd.clone().multiplyScalar(1.5)), 0.2, 0]
     };
     const p = presets[name] || presets['three-quarter'];
     const target = c.clone().add(new THREE.Vector3(0, p[2], 0));
-    if (name === 'head') state.giraffe.bones.head.getWorldPosition(target);
+    if (name === 'head') {
+      const hd = state.giraffe.anatomy.head.dir;
+      state.giraffe.bones.head.localToWorld(target.set(hd[0] * 0.3, hd[1] * 0.3, 0));
+    }
     controls.target.copy(target);
     camera.position.copy(target).add(p[0]).add(new THREE.Vector3(0, p[1], 0));
     lastCenter.copy(c);
@@ -86,7 +89,7 @@
     const speedVal = document.getElementById('speedVal');
     speed.addEventListener('input', () => {
       state.loco.targetSpeed = parseFloat(speed.value);
-      speedVal.textContent = parseFloat(speed.value).toFixed(1) + ' m/s';
+      speedVal.textContent = parseFloat(speed.value).toFixed(2) + ' m/s';
     });
     const ts = document.getElementById('timescale');
     const tsVal = document.getElementById('tsVal');

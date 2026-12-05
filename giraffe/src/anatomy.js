@@ -83,7 +83,15 @@
     // --- trunk ---
     P.push(E([0.30, 2.47, 0], [0.82, 0.57, 0.41], { k: 0.1, bones: { chest: 1 }, mat: BODY, name: 'thorax',
       axes: [ang2(-9), perp2(-9)] }));
-    P.push(E([-0.38, 2.38, 0], [0.70, 0.50, 0.43], { k: 0.18, bones: { chest: 0.45, hips: 0.55 }, mat: BODY, name: 'belly' }));
+    P.push(E([-0.36, 2.39, 0], [0.70, 0.50, 0.43], { k: 0.18, bones: { chest: 0.45, hips: 0.55 }, mat: BODY, name: 'belly',
+      axes: [ang2(7), perp2(7)] }));
+    // bony landmarks that read through the skin
+    for (const s of [1, -1]) {
+      P.push(E([-0.66, 2.56, s * 0.29], [0.10, 0.07, 0.06], { k: 0.09, bones: { hips: 1 }, mat: BODY, name: 'hipPoint' }));
+      P.push(E([-1.33, 2.30, s * 0.11], [0.07, 0.08, 0.07], { k: 0.08, bones: { hips: 1 }, mat: BODY, name: 'pinBone' }));
+      P.push(E([0.05, 2.25, s * 0.36], [0.45, 0.30, 0.08], { k: 0.16, bones: { chest: 1 }, mat: BODY, name: 'ribs',
+        axes: [ang2(-4), perp2(-4)] }));
+    }
     P.push(E([-0.95, 2.36, 0], [0.46, 0.31, 0.31], { k: 0.16, bones: { hips: 1 }, mat: BODY, name: 'croup',
       axes: [ang2(-20), perp2(-20)] }));
     P.push(C([0.50, 3.07, 0], [-1.02, 2.50, 0], [0.25, 0.16], [0.18, 0.24],
@@ -94,7 +102,7 @@
 
     // --- neck ---
     const dv = [0.46, 0.39, 0.33, 0.285, 0.248, 0.214, 0.184, 0.158];
-    const lat = [0.29, 0.235, 0.195, 0.165, 0.145, 0.128, 0.112, 0.10];
+    const lat = [0.30, 0.25, 0.212, 0.182, 0.16, 0.14, 0.122, 0.106];
     const nb = i => i < 0 ? 'chest' : i > 6 ? 'head' : 'neck' + i;
     for (let i = 0; i < 7; i++) {
       const fsA = 1.15 + i * 0.12, fsB = 1.15 + (i + 1) * 0.12;
@@ -110,7 +118,7 @@
     for (let i = 1; i < 7; i++) {
       const a = add(NJ[i], mul(perp2(neckAngles[i]), dv[i] - 0.005));
       const b = add(NJ[i + 1], mul(perp2(neckAngles[Math.min(i + 1, 6)]), dv[i + 1] - 0.005));
-      P.push(C(a, b, [0.068, 0.024], [0.06, 0.021], {
+      P.push(C(a, b, [0.085, 0.026], [0.075, 0.022], {
         up: perp2(neckAngles[i]), k: 0.025,
         bones: { [nb(i - 1)]: 0.5, [nb(i)]: 0.5 }, bonesB: { [nb(i)]: 0.5, [nb(i + 1)]: 0.5 },
         mat: { mane: 1, fs: 2 }, name: 'mane' + i
@@ -125,10 +133,10 @@
     const hr = r => r.map(x => x * HS);
     const hE = (u, v, w, r, o) => P.push(E(H(u, v, w), hr(r), Object.assign({ axes: hAx, bones: HB }, o)));
     const hC = (a, b, ra, rb, o) => P.push(C(H(...a), H(...b), hr(ra), hr(rb), Object.assign({ up: HN, bones: HB }, o)));
-    hE(0.07, 0.055, 0, [0.145, 0.12, 0.105], { k: 0.08 * HS, mat: HM, name: 'cranium' });
+    hE(0.07, 0.055, 0, [0.145, 0.12, 0.118], { k: 0.08 * HS, mat: HM, name: 'cranium' });
     hE(-0.02, 0.01, 0, [0.10, 0.11, 0.088], { k: 0.09 * HS, bones: { head: 0.7, neck6: 0.3 }, mat: HM, name: 'poll' });
     hE(0.0, -0.085, 0, [0.11, 0.075, 0.075], { k: 0.08 * HS, bones: { head: 0.6, neck6: 0.4 }, mat: HM, name: 'throat' });
-    hE(0.22, 0.075, 0, [0.13, 0.075, 0.085], { k: 0.07 * HS, mat: HM, name: 'forehead' });
+    hE(0.21, 0.075, 0, [0.13, 0.075, 0.095], { k: 0.07 * HS, mat: HM, name: 'forehead' });
     hC([0.22, 0.035, 0], [0.48, 0.0, 0], [0.088, 0.072], [0.068, 0.056], { k: 0.07 * HS, mat: { fs: 3.0, pat: 0.55 }, name: 'face' });
     hE(0.27, 0.115, 0, [0.05, 0.035, 0.035], { k: 0.04 * HS, mat: HM, name: 'boss' });
     hE(0.52, -0.04, 0, [0.08, 0.075, 0.066], { k: 0.06 * HS, mat: { fs: 3, pat: 0.0, nose: 0.15 }, name: 'muzzle' });
@@ -140,8 +148,8 @@
       hE(0.165, 0.065, s * 0.083, [0.05, 0.035, 0.03], { k: 0.035 * HS, mat: HM, name: 'brow' });
       hE(0.14, 0.03, s * 0.07, [0.055, 0.045, 0.032], { k: 0.035 * HS, mat: HM, name: 'orbit' });
       // ossicones with tufted tips
-      hC([0.05, 0.12, s * 0.045], [-0.025, 0.262, s * 0.078], [0.033, 0.033], [0.029, 0.029], { k: 0.035 * HS, mat: { fs: 3.5, pat: 0.3 }, name: 'ossicone' });
-      hE(-0.03, 0.272, s * 0.08, [0.042, 0.04, 0.04], { k: 0.025 * HS, mat: { hair: 1, pat: 0 }, name: 'ossitip' });
+      hC([0.05, 0.12, s * 0.052], [-0.025, 0.262, s * 0.088], [0.033, 0.033], [0.029, 0.029], { k: 0.035 * HS, mat: { fs: 3.5, pat: 0.3 }, name: 'ossicone' });
+      hE(-0.03, 0.272, s * 0.09, [0.042, 0.04, 0.04], { k: 0.025 * HS, mat: { hair: 1, pat: 0 }, name: 'ossitip' });
     }
 
     // --- tail ---
@@ -168,6 +176,10 @@
       P.push(C([0.42, 3.0, s * 0.12], [0.96, 2.36, s * 0.19], [0.14, 0.07], [0.15, 0.1],
         { up: perp2(-50), k: 0.12, bones: { [bn('scap')]: 0.6, chest: 0.4 }, bonesB: { [bn('scap')]: 0.8, [bn('hum')]: 0.2 }, mat: BODY, name: 'scapula' }));
       P.push(E([1.0, 2.33, s * 0.2], [0.12, 0.12, 0.1], { k: 0.1, bones: { [bn('hum')]: 0.5, [bn('scap')]: 0.5 }, mat: BODY, name: 'ptshoulder' }));
+      P.push(C([0.47, 2.95, s * 0.21], [0.88, 2.42, s * 0.27], [0.035, 0.03], [0.05, 0.04],
+        { up: [0, 0, 1], k: 0.08, bones: { [bn('scap')]: 0.85, chest: 0.15 }, mat: BODY, name: 'scapSpine' }));
+      P.push(E([0.86, 2.38, s * 0.27], [0.13, 0.17, 0.07], { k: 0.09, bones: { [bn('scap')]: 0.4, [bn('hum')]: 0.6 }, mat: BODY,
+        axes: [ang2(-60), perp2(-60)], name: 'deltoid' }));
       P.push(E([0.74, 2.10, s * 0.21], [0.2, 0.22, 0.13], { k: 0.12, bones: { [bn('hum')]: 0.6, [bn('scap')]: 0.2, chest: 0.2 }, mat: BODY,
         axes: [ang2(-55), perp2(-55)], name: 'triceps' }));
       // forearm

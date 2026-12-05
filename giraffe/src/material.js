@@ -57,6 +57,15 @@
     uniform vec3 uHeadDir;
     uniform vec3 uHeadUp;
 
+    // derivative-based bump (no tangents needed)
+    vec3 g_bump(vec3 surfPos, vec3 n, float h) {
+      vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
+      vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+      float det = dot(sx, r1) * (gl_FrontFacing ? 1.0 : -1.0);
+      vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+      return normalize(abs(det) * n - grad);
+    }
+
     vec3 giraffeCoat(vec3 p, vec3 n, vec4 mA, vec4 mB, out float rough) {
       float hoof = mA.x, hair = mA.y, mane = mA.z, nose = mA.w;
       float fs = mB.x, patAmt = clamp(mB.y, 0.0, 1.0);
@@ -65,7 +74,7 @@
       // Pattern frequency varies over the body (fine on face/legs, coarse on
       // the trunk). Scaling p directly would shear the cells wherever the
       // frequency changes, so evaluate two fixed frequency levels and morph.
-      float cellSize = 0.25;
+      float cellSize = 0.28;
       vec3 w = vec3(g_fbm(p * 5.0), g_fbm(p * 5.0 + 7.3), g_fbm(p * 5.0 + 3.1)) - 0.5;
       vec3 jit = (vec3(g_noise(p * 31.0), g_noise(p * 31.0 + 4.7), g_noise(p * 31.0 + 9.2)) - 0.5) * 0.10;
       float lv = clamp(log(max(fs, 1.0)) / log(1.55), 0.0, 3.999);
@@ -84,7 +93,7 @@
       pc *= 0.9 + 0.2 * g_fbm(p * 14.0);
 
       // cream reticulation, warmer on the body, whiter on the legs
-      vec3 cream = mix(vec3(0.66, 0.53, 0.35), vec3(0.70, 0.62, 0.48), smoothstep(1.6, 0.6, p.y));
+      vec3 cream = mix(vec3(0.66, 0.53, 0.35), vec3(0.62, 0.53, 0.40), smoothstep(1.6, 0.6, p.y));
       cream = mix(cream, vec3(0.55, 0.47, 0.38), smoothstep(0.45, 0.05, p.y));   // dusty fetlocks
       cream *= 0.93 + 0.1 * g_fbm(p * 11.0);
 
@@ -103,12 +112,13 @@
       float hw = dot(hp, hl);
       float onHead = smoothstep(-0.12, -0.02, hu) * step(length(hp), 0.9);
       // pale muzzle and cheeks, dark eye patches
-      coat = mix(coat, vec3(0.30, 0.20, 0.12), onHead * smoothstep(0.42, 0.62, hu) * 0.8);
+      coat = mix(coat, vec3(0.36, 0.24, 0.14), onHead * smoothstep(0.30, 0.50, hu) * 0.75);
+      coat = mix(coat, vec3(0.24, 0.16, 0.10), onHead * smoothstep(0.52, 0.66, hu) * 0.6);
       // nostrils: two slits on top of the muzzle
       float nsl = length(vec2((hu - 0.555) * 2.2, (abs(hw) - 0.035) * 6.0 + (hu - 0.555) * 2.0));
       float nostril = onHead * (1.0 - smoothstep(0.035, 0.06, nsl)) * step(-0.04, hv);
       // mouth line
-      float mouth = onHead * smoothstep(0.40, 0.48, hu) * (1.0 - smoothstep(0.004, 0.012, abs(hv + 0.098 + 0.06 * (hu - 0.5))));
+      float mouth = onHead * smoothstep(0.52, 0.58, hu) * (1.0 - smoothstep(0.003, 0.010, abs(hv + 0.112 + 0.05 * (hu - 0.6))));
 
       // ---- hair, mane, hooves, bare skin ----
       vec3 skinDark = vec3(0.10, 0.075, 0.065);
@@ -116,8 +126,9 @@
       coat = mix(coat, skinDark * 0.6, clamp(nostril + mouth * 0.9, 0.0, 1.0));
 
       float strands = g_noise(vec3(p.x * 140.0, p.y * 10.0, p.z * 140.0));
-      vec3 maneCol = mix(vec3(0.09, 0.04, 0.015), vec3(0.24, 0.11, 0.04), strands) * (0.8 + 0.3 * inPatch);
-      coat = mix(coat, maneCol, smoothstep(0.2, 0.8, mane));
+      float bristle = g_noise(vec3(p.x * 220.0 + p.y * 150.0, p.y * 25.0 - p.x * 18.0, p.z * 260.0));
+      vec3 maneCol = mix(vec3(0.05, 0.022, 0.01), vec3(0.20, 0.09, 0.035), bristle * bristle);
+      coat = mix(coat, maneCol, smoothstep(0.25, 0.85, mane));
       vec3 hairCol = vec3(0.025, 0.02, 0.018) * (0.6 + 0.8 * strands);
       coat = mix(coat, hairCol, smoothstep(0.15, 0.7, hair));
       vec3 hoofCol = vec3(0.075, 0.068, 0.062) * (0.8 + 0.35 * g_noise(vec3(p.x * 40.0, p.y * 300.0, p.z * 40.0)));
@@ -163,6 +174,15 @@
           diffuseColor.rgb = giraffeCoat(vRest, normalize(vRestN), vMatA, vMatB, g_rough);`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = g_rough;`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            // short hair: fine streaks along the (mostly downward) hair flow, faded with distance
+            float px = length(fwidth(vRest));
+            float fade = 1.0 - smoothstep(0.002, 0.008, px);
+            float hh = g_noise(vec3(vRest.x * 260.0, vRest.y * 70.0, vRest.z * 260.0)) * 0.0007
+                     + g_noise(vRest * 45.0) * 0.0012;
+            normal = g_bump(-vViewPosition, normal, hh * fade);
+          }`)
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
           float g_ao = clamp(vMatB.z, 0.0, 1.0);
           reflectedLight.indirectDiffuse *= g_ao;
@@ -189,11 +209,11 @@
         .replace('#include <color_fragment>', `#include <color_fragment>
           float u = vEarUv.x, vv = vEarUv.y;
           float hairN = g_noise(vec3(u * 60.0, vv * 6.0, 1.0));
-          vec3 outer = mix(vec3(0.62, 0.42, 0.24), vec3(0.42, 0.22, 0.09), smoothstep(0.55, 0.95, u));
-          outer *= 0.9 + 0.2 * g_noise(vec3(u * 25.0, vv * 25.0, 3.0));
-          vec3 inner = mix(vec3(0.86, 0.80, 0.70), vec3(0.62, 0.50, 0.40), smoothstep(0.1, 0.9, abs(vv - 0.5) * 2.0));
-          inner *= 0.85 + 0.25 * hairN;
-          inner = mix(inner, vec3(0.30, 0.22, 0.17), smoothstep(0.0, 0.25, 1.0 - u) * 0.0 + smoothstep(0.75, 1.0, u) * 0.6);
+          vec3 outer = mix(vec3(0.36, 0.20, 0.09), vec3(0.16, 0.07, 0.03), smoothstep(0.6, 0.98, u));
+          outer *= 0.85 + 0.3 * g_noise(vec3(u * 25.0, vv * 25.0, 3.0));
+          vec3 inner = mix(vec3(0.42, 0.32, 0.22), vec3(0.22, 0.13, 0.07), smoothstep(0.45, 0.95, abs(vv - 0.5) * 2.0));
+          inner *= 0.8 + 0.3 * hairN;
+          inner = mix(inner, vec3(0.16, 0.09, 0.05), smoothstep(0.8, 1.0, u) * 0.7);
           diffuseColor.rgb = gl_FrontFacing ? inner : outer;`);
     };
     mat.customProgramCacheKey = () => 'giraffe-ear-v1';

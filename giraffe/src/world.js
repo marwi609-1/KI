@@ -6,7 +6,7 @@
 (function (G) {
   'use strict';
 
-  const SUN_DIR = new THREE.Vector3(-0.55, 0.62, 0.56).normalize();
+  const SUN_DIR = new THREE.Vector3(-0.62, 0.55, 0.56).normalize();
 
   function skyMaterial() {
     return new THREE.ShaderMaterial({
@@ -27,16 +27,16 @@
         void main() {
           vec3 d = normalize(vDir);
           float h = d.y;
-          vec3 zenith = vec3(0.16, 0.34, 0.66);
-          vec3 horizon = vec3(0.70, 0.75, 0.78);
-          vec3 haze = vec3(0.86, 0.80, 0.70);
+          vec3 zenith = vec3(0.12, 0.29, 0.62);
+          vec3 horizon = vec3(0.62, 0.70, 0.78);
+          vec3 haze = vec3(0.84, 0.76, 0.62);
           vec3 col = mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
           col = mix(haze, col, smoothstep(-0.02, 0.18, h));
           float sd = max(dot(d, uSun), 0.0);
           col += vec3(1.0, 0.85, 0.6) * (pow(sd, 8.0) * 0.25 + pow(sd, 64.0) * 0.5);
           col += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, sd) * 20.0;
           // below the horizon: sunlit dry ground seen through haze (for IBL bounce)
-          vec3 ground = vec3(0.50, 0.42, 0.29);
+          vec3 ground = vec3(0.42, 0.33, 0.20);
           col = mix(col, mix(haze, ground, smoothstep(0.0, -0.25, h)), step(h, 0.0));
           gl_FragColor = vec4(col, 1.0);
         }`
@@ -53,9 +53,9 @@
       float fine = g_noise(vec3(p * 2.5, 1.7));
       float blades = g_noise(vec3(p * 22.0, 4.2));
       float detailFade = 1.0 - smoothstep(0.02, 0.12, pix);
-      vec3 dryGrass = vec3(0.47, 0.39, 0.24);
-      vec3 greenish = vec3(0.33, 0.34, 0.18);
-      vec3 dirt = vec3(0.46, 0.31, 0.20);
+      vec3 dryGrass = vec3(0.37, 0.28, 0.15);
+      vec3 greenish = vec3(0.26, 0.25, 0.12);
+      vec3 dirt = vec3(0.40, 0.25, 0.15);
       vec3 col = mix(dryGrass, greenish, smoothstep(0.45, 0.7, big) * 0.6);
       float bare = smoothstep(0.52, 0.68, mid * 0.7 + big * 0.5);
       col = mix(col, dirt, bare * 0.75);
@@ -88,19 +88,19 @@
     const pos = [], col = [], idx = [];
     let base = 0;
     const rnd = mulberry(7);
-    for (let b = 0; b < 6; b++) {
+    for (let b = 0; b < 5; b++) {
       const ang = rnd() * Math.PI * 2, lean = 0.2 + rnd() * 0.5, hgt = 0.12 + rnd() * 0.22;
       const w = 0.008 + rnd() * 0.006;
       const ox = (rnd() - 0.5) * 0.06, oz = (rnd() - 0.5) * 0.06;
       const dx = Math.cos(ang), dz = Math.sin(ang);
-      const seg = 4;
+      const seg = 3;
       for (let i = 0; i <= seg; i++) {
         const t = i / seg;
         const bend = lean * t * t;
         const cx = ox + dx * bend * hgt, cz = oz + dz * bend * hgt, cy = t * hgt;
         const ww = w * (1 - t * 0.9);
         pos.push(cx - dz * ww, cy, cz + dx * ww, cx + dz * ww, cy, cz - dx * ww);
-        col.push(t, b / 6, t, b / 6);
+        col.push(t, b / 5, t, b / 5);
       }
       for (let i = 0; i < seg; i++) {
         const a = base + i * 2;
@@ -162,8 +162,8 @@
         .replace('#include <common>', `#include <common>\nvarying vec2 vT; varying vec3 vGW;\n${G.Material.NOISE_GLSL}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           float n = g_noise(vec3(vGW.xz * 0.3, vT.y * 7.0));
-          vec3 baseC = mix(vec3(0.33, 0.28, 0.15), vec3(0.44, 0.42, 0.22), n);
-          vec3 tipC = mix(vec3(0.78, 0.66, 0.42), vec3(0.70, 0.62, 0.38), n);
+          vec3 baseC = mix(vec3(0.16, 0.13, 0.06), vec3(0.22, 0.21, 0.09), n);
+          vec3 tipC = mix(vec3(0.62, 0.48, 0.26), vec3(0.52, 0.44, 0.24), n);
           diffuseColor.rgb = mix(baseC, tipC, smoothstep(0.0, 0.9, vT.x));`)
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
           reflectedLight.indirectDiffuse *= mix(0.35, 1.0, vT.x);`);
@@ -233,11 +233,11 @@
     envSky.scale.setScalar(100);
     envScene.add(envSky);
     scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-    scene.environmentIntensity = 0.75;
+    scene.environmentIntensity = 0.6;
 
-    scene.fog = new THREE.FogExp2(0xc9c3b4, 0.0032);
+    scene.fog = new THREE.FogExp2(0xcdbfa3, 0.0024);
 
-    const sun = new THREE.DirectionalLight(0xfff0dc, 2.8);
+    const sun = new THREE.DirectionalLight(0xffe9cf, 3.3);
     sun.castShadow = true;
     sun.shadow.mapSize.set(4096, 4096);
     const sc = sun.shadow.camera;
@@ -253,7 +253,7 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const grass = createGrass(60000, 34);
+    const grass = createGrass(42000, 32);
     scene.add(grass.mesh);
 
     // distant acacias
