@@ -150,6 +150,9 @@
     const earMat = G.Material.createEarMaterial();
     const earGeo = earGeometry();
     const HD = A.head.dir, HN = A.head.up;
+    const eyelids = [];
+    const lidCapGeo = new THREE.SphereGeometry(0.0345, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    const lidSkinMat = new THREE.MeshStandardMaterial({ color: 0x3b2516, roughness: 0.8 });
     const lashGeo = new THREE.CylinderGeometry(0.0007, 0.0016, 0.034, 4, 1);
     lashGeo.translate(0, 0.017, 0);
     for (const s of [1, -1]) {
@@ -166,6 +169,14 @@
       lid.quaternion.copy(lidQ);
       lid.scale.set(1.12, 0.92, 1);
       headBone.add(lid);
+      // upper eyelid: a skin cap that rotates down over the eye to blink
+      const lidPivot = new THREE.Object3D();
+      lidPivot.position.copy(eyeC);
+      lidPivot.quaternion.copy(lidQ);
+      const cap = new THREE.Mesh(lidCapGeo, lidSkinMat);
+      lidPivot.add(cap);
+      headBone.add(lidPivot);
+      eyelids.push(cap);
       for (let i = 0; i < 11; i++) {
         const a = Math.PI * (0.12 + 0.76 * i / 10);       // along the upper lid
         const lash = new THREE.Mesh(lashGeo, lidMat);
@@ -192,7 +203,7 @@
     }
 
     return {
-      anatomy: A, root, bones, rest, skeleton, mesh, ears, headFrame,
+      anatomy: A, root, bones, rest, skeleton, mesh, ears, eyelids, headFrame,
       stats: { verts: nv, tris: surf.indices.length / 3, meshMs: t1 - t0, bindMs: t2 - t1 }
     };
   }

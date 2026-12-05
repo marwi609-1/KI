@@ -236,6 +236,7 @@
       this.updateNeck(dt, ph, amp);
       this.updateTail(dt, ph, amp);
       this.updateEars(dt);
+      this.updateBlink(dt);
       root.updateMatrixWorld(true);
     }
 
@@ -244,7 +245,10 @@
       const toe = leg.toe;
       let heel, pastern, carpus = 0;
       if (lam < beta) {
-        if (!leg.stance) { leg.stance = true; leg.plant.copy(leg.target); }
+        if (!leg.stance) {
+          leg.stance = true; leg.plant.copy(leg.target);
+          if (this.onFootfall) this.onFootfall(leg.plant, leg.fore);
+        }
         const s = lam / beta;
         toe.copy(leg.plant);
         heel = stanceHeel(s);
@@ -425,6 +429,20 @@
         const fwd = -(i === 0 ? 5 : 1.5 * Math.sin(TAU * 2 * ph - lag) * amp) * deg;
         B['tail' + i].quaternion.setFromEuler(new THREE.Euler(side, 0, fwd, 'XYZ'));
       }
+    }
+
+    updateBlink(dt) {
+      const t = this.time;
+      if (this.nextBlink === undefined) this.nextBlink = 2;
+      if (t > this.nextBlink) { this.blinkStart = t; this.nextBlink = t + 2.5 + Math.random() * 4.5; }
+      let c = 0;
+      if (this.blinkStart !== undefined) {
+        const u = (t - this.blinkStart) / 0.22;
+        if (u >= 0 && u < 1) c = Math.sin(u * Math.PI);
+      }
+      // cap axis tucked back into the socket when open, facing out when closed
+      const ang = -1.05 + c * 2.55;
+      for (const lid of this.g.eyelids) lid.rotation.set(ang, 0, 0);
     }
 
     updateEars(dt) {

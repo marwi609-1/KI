@@ -219,6 +219,72 @@
     return g;
   }
 
+  /* Dust puffs kicked up where hooves land. */
+  function createDust(scene, renderer) {
+    const N = 320;
+    const pos = new Float32Array(N * 3), life = new Float32Array(N).fill(-1), seed = new Float32Array(N);
+    const vel = new Float32Array(N * 3), span = new Float32Array(N);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aLife', new THREE.BufferAttribute(life, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+    const uniforms = { uScale: { value: 400 }, uColor: { value: new THREE.Color(0.70, 0.60, 0.47) } };
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms,
+      vertexShader: /* glsl */`
+        attribute float aLife; attribute float aSeed; varying float vA; varying float vSeed; uniform float uScale;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float l = aLife;
+          vA = l < 0.0 ? 0.0 : smoothstep(0.0, 0.08, l) * (1.0 - l) * (1.0 - l) * 0.32;
+          float size = mix(0.12, 0.75, sqrt(max(l, 0.0))) * (0.7 + 0.6 * aSeed);
+          gl_PointSize = l < 0.0 ? 0.0 : size * uScale / -mv.z;
+          vSeed = aSeed;
+        }`,
+      fragmentShader: /* glsl */`
+        varying float vA; varying float vSeed; uniform vec3 uColor;
+        void main() {
+          vec2 d = gl_PointCoord - 0.5;
+          float r = length(d);
+          float a = smoothstep(0.5, 0.05, r) * vA;
+          if (a < 0.003) discard;
+          gl_FragColor = vec4(uColor * (0.9 + 0.2 * vSeed), a);
+        }`
+    });
+    const points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    points.renderOrder = 2;
+    scene.add(points);
+    let cursor = 0;
+    function emit(p, strength) {
+      const n = Math.round(5 + 4 * strength);
+      for (let i = 0; i < n; i++) {
+        const k = cursor; cursor = (cursor + 1) % N;
+        const a = Math.random() * Math.PI * 2, sp = (0.25 + Math.random() * 0.45) * strength;
+        pos[k * 3] = p.x + Math.cos(a) * 0.08; pos[k * 3 + 1] = 0.03; pos[k * 3 + 2] = p.z + Math.sin(a) * 0.08;
+        vel[k * 3] = Math.cos(a) * sp; vel[k * 3 + 1] = 0.12 + Math.random() * 0.2; vel[k * 3 + 2] = Math.sin(a) * sp;
+        life[k] = 0; span[k] = 1.2 + Math.random() * 1.0; seed[k] = Math.random();
+      }
+      geo.attributes.aSeed.needsUpdate = true;
+    }
+    function update(dt, camera) {
+      for (let k = 0; k < N; k++) {
+        if (life[k] < 0) continue;
+        life[k] += dt / span[k];
+        if (life[k] >= 1) { life[k] = -1; continue; }
+        const drag = Math.exp(-dt * 2.5);
+        vel[k * 3] *= drag; vel[k * 3 + 2] *= drag; vel[k * 3 + 1] *= Math.exp(-dt * 1.5);
+        pos[k * 3] += vel[k * 3] * dt + 0.05 * dt; pos[k * 3 + 1] += vel[k * 3 + 1] * dt; pos[k * 3 + 2] += vel[k * 3 + 2] * dt;
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.aLife.needsUpdate = true;
+      const h = renderer.domElement.height;
+      uniforms.uScale.value = h / (2 * Math.tan(camera.fov * Math.PI / 360));
+    }
+    return { emit, update };
+  }
+
   function createWorld(renderer, scene) {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), skyMaterial());
     sky.scale.setScalar(4000);
@@ -273,7 +339,9 @@
       grass.uniforms.uTime.value = time;
     }
 
-    return { sun, ground, sky, grass, update };
+    const dust = createDust(scene, renderer);
+
+    return { sun, ground, sky, grass, dust, update };
   }
 
   G.World = { createWorld, SUN_DIR };

@@ -39,6 +39,7 @@
     scene.add(giraffe.root);
     scene.add(giraffe.mesh);
     const loco = new G.Locomotion(giraffe);
+    loco.onFootfall = (p, fore) => world.dust.emit(p, Math.min(1.5, loco.speed / 1.25) * (fore ? 1 : 0.8));
     state.giraffe = giraffe;
     state.loco = loco;
     loco.update(0.0001);
@@ -146,6 +147,7 @@
       }
       lastCenter.copy(tmpC);
       world.update(state.loco.pos, simTime);
+      if (!state.paused) world.dust.update(dt * state.timeScale, camera);
     }
   }
   function frame(ts) {
