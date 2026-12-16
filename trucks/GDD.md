@@ -1,6 +1,6 @@
 # Game-Design-Dokument (Phase 0)
 
-Status: **Entwurf v0.1**. Punkte mit ❓ sind Vorschläge, die noch bestätigt werden müssen (Abschnitt 13).
+Status: **v1.0, bestätigt** (16.12.2026). Alle Vorschläge aus dem Entwurf wurden angenommen (Abschnitt 13).
 
 Grundlage: [`PLAN.md`](PLAN.md). Festgelegt sind Rust + WASM + Rapier, Bevy, WebGL2, Draufsicht, Desktop-Browser und eine lokale Bestenliste.
 
@@ -8,7 +8,7 @@ Grundlage: [`PLAN.md`](PLAN.md). Festgelegt sind Rust + WASM + Rapier, Bevy, Web
 
 ## 1. Pitch
 
-**Arbeitstitel:** „Schotter-Cup“ ❓ (Platzhalter; intern nur `trucks`, der Name steht ausschließlich in der Konfiguration)
+**Arbeitstitel:** „Schotter-Cup“ (Platzhalter; intern nur `trucks`, der Name steht ausschließlich in der Konfiguration)
 
 Kurze, chaotische Arcade-Rennen mit kleinen, wendigen Offroad-Trucks, von oben gesehen. Eine Runde dauert unter einer Minute, ein Rennen etwa zwei. Gewonnen wird durch gute Linienwahl, kontrolliertes Driften und geschickt eingesetztes Nitro. Nach dem Rennen kommt die eigene Zeit in die Top 10. „Noch eine Runde“ ist das Ziel.
 
@@ -26,7 +26,7 @@ Kurze, chaotische Arcade-Rennen mit kleinen, wendigen Offroad-Trucks, von oben g
 | Parameter | Festlegung | Begründung |
 |---|---|---|
 | Ausrichtung | Fest, Norden bleibt oben, dreht **nicht** mit | Klassisches Arcade-Gefühl, Strecke bleibt lernbar |
-| Neigung | ca. 65° (nicht ganz senkrecht) ❓ | Trucks und Rampen bekommen etwas Tiefe, Höhe bleibt lesbar |
+| Neigung | ca. 65° (nicht ganz senkrecht) | Trucks und Rampen bekommen etwas Tiefe, Höhe bleibt lesbar |
 | Projektion | Perspektivisch mit engem Sichtfeld (ca. 30°) | Fast orthografisch, aber Sprünge wirken plastischer |
 | Sichtbereich Standard | ca. 70 m breit × 40 m hoch | Bei 30 m/s etwa 1 s Vorausschau in Fahrtrichtung |
 | Sichtbereich Höchsttempo | bis ca. 90 m breit (Auto-Zoom) | Mehr Übersicht bei hoher Geschwindigkeit |
@@ -51,14 +51,14 @@ Kurze, chaotische Arcade-Rennen mit kleinen, wendigen Offroad-Trucks, von oben g
 | Pause | Esc | Start |
 
 - **Lenkmodus Standard:** fahrzeugbezogen (links/rechts dreht den Truck).
-- **Lenkmodus Alternative** ❓ (in Phase 2 testen, nur Gamepad): bildschirmbezogen, die Stick-Richtung gibt die Fahrtrichtung vor. Kommt nur ins Spiel, wenn er sich im Test klar besser anfühlt.
+- **Lenkmodus Alternative** (in Phase 2 testen, nur Gamepad): bildschirmbezogen, die Stick-Richtung gibt die Fahrtrichtung vor. Kommt nur ins Spiel, wenn er sich im Test klar besser anfühlt.
 - Tastenbelegung ist im MVP fest, später frei belegbar.
 
 ---
 
 ## 4. Fahrzeug und Fahrgefühl
 
-**Fahrzeugtyp:** kompakter Offroad-Pickup mit großen Rädern und kurzem Radstand ❓ (wendig, gut lesbar von oben, nicht zu verwechseln mit Monstertrucks).
+**Fahrzeugtyp:** kompakter Offroad-Pickup mit großen Rädern und kurzem Radstand (wendig, gut lesbar von oben, nicht zu verwechseln mit Monstertrucks).
 
 | Größe | Zielwert (Startpunkt fürs Tuning) |
 |---|---|
@@ -101,7 +101,7 @@ Kurze, chaotische Arcade-Rennen mit kleinen, wendigen Offroad-Trucks, von oben g
 |---|---|
 | Teilnehmer | 4 (Spieler + 3 KI) |
 | Runden | 3 |
-| Start | Startaufstellung 2 × 2, Spieler startet hinten ❓, Countdown 3-2-1-Los |
+| Start | Startaufstellung 2 × 2, Spieler startet hinten, Countdown 3-2-1-Los |
 | Rundenlänge | 600–900 m |
 | Ziel-Rundenzeit | 35–50 s |
 | Renndauer | ca. 2–2,5 min |
@@ -134,7 +134,7 @@ Kurze, chaotische Arcade-Rennen mit kleinen, wendigen Offroad-Trucks, von oben g
 
 - Je Strecke und Modus die **Top 10**.
 - Eintrag: 3 Initialen (Arcade-Eingabe mit Pfeiltasten oder Stick), Gesamtzeit, beste Runde, Datum.
-- Im Einzelrennen zählt die Zeit nur bei Platz 1–3 ❓ (sonst zählt jede Fahrt, auch eine schlechte).
+- Im Einzelrennen zählt die Zeit nur bei Platz 1–3 (sonst zählt jede Fahrt, auch eine schlechte).
 - Gespeichert im Browser. Ein Hinweis im Menü sagt, dass die Zeiten nur in diesem Browser liegen.
 
 ---
@@ -171,7 +171,7 @@ Ladebildschirm ─► Titel („Taste drücken“) ─► Hauptmenü
 
 Flache Fläche mit einzelnen Prüfstationen: Gerade für Höchstgeschwindigkeit, Haarnadel, Steilkurve, kleine und große Rampe, Lücke zum Überspringen, Wand im 90°- und 30°-Winkel, Hang quer und längs, Schlammfeld.
 
-### MVP-Strecke: „Steinbruch“ ❓
+### MVP-Strecke: „Steinbruch“
 
 Ein Rundkurs in einem stillgelegten Steinbruch, ca. 750 m.
 
@@ -268,9 +268,9 @@ Ein Rundkurs in einem stillgelegten Steinbruch, ca. 750 m.
 
 ---
 
-## 13. Offene Punkte zur Bestätigung ❓
+## 13. Entscheidungen (bestätigt)
 
-| # | Frage | Vorschlag |
+| # | Frage | Entscheidung |
 |---|---|---|
 | 1 | Arbeitstitel | „Schotter-Cup“ (Platzhalter) |
 | 2 | Fahrzeugtyp | Kompakter Offroad-Pickup |

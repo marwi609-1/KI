@@ -2,7 +2,7 @@
 
 Vorbild: <https://supertruckrally.com/building-super-truck-rally>. Ziel ist ein **eigenes** Spiel im selben Genre: Arcade-Offroad-Rennen mit Kamera von schräg oben, KI-Gegnern und Bestenlisten. Name, Strecken und Look des Originals werden nicht nachgebaut.
 
-Status: Phase 0 läuft. Entwurf des Game-Design-Dokuments in [`GDD.md`](GDD.md), noch kein Code.
+Status: Phase 0 abgeschlossen ([`GDD.md`](GDD.md) v1.0). Phase 1 (Projekt-Skelett) läuft.
 
 **Getroffene Entscheidungen**
 

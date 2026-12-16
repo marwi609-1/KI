@@ -1,0 +1,13 @@
+# WASM-Build mit Trunk. Aufruf aus trucks/:
+#   trunk serve                    Entwicklung (mit Entwickler-Werkzeugen: --features dev)
+#   trunk build --release          Veröffentlichungs-Build nach dist/
+[build]
+target = "web/index.html"
+dist = "dist"
+
+[tools]
+# Muss zur wasm-bindgen-Version in Cargo.lock passen.
+wasm_bindgen = "0.2.130"
+
+[serve]
+port = 8080
