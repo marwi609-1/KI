@@ -1,6 +1,6 @@
 # Game-Design-Dokument (Phase 0)
 
-Status: **Entwurf v0.1**. Punkte mit ❓ sind Vorschläge, die noch bestätigt werden müssen (Abschnitt 12).
+Status: **Entwurf v0.1**. Punkte mit ❓ sind Vorschläge, die noch bestätigt werden müssen (Abschnitt 13).
 
 Grundlage: [`PLAN.md`](PLAN.md). Festgelegt sind Rust + WASM + Rapier, Bevy, WebGL2, Draufsicht, Desktop-Browser und eine lokale Bestenliste.
 
