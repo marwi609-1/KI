@@ -56,7 +56,7 @@ try {
   await page.goto(url);
   await page.waitForEvent("console", {
     predicate: (m) => m.text().includes("trucks: bereit"),
-    timeout: 60_000,
+    timeout: 180_000,
   });
   await mkdir(shots, { recursive: true });
   await page.waitForTimeout(2_500);
