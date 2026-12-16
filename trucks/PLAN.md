@@ -2,7 +2,7 @@
 
 Vorbild: <https://supertruckrally.com/building-super-truck-rally>. Ziel ist ein **eigenes** Spiel im selben Genre: Arcade-Offroad-Rennen mit Kamera von schräg oben, KI-Gegnern und Bestenlisten. Name, Strecken und Look des Originals werden nicht nachgebaut.
 
-Status: Phase 0 abgeschlossen ([`GDD.md`](GDD.md) v1.0). Phase 1 (Projekt-Skelett) läuft.
+Status: Phase 0 abgeschlossen ([`GDD.md`](GDD.md) v1.0). Phase 1 abgeschlossen (16.12.2026, Ergebnis siehe Phase 1). Nächster Schritt: Phase 2 (Fahrphysik).
 
 **Getroffene Entscheidungen**
 
@@ -149,6 +149,20 @@ trucks/
 - Tests: `cargo test` für `sim`, Playwright-Smoke-Test (WASM lädt, Canvas rendert, keine Konsolenfehler, Screenshot).
 - **Messen:** Größe der WASM-Datei nach `wasm-opt` und Brotli, Ladezeit. Daraus ein Budget festlegen.
 - **Abnahme:** Ein Würfel fällt in `sim` auf eine Ebene, `game` zeigt ihn nativ und im Browser, die Kamera folgt, alle Tests sind grün.
+
+**Ergebnis Phase 1 (16.12.2026)**
+
+| Punkt | Stand |
+|---|---|
+| Workspace | `track`, `sim`, `game`; Rust 1.97.1, Bevy 0.20.1, Rapier 0.36.1 gepinnt |
+| Simulation | Testszene mit Boden, 6 Hindernissen und Testkörper in Truck-Größe; 6 headless Tests grün (Fallen/Ruhen, Gas, Lenkrichtung, Determinismus, Reset, Körperliste) |
+| Darstellung | Draufsicht-Kamera nach GDD (65°, Vorausschau, Zoom nach Tempo), interpolierte Darstellung bei festem 60-Hz-Takt, Tastatur und Gamepad, Tacho |
+| Schrift | Fira Sans SemiBold (OFL), auf Latin-1 reduziert (55 KB), ersetzt Bevys Schrift ohne Umlaute |
+| Dev-Werkzeuge | Feature `dev`: FPS-Anzeige, Collider-Gizmos (F1) |
+| Browser-Test | `e2e/smoke.mjs`: Release-Build lädt in Headless-Chromium (WebGL2), fährt, keine Konsolenfehler |
+| **Downloadgröße** | WASM 22,9 MB roh, **5,24 MB Brotli** (7,5 MB gzip), JS 0,01 MB. Größter Anteil: Code 18,2 MB, Daten 4,4 MB |
+| **Budget** | **6,0 MB Brotli** für WASM + JS, geprüft mit `e2e/size-check.mjs`. Ziel nach Phase 9: unter 4 MB (Kandidaten: ungenutzte Bevy-Features wie Picking, Animation, Morph-Targets, SMAA- und Tonemapping-LUTs) |
+| Offen | Nativer Start wurde nur auf dem Entwicklerrechner möglich (Cloud-Container ohne `libudev`). Fahrverhalten und Bildrate sind im Test-Browser ohne GPU (ca. 5 FPS) nicht beurteilbar |
 
 ### Phase 2: Fahrphysik-Prototyp (größtes Risiko zuerst)
 

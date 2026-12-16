@@ -46,6 +46,7 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 | Entwicklung im Browser | `trunk serve --features dev` → <http://localhost:8080> |
 | Veröffentlichungs-Build | `trunk build --release` → `dist/` |
 | Browser-Smoke-Test | `trunk build --release && node e2e/smoke.mjs` |
+| Größenbudget prüfen | `node e2e/size-check.mjs` (nach `trunk build --release`, Budget 6,0 MB Brotli) |
 | Nativ starten (lokal) | `cargo run -p game --features dev` |
 
 Hinweise:
