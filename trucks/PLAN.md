@@ -162,7 +162,7 @@ trucks/
 | Browser-Test | `e2e/smoke.mjs`: Release-Build lädt in Headless-Chromium (WebGL2), fährt, keine Konsolenfehler |
 | **Downloadgröße** | WASM 22,9 MB roh, **5,24 MB Brotli** (7,5 MB gzip), JS 0,01 MB. Größter Anteil: Code 18,2 MB, Daten 4,4 MB |
 | **Budget** | **6,0 MB Brotli** für WASM + JS, geprüft mit `e2e/size-check.mjs`. Ziel nach Phase 9: unter 4 MB (Kandidaten: ungenutzte Bevy-Features wie Picking, Animation, Morph-Targets, SMAA- und Tonemapping-LUTs) |
-| Offen | Nativer Start wurde nur auf dem Entwicklerrechner möglich (Cloud-Container ohne `libudev`). Fahrverhalten und Bildrate sind im Test-Browser ohne GPU (ca. 5 FPS) nicht beurteilbar |
+| Offen | Nativer Start noch nicht getestet (im Cloud-Container fehlt `libudev`), auf dem eigenen Rechner mit `cargo run -p game --features dev` prüfen. Fahrverhalten und Bildrate sind im Test-Browser ohne GPU (ca. 5 FPS) nicht beurteilbar |
 
 ### Phase 2: Fahrphysik-Prototyp (größtes Risiko zuerst)
 
