@@ -7,7 +7,7 @@ use std::f32::consts::FRAC_PI_2;
 use bevy::prelude::*;
 use sim::{BodyRole, Shape};
 
-use crate::sim_bridge::{PlayerVisual, SimBody, SimState, pose_to_transform};
+use crate::sim_bridge::{PlayerVisual, SimState, pose_to_transform};
 
 pub struct ScenePlugin;
 
@@ -57,7 +57,6 @@ fn spawn_scene(
         });
         let mut entity = commands.spawn((
             Name::new(format!("{:?}", body.role)),
-            SimBody(body.id),
             Mesh3d(meshes.add(Cuboid::from_size(size))),
             MeshMaterial3d(material),
             pose_to_transform(&body.pose),

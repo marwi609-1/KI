@@ -10,7 +10,7 @@ publish.workspace = true
 [features]
 default = []
 # Entwicklerwerkzeuge: FPS-Anzeige, Collider-Gizmos. Nie im veröffentlichten Build.
-dev = ["bevy/bevy_dev_tools"]
+dev = ["bevy/bevy_dev_tools", "bevy/render_dev_tools"]
 
 [dependencies]
 sim.workspace = true

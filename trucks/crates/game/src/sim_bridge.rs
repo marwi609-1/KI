@@ -6,7 +6,7 @@
 //!   unabhängig von der Bildrate flüssig bleibt.
 
 use bevy::prelude::*;
-use sim::{BodyId, ControlInput, Pose, Sim};
+use sim::{ControlInput, Pose, Sim};
 
 pub struct SimBridgePlugin;
 
@@ -43,10 +43,6 @@ pub struct PlayerPoses {
     pub previous: Pose,
     pub current: Pose,
 }
-
-/// Verknüpft eine Entität mit einem Körper der Simulation.
-#[derive(Component, Clone, Copy)]
-pub struct SimBody(pub BodyId);
 
 /// Markiert die Entität, deren Transformation aus der Spieler-Lage interpoliert wird.
 #[derive(Component)]
