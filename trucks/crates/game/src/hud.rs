@@ -1,4 +1,7 @@
-//! Minimales HUD für Phase 1: Geschwindigkeit und Steuerungshilfe.
+//! Minimales HUD für Phase 1: Tacho (unten rechts) und Steuerungshilfe (unten links).
+//!
+//! Oben links bleibt frei: dort steht später die Platzierung (GDD, Abschnitt 8),
+//! im Entwicklermodus die FPS-Anzeige.
 
 use bevy::prelude::*;
 
@@ -17,18 +20,18 @@ impl Plugin for HudPlugin {
 struct SpeedText;
 
 fn spawn_hud(mut commands: Commands) {
-    let font = TextFont {
-        font_size: FontSize::Px(22.0),
-        ..default()
-    };
     commands.spawn((
         SpeedText,
         Text::new("0 km/h"),
-        font.clone(),
+        TextFont {
+            font_size: FontSize::Px(32.0),
+            ..default()
+        },
+        hud_shadow(),
         Node {
             position_type: PositionType::Absolute,
-            top: px(12),
-            left: px(12),
+            bottom: px(12),
+            right: px(16),
             ..default()
         },
     ));
@@ -46,6 +49,7 @@ fn spawn_hud(mut commands: Commands) {
             font_size: FontSize::Px(16.0),
             ..default()
         },
+        hud_shadow(),
         Node {
             position_type: PositionType::Absolute,
             bottom: px(12),
@@ -60,5 +64,13 @@ fn update_speed(sim: Res<SimState>, mut text: Query<&mut Text, With<SpeedText>>)
     let kmh = (v[0] * v[0] + v[2] * v[2]).sqrt() * 3.6;
     for mut t in &mut text {
         t.0 = format!("{kmh:.0} km/h");
+    }
+}
+
+/// Dezenter Schatten, damit heller Text auf hellem Schotter lesbar bleibt.
+fn hud_shadow() -> TextShadow {
+    TextShadow {
+        offset: Vec2::splat(1.5),
+        color: Color::linear_rgba(0.0, 0.0, 0.0, 0.55),
     }
 }

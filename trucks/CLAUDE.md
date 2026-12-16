@@ -26,6 +26,7 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 - Fahrzeug-Vorwärts = lokales −Z (wie bei Bevy). Lenkung +1 = rechts = Drehung im Uhrzeigersinn von oben.
 - Quaternionen in der `sim`-API als `[x, y, z, w]`.
 - Farben aus GDD, Abschnitt 10, zentral in `game/src/scene.rs` (`palette`).
+- Schrift: Fira Sans SemiBold (OFL), auf Latin-1 reduziert, liegt in `content/fonts/` und wird in `game/src/fonts.rs` als Standard-Schrift eingebettet. Bevys eingebaute Schrift (`default_font`) bleibt aus, sie hat keine Umlaute. Neue Sonderzeichen erfordern ein neues Subset (`pyftsubset`, Zeichenliste in der Commit-Historie bzw. `fonts.rs`).
 
 ## Versionen (gepinnt)
 

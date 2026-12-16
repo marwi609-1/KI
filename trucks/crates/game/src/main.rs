@@ -6,6 +6,7 @@
 mod camera;
 #[cfg(feature = "dev")]
 mod debug;
+mod fonts;
 mod hud;
 mod input;
 mod scene;
@@ -30,6 +31,7 @@ fn main() {
     }))
     .insert_resource(Time::<Fixed>::from_hz(f64::from(sim::TICK_HZ)))
     .add_plugins((
+        fonts::FontsPlugin,
         sim_bridge::SimBridgePlugin,
         input::InputPlugin,
         scene::ScenePlugin,
