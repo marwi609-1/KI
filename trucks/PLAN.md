@@ -10,6 +10,11 @@ Status: Planungsphase, noch nichts umgesetzt.
 |---|---|
 | Stack | Rust, kompiliert zu WebAssembly, Physik mit Rapier |
 | Ablage | Eigener Ordner `trucks/` in diesem Repo |
+| Darstellung | Bevy |
+| Grafik-API | WebGL2 |
+| Kamera | Draufsicht |
+| Plattform | Desktop-Browser (Tastatur und Gamepad). Nativer Build nur als Entwicklungswerkzeug, kein Mobil |
+| Bestenliste | Nur lokal im Browser, kein Backend |
 
 ---
 
@@ -43,7 +48,7 @@ Status: Planungsphase, noch nichts umgesetzt.
 | 8 | Wiederholte Streckenabfragen kosteten Leistung. | Fortschrittsberechnung nur lokal (Suche nur um das letzte Segment), Geometrie cachen. |
 | 9 | Prozedural erzeugte Sounds waren „pretty awful“, KI-Soundeffekte unbrauchbar. | Soundeffekte von Anfang an kaufen oder aus CC0-Quellen nehmen. Nur der Motorsound wird zur Laufzeit moduliert (Pitch/Mix). |
 | 10 | UI-Varianten von der KI coden zu lassen war langsam. | Zuerst ein Bild mit mehreren Varianten nebeneinander (ein Mockup), danach eine Variante umsetzen. Design-Tokens zentral halten. |
-| 11 | Mobil „not great“: präzise Steuerung passt nicht zur Draufsicht. | Mobil früh entscheiden: Desktop/Gamepad zuerst, mobil ausdrücklich als „Bonus“. |
+| 11 | Mobil „not great“: präzise Steuerung passt nicht zur Draufsicht. | Entschieden: nur Desktop-Browser mit Tastatur und Gamepad, kein Mobil. |
 | 12 | Grafik-Qualitätsschalter wieder entfernt, Beta-Fahrmodus verworfen, viele Umbenennungen. | Wenige Optionen. Interne IDs von Anzeigenamen trennen, dann kosten Umbenennungen nichts. |
 | 13 | Bestenlisten-Versionierung musste nachträglich an Rundenzahl und Layout gekoppelt werden. | Bestenlisten-Schlüssel = Hash aus Streckendaten, Rundenzahl und Fahrmodus. |
 | 14 | Unfertige Inhalte wurden versteckt statt gelöscht. | Feature-Flags von Anfang an, je Strecke ein `status: draft/hidden/live`. |
@@ -58,13 +63,13 @@ Status: Planungsphase, noch nichts umgesetzt.
 - **Physik:** `rapier3d` direkt (nicht über einen Engine-Wrapper), damit die Simulation unabhängig von der Darstellung bleibt. Basis für das Fahrzeug ist `rapier3d::control::DynamicRayCastVehicleController`, das Arcade-Verhalten kommt aus eigenen Zusatzkräften.
 - **Mathe:** `glam` bzw. `nalgebra` (Rapier nutzt nalgebra; an der Crate-Grenze sauber konvertieren)
 
-### 3.2 Darstellung: Empfehlung Bevy
+### 3.2 Darstellung: Bevy (entschieden)
 
 Rust plus WASM legt den Renderer noch nicht fest. Die Wahl hat großen Einfluss auf den Aufwand:
 
 | Option | Vorteile | Nachteile | Urteil |
 |---|---|---|---|
-| **Bevy** (ECS-Engine, rendert über wgpu) | glTF-Loader, PBR, Schatten, Input inkl. Gamepad, Audio, UI, Gizmos, Asset-System fertig. Läuft nativ **und** im Browser (WebGL2 oder WebGPU). Plugin-System erzwingt Struktur. | Größere WASM-Datei, lange Compile-Zeiten, die API ändert sich zwischen Versionen (KI kennt oft ältere APIs) | **Empfehlung** |
+| **Bevy** (ECS-Engine, rendert über wgpu) | glTF-Loader, PBR, Schatten, Input inkl. Gamepad, Audio, UI, Gizmos, Asset-System fertig. Läuft nativ **und** im Browser (WebGL2 oder WebGPU). Plugin-System erzwingt Struktur. | Größere WASM-Datei, lange Compile-Zeiten, die API ändert sich zwischen Versionen (KI kennt oft ältere APIs) | **Gewählt** |
 | Eigener Renderer auf `wgpu` (wie das Original) | Volle Kontrolle, kleinere Binärdatei | Loader, Materialien, Schatten, Text, UI, Input, Audio selbst bauen: Wochen an Infrastruktur, bevor ein Truck fährt | Nur wenn Grafikprogrammierung ein Lernziel ist |
 | `three-d` / `macroquad` | Schlanker | Deutlich kleineres Ökosystem, weniger glTF- und Editor-Werkzeuge | Nicht empfohlen |
 
@@ -80,11 +85,11 @@ Großer Vorteil von Bevy: **Entwicklung nativ auf dem Desktop** (schneller Start
 | Daten (Strecken, Fahrzeuge) | `serde` + JSON, eigene `validate()`-Funktionen |
 | Logik-Tests | `cargo test` (Simulation headless) |
 | Browser-Smoke-Test | Playwright mit Headless-Chromium (WebGL2) |
-| Optional: Determinismus | Rapier-Feature `enhanced-determinism` (gleiche Ergebnisse auf allen Plattformen, Voraussetzung für Replay-Prüfung der Bestenliste) |
-| Backend Bestenliste | Cloudflare Worker in Rust (`workers-rs`) + D1, kann die `sim`-Crate wiederverwenden |
+| Lokale Speicherung (Bestzeiten, Einstellungen) | `bevy_pkv` (im Browser `localStorage`, nativ Datei) oder eigener kleiner Wrapper über `web-sys` |
+| Optional: Determinismus | Rapier-Feature `enhanced-determinism` (gleiche Ergebnisse auf allen Plattformen; nützlich für Ghost-Replays und reproduzierbare Tests) |
 | Blender | Trucks, Requisiten, Gelände-Details; Export als glTF/GLB |
 
-**Ziel-Grafik-API:** Standard WebGL2 (läuft praktisch überall), WebGPU als optionaler Build. Das Original setzte nur auf WebGPU. Das schließt je nach Browser Nutzer aus.
+**Ziel-Grafik-API:** WebGL2 (läuft praktisch überall). Das Original setzte nur auf WebGPU, was je nach Browser Nutzer ausschließt. Folge für die Grafik: keine Compute-Shader, Bevy-Features, die WebGPU voraussetzen, bleiben aus. Für einen stilisierten Low-Poly-Look ist das keine Einschränkung.
 
 ---
 
@@ -104,7 +109,6 @@ trucks/
     game/                 ← Bevy-App: Rendering, Kamera, Input, Audio, HUD, Menüs;
                             synchronisiert Transformationen aus sim, interpoliert
                             Feature "dev": Editor, Tuning-Panel, Debug-Overlay
-    leaderboard/          ← (später) Cloudflare Worker, nutzt sim für Replay-Prüfung
   content/
     tracks/*.json
     vehicles/*.json
@@ -130,7 +134,8 @@ trucks/
 
 ### Phase 0: Konzept und Spec (kein Code)
 
-- Ein Game-Design-Dokument von 1–2 Seiten: Kamera-Perspektive (Draufsicht oder Schräg-Verfolger), Rennformat (Runden, Anzahl Gegner, z. B. 3 Runden, 4 Trucks), Steuerung (Tastatur und Gamepad, mobil ja/nein), Fahrmodi, Nitro, Pickups, Hindernisse.
+- Ein Game-Design-Dokument von 1–2 Seiten: Rennformat (Runden, Anzahl Gegner, z. B. 3 Runden, 4 Trucks), Steuerungsbelegung für Tastatur und Gamepad, Fahrmodi, Nitro, Pickups, Hindernisse. Gesetzt: Draufsicht, Desktop-Browser, lokale Bestenliste.
+- Draufsicht genauer festlegen: Kamerawinkel (senkrecht oder leicht geneigt, z. B. 60–75°), ob die Kamera mitdreht (empfohlen: nicht, Norden bleibt oben, wie bei klassischen Arcade-Racern) und ob die ganze Strecke sichtbar ist oder die Kamera folgt. Daraus ergibt sich die sinnvolle Streckengröße.
 - Scope für ein MVP: **1 Truck, 1 Strecke, 3 KI-Gegner, Runden und Ergebnis, lokale Bestzeit.** Alles andere kommt danach.
 - Ein Moodboard für den eigenen Look (Farbpalette, Low-Poly vs. stilisiert).
 - **Abnahme:** Das Dokument ist eindeutig genug, dass jede Phase daraus prüfbare Aufgaben ableiten kann.
@@ -156,7 +161,9 @@ trucks/
 - **Testkurs** mit allen Problemfällen: Rampe, Senke, Steilkurve, Sprung über Lücke, Wand, Hang.
 - Tuning-Panel (egui) mit Live-Reglern. Presets als JSON speichern und in Git versionieren. Hot-Reload der Fahrzeug-JSON über Bevys Asset-System.
 - Headless-Tests für Grenzfälle: Truck fällt bei Höchstgeschwindigkeit nicht durch Boden oder Wand (CCD in Rapier aktivieren), landet nach Standardsprung auf den Rädern.
-- Kamera-Prototyp (Draufsicht mit leichter Neigung, Vorausschau in Fahrtrichtung, Auto-Zoom).
+- Kamera-Prototyp Draufsicht: feste Ausrichtung, Vorausschau in Fahrtrichtung, Auto-Zoom nach Geschwindigkeit. Bei mehreren Trucks optional „alle im Bild“ (das Original nutzte eine Auto-Fit-Kamera).
+- Steuerung für die Draufsicht testen: relativ zum Truck (links/rechts dreht) als Standard. Prüfen, ob eine bildschirmbezogene Variante (Stick-Richtung = Fahrrichtung) für Gamepad besser funktioniert.
+- Bei Draufsicht zählt Höhe optisch wenig: Sprünge und Rampen brauchen Schatten unter dem Truck und eine leichte Vergrößerung in der Luft, sonst sind sie nicht lesbar.
 - **Abnahme:** Fühlt sich auf dem Testkurs 10 Minuten lang gut an, nativ und im Browser gleich.
 - ⚠️ Diese Phase ist die längste. Im Original zog sich das Tuning durch das ganze Projekt. Lieber hier Zeit investieren als später alles neu justieren. Tuning nativ, regelmäßig im Browser gegenprüfen.
 
@@ -214,7 +221,7 @@ trucks/
 - Umsetzung mit `bevy_ui`, damit es nativ und im Browser gleich aussieht. egui bleibt den Entwickler-Tools vorbehalten.
 - Designprozess nach Lehre #10: zuerst Mockup-Bilder mit mehreren Varianten nebeneinander, dann eine umsetzen. Design-Tokens (Farben, Schriften, Abstände) zentral als Konstanten bzw. Ressource.
 - HUD: Platz, Runde, Zeit, Nitro, Minimap (aus der Spline generiert, gratis).
-- Mobil: zunächst nur „läuft, aber nicht optimiert“. Touch-Steuerung erst nach Release als eigenes Experiment.
+- Kein Mobil-Support. Auf Touch-Geräten einen Hinweis „Bitte am Desktop mit Tastatur oder Gamepad spielen“ zeigen, statt ein halb funktionierendes Spiel.
 
 ### Phase 9: Performance und Ladezeit
 
@@ -224,19 +231,22 @@ trucks/
 - Simulation: Rapier-Profiling, Broadphase klein halten, Gelände als HeightField statt Trimesh.
 - Lade-Bildschirm in `web/index.html` mit Fortschritt, solange WASM und Assets laden.
 
-### Phase 10: Bestenliste und Backend
+### Phase 10: Lokale Bestenliste
 
-- API: `POST /runs` (Strecke, Modus, Zeit, Initialen, Spielversion), `GET /leaderboard/:boardKey`.
-- `boardKey` = Hash(Streckendaten + Runden + Modus) (Lehre #13). Wird die Strecke geändert, entsteht automatisch eine neue Bestenliste.
-- Grundschutz gegen Cheating: Plausibilitätsprüfung (Mindestzeit je Strecke, Checkpoint-Zeitstempel mitschicken), Rate-Limit pro IP.
-- **Rust-Vorteil:** Mit deterministischer Simulation (fester Takt, `enhanced-determinism`) kann der Client die Eingabesequenz schicken und der Worker sie mit derselben `sim`-Crate nachrechnen. Nur so gefahrene Zeiten zählen. Vorher prüfen, ob die Rechenzeit in die Worker-Grenzen passt.
-- Datenschutz (DSGVO): nur Initialen, keine Konten. IPs nicht dauerhaft speichern, Impressum und Datenschutzerklärung für den Betrieb in Deutschland.
-- Security-Header (CSP inkl. `wasm-unsafe-eval` für WASM), Fehleranzeige bei fehlender Verbindung vor dem Rennen.
+- Speicherung im Browser (`localStorage` über `bevy_pkv`), nativ als Datei. Kein Server, keine Kosten, kein Datenschutzaufwand für Spielerdaten.
+- Je Strecke und Modus die Top 10 mit Initialen (Arcade-Stil), Datum, Gesamt- und beste Rundenzeit.
+- Schlüssel = `boardKey` = Hash(Streckendaten + Runden + Modus) (Lehre #13). Wird die Strecke geändert, beginnt automatisch eine neue Liste, alte Zeiten bleiben unter dem alten Schlüssel erhalten.
+- Gespeichertes Format mit Versionsnummer und Migration, damit ein Update keine Bestzeiten löscht.
+- Optional: Ghost der eigenen Bestrunde (Eingabesequenz speichern und abspielen). Setzt deterministische Simulation voraus und ist mit `sim` ohne Grafik gut machbar.
+- Hinweis im Spiel: Bestzeiten liegen nur in diesem Browser. Optional Export/Import als Datei.
+- Online-Bestenliste ist bewusst gestrichen. Falls später gewünscht: `boardKey` und Datenformat sind schon so angelegt, dass ein Server sie übernehmen kann.
 
 ### Phase 11: Deployment und Playtesting
 
-- Staging- und Produktionsumgebung (z. B. Cloudflare Pages/Workers). GitHub Actions: `cargo test`, `trunk build --release`, Größenprüfung, Playwright, Deploy.
-- Richtige MIME-Typen (`application/wasm`) und Kompression auf dem Server prüfen.
+- Rein statisches Hosting reicht, da es kein Backend gibt (z. B. GitHub Pages, Cloudflare Pages oder Netlify). Staging und Produktion als zwei Ziele.
+- GitHub Actions: `cargo test`, `trunk build --release`, Größenprüfung, Playwright, Deploy.
+- Richtige MIME-Typen (`application/wasm`) und Kompression auf dem Server prüfen. Security-Header (CSP inkl. `wasm-unsafe-eval`).
+- Impressum, falls die Seite öffentlich in Deutschland betrieben wird.
 - SEO- und Social-Metadaten (Vorschaubild).
 - Playtests mit 3–5 Personen: Beobachten statt Fragen. Wo sterben sie, wo verfahren sie sich, wo springen sie aus der Strecke?
 
@@ -270,18 +280,14 @@ trucks/
 - ❌ Echte Modelle vor fertigem Fahrgefühl
 - ❌ Viele Grafik- und Fahrmodus-Optionen. Jede Option verdoppelt den Test- und Tuning-Aufwand.
 - ❌ Bestenliste ohne Versionierung
-- ❌ Mobil „nebenbei“ mitmachen wollen
+- ❌ Mobil doch „nebenbei“ mitmachen wollen (ist ausdrücklich gestrichen)
 - ❌ Bevy-Version „nebenbei“ hochziehen: jedes Upgrade bricht APIs
 - ❌ Alle Bevy-Default-Features aktiv lassen: unnötig große WASM-Datei
 - ❌ Nur nativ testen: WASM hat andere Grenzen (Single-Thread, Audio-Autoplay, Speicher, Grafik-API)
-- ❌ Gleitkomma-Determinismus voraussetzen, ohne ihn zu testen (wichtig für Replay-Prüfung)
+- ❌ Gleitkomma-Determinismus voraussetzen, ohne ihn zu testen (wichtig für Ghost-Replays)
 
 ---
 
-## 8. Offene Entscheidungen
+## 8. Entscheidungen
 
-1. **Darstellung:** Bevy (Empfehlung) oder eigener Renderer auf `wgpu` wie das Original?
-2. **Grafik-API im Browser:** WebGL2 als Standard (Empfehlung) oder nur WebGPU?
-3. **Kamera:** klassische Draufsicht oder schräge Verfolgerkamera? Das beeinflusst Streckendesign und Mobil-Tauglichkeit stark.
-4. **Plattform:** nur Desktop/Gamepad oder mobil als echtes Ziel? Ist ein nativer Desktop-Build als zusätzliches Produkt interessant (mit Bevy fast gratis)?
-5. **Bestenliste:** online mit Backend oder zunächst nur lokal? Wenn online: Replay-Prüfung ja/nein?
+Alle Grundsatzentscheidungen sind getroffen (Tabelle oben). Die Details der Draufsicht (Winkel, mitdrehende Kamera ja/nein) und das Rennformat werden in Phase 0 festgelegt.
