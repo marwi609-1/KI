@@ -23,6 +23,7 @@ fn spawn_hud(mut commands: Commands) {
     commands.spawn((
         SpeedText,
         Text::new("0 km/h"),
+        TextLayout::justify(Justify::Right),
         TextFont {
             font_size: FontSize::Px(32.0),
             ..default()
@@ -37,10 +38,10 @@ fn spawn_hud(mut commands: Commands) {
     ));
     commands.spawn((
         Text::new(format!(
-            "{} · Testszene (Phase 1)\nW/S Gas/Bremse · A/D Lenken · R Zurücksetzen{}",
+            "{} · Testkurs (Phase 2)\nW/S Gas/Bremse · A/D Lenken · Shift Handbremse · Leertaste Nitro · R Zurücksetzen{}",
             crate::GAME_TITLE,
             if cfg!(feature = "dev") {
-                " · F1 Collider"
+                " · F1 Collider · F2 Tuning"
             } else {
                 ""
             }
@@ -59,11 +60,23 @@ fn spawn_hud(mut commands: Commands) {
     ));
 }
 
-fn update_speed(sim: Res<SimState>, mut text: Query<&mut Text, With<SpeedText>>) {
-    let v = sim.0.velocity(sim.0.player());
-    let kmh = (v[0] * v[0] + v[2] * v[2]).sqrt() * 3.6;
-    for mut t in &mut text {
-        t.0 = format!("{kmh:.0} km/h");
+fn update_speed(sim: Res<SimState>, mut text: Query<(&mut Text, &mut TextColor), With<SpeedText>>) {
+    let state = sim.0.vehicle_state();
+    let kmh = state.speed * 3.6;
+    let max = sim.0.vehicle_params().nitro.max_charges;
+    let nitro = if state.nitro_remaining > 0.0 {
+        "NITRO!".to_string()
+    } else {
+        format!("Nitro {}/{max}", state.nitro_charges)
+    };
+    let color = if state.nitro_remaining > 0.0 {
+        crate::scene::palette::NITRO
+    } else {
+        Color::WHITE
+    };
+    for (mut t, mut c) in &mut text {
+        t.0 = format!("{nitro}\n{kmh:.0} km/h");
+        c.0 = color;
     }
 }
 

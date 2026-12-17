@@ -4892,6 +4892,8 @@ name = "sim"
 version = "0.1.0"
 dependencies = [
  "rapier3d",
+ "serde",
+ "serde_json",
  "track",
 ]
 

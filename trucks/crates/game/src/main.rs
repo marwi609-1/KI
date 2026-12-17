@@ -11,6 +11,7 @@ mod hud;
 mod input;
 mod scene;
 mod sim_bridge;
+mod truck;
 
 use bevy::prelude::*;
 
@@ -35,6 +36,7 @@ fn main() {
         sim_bridge::SimBridgePlugin,
         input::InputPlugin,
         scene::ScenePlugin,
+        truck::TruckPlugin,
         camera::TopDownCameraPlugin,
         hud::HudPlugin,
     ))

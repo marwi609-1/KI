@@ -6,15 +6,14 @@
 //!   unabhängig von der Bildrate flüssig bleibt.
 
 use bevy::prelude::*;
-use sim::{ControlInput, Pose, Sim};
+use sim::{ControlInput, Pose, Sim, VehicleParams, scenes};
 
 pub struct SimBridgePlugin;
 
 impl Plugin for SimBridgePlugin {
     fn build(&self, app: &mut App) {
-        let sim = Sim::test_scene();
-        let player = sim.player();
-        let pose = sim.pose(player);
+        let sim = Sim::new(&scenes::test_course(), VehicleParams::pickup());
+        let pose = sim.vehicle_pose();
         app.insert_resource(SimState(sim))
             .insert_resource(PlayerInput::default())
             .insert_resource(PlayerPoses {
@@ -37,7 +36,7 @@ pub struct SimState(pub Sim);
 #[derive(Resource, Default)]
 pub struct PlayerInput(pub ControlInput);
 
-/// Lage des Spielerkörpers im vorletzten und letzten Simulationsschritt.
+/// Lage des Spielerfahrzeugs im vorletzten und letzten Simulationsschritt.
 #[derive(Resource)]
 pub struct PlayerPoses {
     pub previous: Pose,
@@ -58,7 +57,7 @@ fn step_sim(
     // Einmalige Befehle gelten nur für einen Schritt.
     input.0.reset = false;
     poses.previous = poses.current;
-    poses.current = sim.0.pose(sim.0.player());
+    poses.current = sim.0.vehicle_pose();
     if was_reset {
         // Nach einem Reset nicht zwischen alter und neuer Position interpolieren.
         poses.previous = poses.current;

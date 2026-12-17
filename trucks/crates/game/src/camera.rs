@@ -97,7 +97,7 @@ fn follow_player(
     mut cameras: Query<(&TopDownCamera, &mut CameraRig, &mut Transform)>,
 ) {
     let Ok(player) = player.single() else { return };
-    let velocity = Vec3::from_array(sim.0.velocity(sim.0.player()));
+    let velocity = Vec3::from_array(sim.0.vehicle_velocity());
     let flat_velocity = Vec3::new(velocity.x, 0.0, velocity.z);
     let speed = flat_velocity.length();
     let aspect = window
