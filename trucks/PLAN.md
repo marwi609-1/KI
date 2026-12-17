@@ -2,7 +2,7 @@
 
 Vorbild: <https://supertruckrally.com/building-super-truck-rally>. Ziel ist ein **eigenes** Spiel im selben Genre: Arcade-Offroad-Rennen mit Kamera von schräg oben, KI-Gegnern und Bestenlisten. Name, Strecken und Look des Originals werden nicht nachgebaut.
 
-Status: Phase 0 abgeschlossen ([`GDD.md`](GDD.md) v1.0). Phase 1 abgeschlossen (16.12.2026, Ergebnis siehe Phase 1). Nächster Schritt: Phase 2 (Fahrphysik).
+Status: Phase 0 abgeschlossen ([`GDD.md`](GDD.md) v1.0). Phase 1 abgeschlossen (16.12.2026). Phase 2 technisch umgesetzt (17.12.2026), Abnahme des Fahrgefühls offen.
 
 **Getroffene Entscheidungen**
 
@@ -180,6 +180,21 @@ trucks/
 - Bei Draufsicht zählt Höhe optisch wenig: Sprünge und Rampen brauchen Schatten unter dem Truck und eine leichte Vergrößerung in der Luft, sonst sind sie nicht lesbar.
 - **Abnahme:** Fühlt sich auf dem Testkurs 10 Minuten lang gut an, nativ und im Browser gleich.
 - ⚠️ Diese Phase ist die längste. Im Original zog sich das Tuning durch das ganze Projekt. Lieber hier Zeit investieren als später alles neu justieren. Tuning nativ, regelmäßig im Browser gegenprüfen.
+
+**Stand Phase 2 (17.12.2026): technisch umgesetzt, Fahrgefühl-Abnahme durch den Menschen offen**
+
+| Punkt | Stand |
+|---|---|
+| Fahrzeugmodell | Eigenes Raycast-Fahrzeug statt Rapiers `DynamicRayCastVehicleController` (volle Kontrolle über die Arcade-Schicht): Feder/Dämpfer je Rad, Seitengrip mit Reibungsgrenze, Antrieb/Bremse nach Radlast verteilt, Kräfte in der Bodenebene, Lenkwinkel nach Tempo, Handbremse, Anpresskraft, Anti-Roll, Luftsteuerung mit Selbstaufrichtung, Nitro (3 Ladungen, Neustart füllt auf) |
+| Untergründe | Schotter, Asphalt, Schlamm, Gras mit Grip- und Tempofaktor (GDD, Abschnitt 4) |
+| Parameter | `content/vehicles/pickup.json`, Panel-Export per „JSON kopieren“ |
+| Testkurs | Asphalt-Gerade mit Haarnadel-Pfosten, kleine und große Rampe, Sprung über 12-m-Lücke, Steilkurven-Ring, Hang, Wände 90°/30°, Schlamm- und Grasfeld |
+| Messwerte | 108 km/h, 0 auf 97 km/h (90 %) in 3,1 s, Bremsweg aus 108 km/h 23,5 m (`cargo run -p sim --release --example fahrwerte`) |
+| Tests | 16 headless Fahrtests: Ruhelage, Höchsttempo, Beschleunigung, Bremsweg, Nitro, Wendekreis, Handbremse, Lenkrichtung, Wand ohne Durchtunneln, Rampensprung, Lückensprung, Schlamm, Reset, Determinismus, Parameterwechsel |
+| Darstellung | Räder mit Federweg, Lenkwinkel und Drehung, Bodenschatten, +15 % in der Luft, Nitro-Anzeige |
+| Dev-Werkzeuge | F1: Collider, Rad-Strahlen, Radlasten. F2: Tuning-Panel mit Telemetrie |
+| Abweichung | Kein Hot-Reload der JSON-Datei: Das Panel ersetzt ihn (Live-Regler, „Aus Datei laden“, „JSON kopieren“) |
+| Offen | Fahrgefühl-Abnahme (10 min Testkurs) auf dem eigenen Rechner. Bildschirmbezogene Lenkung noch nicht gebaut, erst nach dem ersten Fahrtest entscheiden |
 
 ### Phase 3: Streckenformat und Level-Editor (früh, siehe Fehler #3)
 

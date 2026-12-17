@@ -12,6 +12,8 @@ mod input;
 mod scene;
 mod sim_bridge;
 mod truck;
+#[cfg(feature = "dev")]
+mod tuning;
 
 use bevy::prelude::*;
 
@@ -43,7 +45,7 @@ fn main() {
     .add_systems(Update, announce_ready.run_if(run_once));
 
     #[cfg(feature = "dev")]
-    app.add_plugins(debug::DebugPlugin);
+    app.add_plugins((debug::DebugPlugin, tuning::TuningPlugin));
 
     app.run();
 }

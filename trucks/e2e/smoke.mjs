@@ -1,7 +1,9 @@
 // Browser-Smoke-Test: lädt den WASM-Build aus dist/ in Headless-Chromium (WebGL2),
 // wartet auf die Meldung "trucks: bereit", fährt kurz und prüft auf Konsolenfehler.
 //
-// Aufruf aus trucks/:  trunk build --release && node e2e/smoke.mjs
+// Aufruf aus trucks/:  trunk build --release && node e2e/smoke.mjs [dist-Verzeichnis] [--dev]
+// Mit --dev (Build mit Feature `dev`) werden zusätzlich Collider-Gizmos (F1) und das
+// Tuning-Panel (F2) eingeblendet und fotografiert.
 // Screenshots landen in e2e/screenshots/ (nicht versioniert).
 
 import { createServer } from "node:http";
@@ -12,7 +14,9 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-const root = resolve(process.argv[2] ?? "dist");
+const args = process.argv.slice(2);
+const dev = args.includes("--dev");
+const root = resolve(args.find((a) => !a.startsWith("--")) ?? "dist");
 const shots = resolve("e2e/screenshots");
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -71,6 +75,20 @@ try {
   await page.keyboard.up("KeyD");
   await page.keyboard.up("KeyW");
   await page.screenshot({ path: join(shots, "02-gefahren.png") });
+
+  // Nitro zünden.
+  await page.keyboard.down("KeyW");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(shots, "03-nitro.png") });
+  await page.keyboard.up("KeyW");
+
+  if (dev) {
+    await page.keyboard.press("F1");
+    await page.keyboard.press("F2");
+    await page.waitForTimeout(1_500);
+    await page.screenshot({ path: join(shots, "04-dev-werkzeuge.png") });
+  }
 
   const hud = await page.evaluate(() => document.title);
   console.log(`Titel: ${hud}`);

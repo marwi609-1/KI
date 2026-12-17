@@ -8,10 +8,11 @@ pub struct InputPlugin;
 
 impl Plugin for InputPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            RunFixedMainLoop,
-            read_input.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
-        );
+        let system = read_input.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop);
+        // Tippen in Felder des Tuning-Panels steuert nicht den Truck.
+        #[cfg(feature = "dev")]
+        let system = system.run_if(not(bevy_egui::input::egui_wants_any_keyboard_input));
+        app.add_systems(RunFixedMainLoop, system);
     }
 }
 
