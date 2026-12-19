@@ -35,6 +35,8 @@ fn all_content_tracks_are_valid() {
 
 #[test]
 fn builtin_tracks_load() {
+    // build.rs bindet jede Datei ein.
+    assert_eq!(track::BUILTIN.len(), content_tracks().len());
     for (id, _) in track::BUILTIN {
         let desc = track::builtin(id).expect("mitgelieferte Strecke lädt");
         assert_eq!(&desc.id, id);

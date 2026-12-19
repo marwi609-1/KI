@@ -1,11 +1,11 @@
 //! Entwicklerwerkzeuge (nur mit Feature `dev`): FPS-Anzeige, Collider-Gizmos mit Toren und
-//! Mittellinie (F1), Wechsel zwischen Strecke und Testkurs (F4).
+//! Mittellinie (F1), Wechsel durch alle Strecken und den Testkurs (F4).
 
 use bevy::dev_tools::fps_overlay::FpsOverlayPlugin;
 use bevy::prelude::*;
 use sim::Shape;
 
-use crate::sim_bridge::{ActiveScene, PlayerPoses, START_TRACK, SceneSource, SimState, load_scene};
+use crate::sim_bridge::{ActiveScene, PlayerPoses, SceneSource, SimState, load_scene};
 
 pub struct DebugPlugin;
 
@@ -26,7 +26,7 @@ fn toggle_colliders(keys: Res<ButtonInput<KeyCode>>, mut show: ResMut<ShowCollid
     }
 }
 
-/// F4: wechselt zwischen der Startstrecke und dem Testkurs aus Phase 2.
+/// F4: schaltet reihum durch alle mitgelieferten Strecken und den Testkurs aus Phase 2.
 fn switch_scene(
     keys: Res<ButtonInput<KeyCode>>,
     mut sim: ResMut<SimState>,
@@ -36,12 +36,17 @@ fn switch_scene(
     if !keys.just_pressed(KeyCode::F4) {
         return;
     }
-    let source = match active.source {
-        SceneSource::TestCourse => match sim::track::builtin(START_TRACK) {
-            Some(desc) => SceneSource::Track(desc),
-            None => return,
-        },
-        SceneSource::Track(_) => SceneSource::TestCourse,
+    let ids: Vec<&str> = sim::track::BUILTIN.iter().map(|(id, _)| *id).collect();
+    let next = match &active.source {
+        SceneSource::TestCourse => ids.first().copied(),
+        SceneSource::Track(desc) => ids
+            .iter()
+            .position(|id| *id == desc.id)
+            .and_then(|i| ids.get(i + 1).copied()),
+    };
+    let source = match next.and_then(sim::track::builtin) {
+        Some(desc) => SceneSource::Track(desc),
+        None => SceneSource::TestCourse,
     };
     load_scene(source, &mut sim, &mut poses, &mut active);
 }

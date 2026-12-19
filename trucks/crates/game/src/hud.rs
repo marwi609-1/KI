@@ -66,7 +66,7 @@ fn update_help(active: Res<ActiveScene>, mut text: Query<&mut Text, With<HelpTex
             crate::GAME_TITLE,
             active.name,
             if cfg!(feature = "dev") {
-                "\nF1 Collider · F2 Tuning · F3 Strecken-Editor · F4 Strecke/Testkurs"
+                "\nF1 Collider · F2 Tuning · F3 Strecken-Editor · F4 Strecke wechseln"
             } else {
                 ""
             }

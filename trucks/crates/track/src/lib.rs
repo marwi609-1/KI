@@ -18,11 +18,9 @@ pub use schema::{BlockStyle, ControlPoint, Edge, Surface, TerrainDesc, TrackDesc
 pub use spline::{Centerline, Nearest, Sample};
 pub use validate::{MAX_WIDTH, MIN_WIDTH, validate};
 
-/// Mitgelieferte Strecken: `(id, JSON)`. Die Daten liegen in `content/tracks/`.
-pub const BUILTIN: &[(&str, &str)] = &[(
-    "steinbruch",
-    include_str!("../../../content/tracks/steinbruch.json"),
-)];
+/// Mitgelieferte Strecken: `(id, JSON)`, nach `id` sortiert. `build.rs` bindet jede Datei
+/// aus `content/tracks/` ein, die `id` ist der Dateiname.
+pub const BUILTIN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/builtin_tracks.rs"));
 
 /// Lädt eine mitgelieferte Strecke über ihre `id`.
 pub fn builtin(id: &str) -> Option<TrackDesc> {
