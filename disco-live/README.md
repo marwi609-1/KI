@@ -51,6 +51,7 @@ cd disco-live/web && python -m http.server 8000 --bind 127.0.0.1     # nur stati
 ```
 
 * Die Seite braucht eine **https-Adresse** (oder `localhost`), sonst gibt der Browser das Mikrofon nicht frei. Tippen auf „▶ Disco starten“ ist nötig, weil iOS Ton nur nach einer Geste erlaubt.
+* **GitHub Pages:** `.github/workflows/pages-disco-live.yml` veröffentlicht `disco-live/web/` bei jedem Push auf `master` (https://marwi609-1.github.io/KI/). Einmalig: Repo → Settings → Pages → Source „GitHub Actions“. Die Seite ist öffentlich; Mikrofon und Ton funktionieren dort, weil Pages https liefert.
 * Als Artifact veröffentlicht sind Mikrofone gesperrt: dort gehen Musik, Visuals, Regler und Textbefehle, aber kein Summen.
 * Die JS-Engine klingt ähnlich, ist aber **nicht bitgleich** zur Python-Engine (WebAudio-Oszillatoren und -Filter statt numpy/scipy); Pegel wurden angeglichen (RMS ≈ 0,18 vs. 0,24).
 * Auf dem iPad selbst ungetestet; geprüft in Chromium (Playwright, Fake-Mikro).
