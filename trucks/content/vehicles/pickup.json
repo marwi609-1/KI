@@ -36,12 +36,14 @@
   },
   "steering": {
     "max_angle_low_deg": 34.0,
-    "max_angle_high_deg": 9.0,
-    "rate_deg": 220.0
+    "max_lateral_accel": 9.0,
+    "rate_deg": 90.0,
+    "return_rate_deg": 240.0
   },
   "assists": {
     "downforce": 4.0,
     "anti_roll": 18000.0,
+    "yaw_stability": 6.0,
     "air_yaw_accel": 2.5,
     "air_upright": 6.0,
     "air_upright_damping": 3.0

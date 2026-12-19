@@ -1,7 +1,8 @@
 //! Vordefinierte Szenen und Bausteine.
 //!
-//! Der Testkurs (GDD, Abschnitt 9) ist ein Werkzeug für Phase 2, keine Spielstrecke.
-//! Spielstrecken kommen ab Phase 3 als Daten aus der Crate `track`.
+//! Testkurs und flache Welt sind Prüfstände für Fahrtests (GDD, Abschnitt 9), keine
+//! Spielstrecken, und bleiben deshalb im Code. Spielstrecken kommen als Daten aus
+//! `content/tracks/` und werden mit [`from_track`] zur Szene.
 //!
 //! Lageplan des Testkurses (Norden = −Z, oben auf dem Bildschirm):
 //!
@@ -18,7 +19,10 @@ use std::f32::consts::{PI, TAU};
 
 use rapier3d::math::{Rotation, Vector};
 
-use crate::{BodyRole, Pose, SceneDesc, Shape, StaticDesc, SurfaceKind};
+use std::sync::Arc;
+
+use crate::track::{self, MeshKind, SolidKind, TrackDesc};
+use crate::{BodyRole, Pose, SceneDesc, Shape, StaticDesc, SurfaceKind, spot_pose};
 
 /// Startpunkt: Mitte, Blick nach Norden, knapp über dem Boden.
 pub const SPAWN: [f32; 3] = [0.0, 1.2, 0.0];
@@ -158,6 +162,7 @@ pub fn flat() -> SceneDesc {
         name: "Flache Testwelt".into(),
         statics: vec![ground(1000.0)],
         spawn: Pose::at(SPAWN, 0.0),
+        track: None,
     }
 }
 
@@ -212,5 +217,67 @@ pub fn test_course() -> SceneDesc {
         name: "Testkurs".into(),
         statics: s,
         spawn: Pose::at(SPAWN, 0.0),
+        track: None,
+    }
+}
+
+/// Startplatz des Spielers (GDD: Spieler startet hinten, bei 4 Trucks Platz 4).
+pub const PLAYER_GRID_SLOT: usize = 3;
+
+/// Baut die Szene einer Strecke: Gelände, Fahrbahn, Flächen, Quader. Erwartet eine gültige
+/// Strecke (siehe [`track::validate`]).
+pub fn from_track(desc: &TrackDesc) -> SceneDesc {
+    let geo = track::build(desc);
+    let mut statics = Vec::with_capacity(geo.road.len() + geo.solids.len() + 1);
+    let t = &geo.terrain;
+    statics.push(StaticDesc {
+        role: BodyRole::Ground,
+        shape: Shape::HeightField {
+            origin: t.origin,
+            cell_size: t.cell_size,
+            cols: t.cols,
+            rows: t.rows,
+            heights: t.heights.clone(),
+        },
+        pose: Pose::IDENTITY,
+        surface: SurfaceKind::from_track(t.surface),
+    });
+    for mesh in &geo.road {
+        statics.push(StaticDesc {
+            role: match mesh.kind {
+                MeshKind::Road | MeshKind::Patch => BodyRole::Surface,
+            },
+            shape: Shape::TriMesh {
+                vertices: mesh.vertices.clone(),
+                indices: mesh.indices.clone(),
+            },
+            pose: Pose::IDENTITY,
+            surface: SurfaceKind::from_track(mesh.surface),
+        });
+    }
+    for solid in &geo.solids {
+        statics.push(StaticDesc {
+            role: match solid.kind {
+                SolidKind::Wall => BodyRole::Wall,
+                SolidKind::Tires => BodyRole::Tires,
+                SolidKind::Rock => BodyRole::Obstacle,
+                SolidKind::Ramp => BodyRole::Ramp,
+            },
+            shape: Shape::Cuboid {
+                half_extents: solid.half_extents,
+            },
+            pose: Pose {
+                translation: solid.center,
+                rotation: solid.rotation(),
+            },
+            surface: SurfaceKind::Gravel,
+        });
+    }
+    let spawn = spot_pose(&geo.grid_slot(PLAYER_GRID_SLOT));
+    SceneDesc {
+        name: desc.display_name.clone(),
+        statics,
+        spawn,
+        track: Some(Arc::new(geo)),
     }
 }

@@ -1,4 +1,4 @@
-# disco-live
+# disco-gemini
 
 Echtzeit-Disco-Synth in Python mit 3D-Visualizer (Three.js). Gesteuert per Mikrofon (Summen/Singen: Grundton, Filter, visuelle Energie) sowie per Text- oder JSON-Befehl im Terminal bzw. über WebSocket (vorbereitet für Sprachsteuerung).
 
@@ -14,7 +14,7 @@ Echtzeit-Disco-Synth in Python mit 3D-Visualizer (Three.js). Gesteuert per Mikro
 ## Start
 
 ```bash
-cd disco-live
+cd disco-gemini
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python server.py              # ohne Mikrofon: python server.py --no-mic
