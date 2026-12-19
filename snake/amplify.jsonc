@@ -1,0 +1,7 @@
+{
+  "name": "snake-game",
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}
