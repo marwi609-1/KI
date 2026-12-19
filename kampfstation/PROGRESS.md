@@ -1,6 +1,6 @@
 # PROGRESS – Kampfstation (Checkpoint 1 und 2)
 
-Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**, alles auf `main` (Branch `cp2` per Fast-Forward übernommen und gelöscht). Abgabe: `checkpoints/cp2/cp2_1080p.mp4`, `cp2.mp4`, 6 Stills. Nichts gepusht (kein Remote)
+Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**, alles auf `main`. Veröffentlicht als PR #3 in github.com/marwi609-1/KI (Ordner `kampfstation/`), Merge steht aus
 
 ## Erledigt
 - AUFTRAG.md abgelegt (Commit 0f01882)
@@ -104,7 +104,7 @@ Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**, alles auf `main` (Br
 
 ## Nächste Schritte
 - keine offenen Aufgaben; weitere Arbeit nur nach neuem Auftrag
-- Push erst nach Freigabe: kein Remote eingerichtet, es fehlt eine Remote-URL oder die Freigabe für `gh repo create`
+- Veröffentlichung: Remote `origin` = github.com/marwi609-1/KI (öffentlich, gemeinsames Repo mehrerer Projekte, Standardbranch `master`). Kampfstation dort als Ordner `kampfstation/`, ein Commit ohne Historie mit Noreply-Adresse (GitHub blockiert Pushes mit der privaten Adresse), Branch `kampfstation-import`, PR #3 – Merge durch Marco. Lokales `main` hat keine gemeinsame Historie mit `origin/master`: nicht direkt pushen
 
 ## Wiederaufnahme
 - Build: `nice -n 10 uv run cmake -S engine -B build -G Ninja && nice -n 10 uv run cmake --build build -j 10`
