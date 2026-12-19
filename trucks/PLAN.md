@@ -207,6 +207,23 @@ trucks/
 - Validierung: `track::validate()` (Breite > Mindestbreite, Checkpoints in Reihenfolge, Start/Ziel vorhanden) läuft als `cargo test` über jede Datei in `content/tracks/`.
 - **Abnahme:** Eine neue Strecke entsteht in unter 30 Minuten, ohne Code anzufassen.
 
+**Stand Phase 3 (19.12.2026): technisch umgesetzt, Abnahme (neue Strecke in < 30 min) durch den Menschen offen**
+
+| Punkt | Stand |
+|---|---|
+| Format | `content/tracks/<id>.json`: Kontrollpunkte mit Breite, Höhe, Querneigung, Untergrund, Rand links/rechts; Objekte (Rampe, Block, Untergrund-Fläche, Graben) in Streckenkoordinaten (s, Versatz); Geländeparameter. Unbekannte Felder werden abgelehnt |
+| Geometrie | Geschlossene Catmull-Rom-Mittellinie (zentripetal), alle 2 m abgetastet. Fahrbahn als Trimesh je Untergrund, Ränder als Quader, Gelände als Höhenraster mit eingeschnittener Straße, Schulter und Kraterrand. Tore alle ca. 40 m, Respawn-Punkte alle ca. 10 m, Startaufstellung |
+| Validierung | `track::validate()`: Breite 8–30 m, Neigung ≤ 30°, Steigung ≤ 35 %, Kurvenradius ≥ halbe Breite + 1 m, Mindestabstand nicht benachbarter Abschnitte, Objekte innerhalb der Fahrbahn, Rastergröße. Test über alle Dateien in `content/tracks/` |
+| Erste Strecke | „Steinbruch“ (`steinbruch`): 751 m, Start-Gerade auf Beton, Haarnadel, Steilkurve, Felsblock, Rampe über Graben, Schikane mit Reifenstapeln, Schlammfeld, Kuppe. Autopilot-Testrunde 51 s ohne Streckenverlassen |
+| Simulation | Strecke als Szene: Höhenraster als Rapier-`HeightField`, Fahrbahn als Trimesh, Respawn am letzten Punkt hinter dem Truck. 4 Tests (Startaufstellung, Untergründe, Reset, Autopilot-Runde) |
+| Editor (F3, `dev`) | Draufsicht, Punkte ziehen, Shift+Klick fügt ein, Entf löscht, Regler je Punkt, Objekte und Gelände, Live-Prüfung, Neuaufbau 0,35 s nach der letzten Änderung, Testfahren mit F3, JSON kopieren/einfügen, nativ „Speichern“ nach `content/tracks/` |
+| Blender | `tools/blender/export_track.py`: geschlossene Kurve → JSON (Radius = Breite, Tilt = Neigung). Mangels Blender in der Cloud nur mit `--selbsttest` und einer exportierten Testkurve über `vorschau` geprüft, nicht in Blender selbst |
+| Einbindung | `crates/track/build.rs` bindet jede Datei aus `content/tracks/` ein, F4 schaltet reihum durch alle Strecken und den Testkurs |
+| Vorschau | `cargo run -p track --release --example vorschau -- <datei> <bild.svg>`: Bericht und Draufsicht als SVG |
+| Abweichung | KI-Ideallinie noch nicht erzeugt (kommt mit Phase 5). Keine Checkpoint-Reihenfolge-Prüfung im Validator nötig: Tore entstehen automatisch in Reihenfolge entlang der Mittellinie. Im Browser speichert der Editor nicht in Dateien: JSON kopieren und als Datei ablegen |
+| Größe | 5,28 MB Brotli von 6,0 MB Budget (Phase 2: 5,26 MB) |
+| Offen | Abnahme durch den Menschen: neue Strecke in < 30 min. Fahrgefühl auf dem Steinbruch |
+
 ### Phase 4: Rennlogik (Crate `sim`)
 
 - Fortschritt = Projektion auf die Spline, Suche nur um das letzte bekannte Segment (Performance-Lehre #8).
