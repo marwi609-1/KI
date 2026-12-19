@@ -1,0 +1,115 @@
+# OSTRAKON – Checkpoint 1 Kamerafahrt (eine durchgehende Einstellung)
+# Alle Zeiten in Sekunden. Änderungen hier brauchen keinen Neubau.
+#
+# key t  lat lon alt   tlat tlon talt   fov roll upY
+#   lat/lon in Grad (Stationskoordinaten, +Y = Achse zum Planeten)
+#   alt  = Kamera-Radius minus 79 km  (Oberfläche = 1.0, Grabenboden = 0.2)
+#          wird logarithmisch interpoliert -> exponentieller Anflug
+#   talt = Ziel-Radius minus 79 km (-78 = Stationsmitte, 11921 = Planetenmitte)
+#   fov  = vertikaler Bildwinkel in Grad, roll in Grad
+#   upY  = 0: "oben" = weg von der Station, 1: "oben" = Stationsachse
+duration 165
+fps 24
+# Kamerakurve mit Gauß glätten (σ in s): keine Beschleunigungssprünge an den Keys
+smooth 0.5
+sun 0.51 -0.37 -0.77 2.6
+
+# --- 1 Orbit: ganze Station, Planet im Hintergrund, gekippter Horizont
+key   0   -64  35  450    3.7 35  60     50  20  1.0
+key  12   -60  37  420    0   33  40     50  14  1.0
+key  24   -50  36  360   -8   22  0      48   4  0.8
+# --- 2 Abstieg: exponentiell vom Orbit bis knapp über die Oberfläche
+key  33   -30  24  140     -8   7  -40    46   -6  0.5
+key  41   -15  11   30     -2   3.5 -10   50    0  0.2
+key  48    -5   3.5  5     -0.6 2.2  0.7  54    0  0.0
+key  54    -1.6 1.3  1.6   -0.6 2.6  1.0  58    0  0.0
+# --- 3 Oberfläche und Graben
+key  58    -0.7 1.9  1.38  -0.15 3.0  0.95 60  -6  0.0
+# Einstieg: über den Dachaufbauten bleiben, bis die Kamera über dem Graben ist, dann eintauchen
+key  60    -0.3244 2.1938 1.42  -0.0581 3.325 0.7529 61 -9.75 0.0
+key  61    -0.1673 2.343 1.12   -0.0373 3.511 0.637  61.5 -11.3 0.0
+key  62    -0.05 2.5 0.62  -0.02 3.7 0.55 62  -12 0.0
+key  66     0.04 3.2 0.45   0.0 4.5 0.45  64   8  0.0
+key  70    -0.08 4.2 0.38   0.0 5.5 0.42  64  -10 0.0
+key  74     0.06 5.3 0.55   0.0 6.6 0.45  64  12  0.0
+key  78    -0.05 6.5 0.36   0.0 7.9 0.40  66  -8  0.0
+key  82     0.07 7.8 0.50   0.0 9.2 0.55  66  10  0.0
+key  86     0.0  9.1 0.50   0.05 10.6 0.75 64  0  0.0
+# --- 4 Aufstieg und Enthüllung
+key  90     0.5 10.4 1.7    3  13   1.2    60   0  0.0
+key  96     4   12   16     14  15  -6     52   0  0.0
+key 104    18   14   65     42  14  -30    48   0  0.0
+key 112    42   14   55     70  10  -6     52   0  0.0
+key 119    60   12   9      82   0  18     66   0 -0.5
+key 124    64.5 12   4.2   89.9 0  62     76   0 -1.0
+# --- 5 Feuer, Einschlag, Zerstörung, Nachwirkung
+key 129    65   12.5 4.0   89.9 0  200    74   0 -1.0
+key 134    65.5 13   4.0   89.9 0  6000   56   0 -1.0
+key 148    66   14.5 4.4   89.9 0  9000   50   0 -1.0
+key 157    66.2 15.5 5.0   89.9 0  4000   58   0 -1.0
+key 165    66.5 17   6.5   89.9 0  65     82   0 -1.0
+
+event charge   112
+event converge 121
+event fire     126.5
+event impact   129
+event breakup  130.6
+
+# Kamerawackeln (Grad) über die Zeit
+shake   0    0
+shake  60    0
+shake  64    0.25
+shake  86    0.25
+shake  90    0.1
+shake 126    0.0
+shake 126.6  0.9
+shake 128.5  0.3
+shake 129.2  1.2
+shake 133    0.4
+shake 140    0.1
+shake 165    0.0
+
+# Schiffe (Klassen: 0/1 kleiner Verkehr, 2 Ringläufer, 3 Pflugfregatte, 4 Lastträger)
+# Geradeausflug: ship/shipcam cls t0 lat lon alt  vEast vNorth vUp [km/s]  Länge [km]
+#   shipcam: lat/lon/alt = rechts/oben/vorn relativ zur Kamera bei t0, Geschwindigkeit ebenso
+shipcam 4  0  -15 -5 42   0.7 0.15 2.65  4.0
+shipcam 3  0  -11 -2.5 47  0.7 0.15 2.6  0.55
+shipcam 3  0  -19 -7 52   0.75 0.12 2.6  0.55
+ship 3   0   -63  12  395     1.4  0.2  0.05  0.55
+ship 3  40   -10   6   12    -0.9  0.6 -0.1   0.3
+#
+# Hero-Bahnen mit Keyframes: hero NAME cls Länge seed
+#   hkey NAME t lat lon y [Schub 0..1]   (y = Radius - 80 km: 0 Hülle, -1.2 Grabenboden)
+#   wing NAME LEITER cls Länge seed  rechts oben hinten [km im Rahmen des Leiters]
+# Formation Ringläufer: überholt die Kamera beim Landeanflug, taucht vor ihr
+# in den Graben, fliegt voraus und steigt bei 77 s wieder aus
+hero R1 2 0.045 1
+hkey R1 54  -1.6  1.2   1.2   0.8
+hkey R1 57  -0.8  2.0   0.7   0.6
+hkey R1 60  -0.1  2.75  0.02  0.7
+hkey R1 62   0.0  2.95 -0.5   0.8
+hkey R1 66   0.02 3.62 -0.58  0.8
+hkey R1 70  -0.03 4.62 -0.6   0.8
+hkey R1 74   0.03 5.78 -0.52  0.9
+hkey R1 77   0.0  6.9  -0.1   1.0
+hkey R1 80   0.5  8.3   1.2   1.0
+wing R2 R1 2 0.045 2   0.06  0.01  0.07
+wing R3 R1 2 0.045 3  -0.06 -0.005 0.07
+wing R4 R1 2 0.045 4   0.0   0.02  0.14
+# Gegenverkehr im Graben: Fregatte tief unten, passiert die Kamera bei 79 s
+hero F1 3 0.24 5
+hkey F1 64  0.10 8.75 -0.82 0.35
+hkey F1 79  0.10 6.82 -0.82 0.35
+hkey F1 92  0.10 5.13 -0.82 0.35
+# Nahvorbeiflug: zwei Ringläufer kommen entgegen, ~45 m rechts über der Kamera bei 82,5 s
+hero P1 2 0.045 6
+hkey P1 78    0.091 9.1   -0.47 1.0
+hkey P1 82.5  0.091 7.96  -0.47 1.0
+hkey P1 86    0.091 7.08  -0.47 1.0
+wing P2 P1 2 0.045 7  -0.04 -0.02 0.09
+# Enthüllung: Lastträger mit Geleit 6 km über der Hülle, nördlich des Grabens (vorher von der Grabenwand verdeckt)
+hero T1 4 4.0 8
+hkey T1 90   7.0 13.5 6.0 0.5
+hkey T1 110  9.0 11.5 6.5 0.5
+wing E1 T1 3 0.3 9   1.5 0.3 1.0
+wing E2 T1 3 0.3 10 -1.5 0.3 1.0

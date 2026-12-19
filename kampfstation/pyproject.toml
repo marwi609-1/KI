@@ -1,0 +1,26 @@
+[project]
+name = "kampfstation"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Marco", email = "m.wittmann@web.de" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "imageio-ffmpeg>=0.8.2",
+    "numpy>=2.5.5",
+]
+
+[project.scripts]
+kampfstation = "kampfstation:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "cmake>=4.5.1",
+    "ninja>=1.13.2",
+]
