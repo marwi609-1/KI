@@ -11,6 +11,7 @@ Sammel-Repo für Projekte, die mit Claude entstanden sind. Jedes Projekt liegt i
 | [`trucks/`](trucks/) | Arcade-Offroad-Rennspiel im Browser (in Arbeit: Phase 2, Fahrgefühl noch nicht abgenommen) | Rust, WebAssembly, Bevy (WebGL2), Rapier | `cd trucks && trunk serve`, siehe [`trucks/README.md`](trucks/README.md) |
 | [`snake/`](snake/) | Snake-Spiel | eine HTML-Seite, Hosting über AWS Amplify | `snake/public/index.html` im Browser öffnen |
 | [`mtb-trail/`](mtb-trail/) | „Wurzelwerk Downhill“: Mountainbike-Side-Scroller im 16-Bit-Stil, Touch-Steuerung fürs iPad | eine HTML-Datei, ohne Build | `mtb-trail/index.html` im Browser öffnen |
+| [`disco-live/`](disco-live/) | Echtzeit-Disco-Synth mit 3D-Visualizer, steuerbar per Mikrofon, Text und JSON | Python (numpy, sounddevice, websockets, mido), Three.js | `cd disco-live && python server.py`, siehe [`disco-live/README.md`](disco-live/README.md) |
 
 ## Konventionen
 

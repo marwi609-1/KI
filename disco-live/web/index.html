@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Live Disco Visualizer</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #05050a; font-family: system-ui, sans-serif; color: #fff; }
+    #hud {
+      position: fixed; top: 14px; left: 16px;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 10px 14px; border-radius: 8px;
+      font-size: 13px; line-height: 1.5;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      pointer-events: none;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; margin-right: 6px; }
+    .dot.ok { background: #38ef7d; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div><span id="status-dot" class="dot"></span><span id="status-text">Connecting...</span></div>
+    <div id="stats">BPM: -- | Mode: -- | Root: -- | Filter: --</div>
+  </div>
+  <script type="module" src="./visualizer.js"></script>
+</body>
+</html>
