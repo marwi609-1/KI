@@ -4,9 +4,13 @@ import { PitchTracker } from './pitch.js';
 import { WsBackend, LocalBackend, serverAvailable } from './backend.js';
 
 const $ = (id) => document.getElementById(id);
+const BUILD = 'mic-diag-2';     // zeigt in der UI, welche Fassung wirklich geladen ist (Cache-Kontrolle)
+// Auf dem iPad gibt es keine Konsole: JavaScript-Fehler im Log der Seite anzeigen
+addEventListener('error', (e) => log(`⚠ Fehler: ${e.message}`));
+addEventListener('unhandledrejection', (e) => log(`⚠ Fehler: ${e.reason?.message ?? e.reason}`));
 const visuals = new Visuals($('scene'));
 
-const setStatus = (t) => ($('status').textContent = t);
+const setStatus = (t) => ($('status').textContent = `${t} · ${BUILD}`);
 function log(text) {
   const li = document.createElement('li');
   li.textContent = text;
@@ -69,7 +73,11 @@ $('text-form').onsubmit = (e) => {
 };
 
 // Mikrofon: erst nach Klick (Browser verlangt eine Nutzergeste)
-const tracker = new PitchTracker((f0, level, info) => {
+const tracker = new PitchTracker(onHumFrame, {
+  getContext: () => backend.engine?.ctx ?? null,        // Browser-Modus: Kontext der Musik mitbenutzen
+  onStep: (t) => { $('mic-note').textContent = t; log(t); },
+});
+function onHumFrame(f0, level, info) {
   backend.hum(f0, level);
   $('mic-meter').style.width = `${level * 100}%`;
   // Anzeige zeigt, was das Mikro wirklich liefert – hilft bei der Fehlersuche
@@ -78,7 +86,7 @@ const tracker = new PitchTracker((f0, level, info) => {
     : f0 ? `${f0.toFixed(0)} Hz · ${NOTE[Math.round(69 + 12 * Math.log2(f0 / 440)) % 12]}`
     : level < 0.05 ? `zu leise (Pegel ${(level * 100).toFixed(0)} %) – Mikro-Pegel erhöhen`
     : `kein klarer Ton (Pegel ${(level * 100).toFixed(0)} %)`;
-});
+}
 $('mic-gain').oninput = (e) => { tracker.setGain(+e.target.value); $('mic-gain-val').textContent = `${e.target.value}×`; };
 $('mic').onclick = async () => {
   if (tracker.running) { tracker.stop(); $('mic').textContent = '🎤 Mikro starten'; return; }

@@ -8,10 +8,21 @@ const F_MIN = 70, F_MAX = 800;    // Suchbereich in Hz (Bass-Stimme … hoher So
 const THRESHOLD = 0.15;           // YIN-Schwelle: kleiner = strenger
 const FRAME_MS = 33;              // ≈ 30 Meldungen pro Sekunde
 
+/** Wartet höchstens `ms` auf p; bei Ablauf: Fehler mit `msg` (oder, bei msg = null, stilles Weitermachen). */
+function withTimeout(p, ms, msg) {
+  let t;
+  const timeout = new Promise((resolve, reject) => {
+    t = setTimeout(() => (msg === null ? resolve() : reject(new Error(msg))), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(t));
+}
+
 export class PitchTracker {
   /** @param {(f0:number, level:number, info:{rms:number, state:string})=>void} onFrame  f0 = 0 → kein Ton erkannt */
-  constructor(onFrame) {
+  constructor(onFrame, { getContext = null, onStep = () => {} } = {}) {
     this.onFrame = onFrame;
+    this.getContext = getContext;   // liefert einen schon laufenden AudioContext (iOS: besser nur einen benutzen)
+    this.onStep = onStep;           // Fortschrittsmeldungen für die Oberfläche
     this.running = false;
     this.gainValue = 4;          // Software-Verstärkung vor der Analyse (Regler in der UI)
   }
@@ -29,13 +40,22 @@ export class PitchTracker {
     // iOS/Safari: Den AudioContext SOFORT in der Nutzergeste anlegen und fortsetzen, also vor
     // dem await. Wird er erst nach dem Mikrofon-Dialog erzeugt, bleibt er "suspended" und der
     // Analyser sieht nur Stille.
-    this.ctx = new AudioContext();
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Dieser Browser/Kontext bietet kein Mikrofon (https nötig, nicht eingebettet)');
+    }
+    this.ownsContext = false;
+    this.ctx = this.getContext?.() ?? null;
+    if (!this.ctx) { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.ownsContext = true; }
+    this.onStep('1/3 Audio wird gestartet …');
     const resumed = this.ctx.resume();
-    const stream = await navigator.mediaDevices.getUserMedia({
+    this.onStep('2/3 Mikrofon-Erlaubnis wird angefragt … (Dialog bestätigen)');
+    const stream = await withTimeout(navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
-    await resumed;
-    if (this.ctx.state !== 'running') await this.ctx.resume();
+    }), 30000, 'Keine Antwort auf die Mikrofon-Anfrage nach 30 s');
+    // resume() hängt auf manchen iOS-Versionen ewig – nicht darauf warten, nur versuchen
+    await withTimeout(resumed, 3000, null).catch(() => {});
+    if (this.ctx.state !== 'running') await withTimeout(this.ctx.resume(), 3000, null).catch(() => {});
+    this.onStep(`3/3 Mikro verbunden (Audio: ${this.ctx.state}, ${this.ctx.sampleRate} Hz)`);
     const src = this.ctx.createMediaStreamSource(stream);
     // Verstärkung: Mikrofone ohne Auto-Gain liefern beim Summen oft sehr kleine Pegel
     this.gain = this.ctx.createGain();
@@ -52,7 +72,8 @@ export class PitchTracker {
   stop() {
     clearInterval(this.timer);
     this.stream?.getTracks().forEach((t) => t.stop());
-    this.ctx?.close();
+    this.gain?.disconnect();
+    if (this.ownsContext) this.ctx?.close();
     this.running = false;
   }
 
