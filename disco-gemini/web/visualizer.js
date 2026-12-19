@@ -140,7 +140,9 @@ function animate() {
   ringGroup.rotation.y -= 0.004 * intensity;
   bars.forEach((bar, i) => {
     const wave = Math.sin(t * 4 + i * 0.5) * 0.5 + 0.5;
-    const h = 0.4 + (audio.low * 2.2 + audio.mid * 2.5 * wave + beatPulse * 1.4) * intensity;
+    // Weich auf max. 2,3 Einheiten begrenzt: Oberkante bleibt unter der Discokugel (Unterkante y = 1,15)
+    const raw = (audio.low * 1.0 + audio.mid * 1.2 * wave + beatPulse * 0.6) * intensity;
+    const h = 0.3 + 2.0 * Math.tanh(raw / 2.0);
     bar.scale.y = h;
     bar.position.y = -1.8 + h * 0.5;
   });
