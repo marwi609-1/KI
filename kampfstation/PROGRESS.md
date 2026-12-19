@@ -1,6 +1,6 @@
 # PROGRESS – Kampfstation (Checkpoint 1 und 2)
 
-Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**, alles auf `main`. Veröffentlicht als PR #3 in github.com/marwi609-1/KI (Ordner `kampfstation/`), Merge steht aus
+Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**. Projekt liegt jetzt im Monorepo github.com/marwi609-1/KI, Ordner `kampfstation/` (PR #3, Merge-Commit 073e293)
 
 ## Erledigt
 - AUFTRAG.md abgelegt (Commit 0f01882)
@@ -104,12 +104,15 @@ Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**, alles auf `main`. Ve
 
 ## Nächste Schritte
 - keine offenen Aufgaben; weitere Arbeit nur nach neuem Auftrag
-- Veröffentlichung: Remote `origin` = github.com/marwi609-1/KI (öffentlich, gemeinsames Repo mehrerer Projekte, Standardbranch `master`). Kampfstation dort als Ordner `kampfstation/`, ein Commit ohne Historie mit Noreply-Adresse (GitHub blockiert Pushes mit der privaten Adresse), Branch `kampfstation-import`, PR #3 – Merge durch Marco. Lokales `main` hat keine gemeinsame Historie mit `origin/master`: nicht direkt pushen
+- Repo-Aufbau seit 2026-12-19: lokaler Klon `~/projects/KI` (Branch `main` verfolgt `origin/master`, `push.default=upstream`, Commit-Adresse im Klon = GitHub-Noreply, weil GitHub Pushes mit der privaten Adresse ablehnt). `~/projects/kampfstation` ist ein Symlink auf `~/projects/KI/kampfstation`. Das KI-Repo ist öffentlich und enthält weitere Projekte (`backend/`, `giraffe/`) – Änderungen dort nicht anfassen
+- Alte Einzel-Historie (alle Commits seit AUFTRAG.md, auf die sich die Hashes in diesem Dokument und NOTES.md beziehen) liegt unverändert in `~/projects/kampfstation.alt` (nur lokal, nicht gepusht)
+- Push nur auf Ansage
 
 ## Wiederaufnahme
-- Build: `nice -n 10 uv run cmake -S engine -B build -G Ninja && nice -n 10 uv run cmake --build build -j 10`
+- Arbeitsverzeichnis: `~/projects/KI/kampfstation` (oder über den Symlink `~/projects/kampfstation`); git-Befehle wirken auf das ganze KI-Repo
+- Build: `nice -n 10 uv run cmake -S engine -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && nice -n 10 uv run cmake --build build -j 10` (build/, build-dev/ und .venv am 2026-12-19 am neuen Ort neu angelegt)
 - CP1 **nicht** neu rendern (Entscheidung Marco); `scripts/render_cp1.sh` bleibt nur zur Nachvollziehbarkeit
-- Gearbeitet wird auf `main`; für neue Arbeit einen eigenen Branch anlegen
+- Gearbeitet wird auf `main` (= `origin/master`); für neue Arbeit einen eigenen Branch anlegen und per PR einbringen
 - CP2 rendern: `scripts/render_cp2.sh` (SPP=4 MBLUR=4 TAA=1, Ausgabe `checkpoints/cp2/`, vorhandene Frames in `work/cp2/final/…` werden übersprungen; derzeit gelöscht → Neulauf ~3 h). Überschreibt die abgenommene Abgabe – nur auf Ansage
 - Experimente in `build-dev/` (nicht versioniert), nie `build/` neu bauen, während ein Lauf es nutzt
 - GPU-Befehle mit `sg render -c "…"`
