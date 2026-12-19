@@ -1,0 +1,44 @@
+{
+  "id": "steinbruch",
+  "display_name": "Steinbruch",
+  "laps": 3,
+  "points": [
+    { "pos": [0, 24], "width": 14, "surface": "asphalt" },
+    { "pos": [0, -48], "width": 14, "surface": "asphalt", "left": "tires" },
+    { "pos": [0, -114], "width": 12, "left": "tires" },
+    { "pos": [4.8, -141.6], "width": 10, "left": "tires" },
+    { "pos": [19.2, -152.4], "width": 10, "left": "tires" },
+    { "pos": [33.6, -141.6], "width": 10, "left": "tires" },
+    { "pos": [39.6, -120], "width": 11 },
+    { "pos": [72, -90], "width": 12 },
+    { "pos": [114, -72], "width": 12 },
+    { "pos": [150, -48], "width": 13, "bank_deg": 8, "left": "wall" },
+    { "pos": [174, -6], "width": 13, "bank_deg": 16, "height": 1, "left": "wall" },
+    { "pos": [174, 48], "width": 13, "bank_deg": 16, "height": 1, "left": "wall" },
+    { "pos": [150, 90], "width": 13, "bank_deg": 12, "left": "wall" },
+    { "pos": [114, 110.4], "width": 13, "bank_deg": 3 },
+    { "pos": [81.6, 117.6], "width": 14, "height": -3 },
+    { "pos": [54, 115.2], "width": 12, "height": -2.5, "left": "tires", "right": "tires" },
+    { "pos": [36, 125], "width": 10, "left": "tires", "right": "tires" },
+    { "pos": [19.2, 110.4], "width": 10, "left": "tires", "right": "tires" },
+    { "pos": [4.8, 93.6], "width": 12 },
+    { "pos": [0, 66], "width": 14, "height": 1.2, "surface": "asphalt" },
+    { "pos": [0, 50], "width": 14, "surface": "asphalt" }
+  ],
+  "objects": [
+    { "kind": "block", "s": 192, "offset": 15, "size": [6, 4, 7], "yaw_deg": 20, "style": "rock" },
+    { "kind": "ramp", "s": 258, "length": 8, "width": 8, "height": 1.4 },
+    { "kind": "ditch", "s": 268, "length": 7, "depth": 2.5 },
+    { "kind": "patch", "s": 560, "length": 50, "offset": -2, "width": 8, "surface": "mud" }
+  ],
+  "terrain": {
+    "surface": "grass",
+    "cell_size": 2,
+    "margin": 50,
+    "shoulder": 8,
+    "smoothing": 30,
+    "rim_height": 14,
+    "rim_start": 16,
+    "rim_width": 30
+  }
+}

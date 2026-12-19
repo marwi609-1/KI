@@ -185,16 +185,17 @@ trucks/
 
 | Punkt | Stand |
 |---|---|
-| Fahrzeugmodell | Eigenes Raycast-Fahrzeug statt Rapiers `DynamicRayCastVehicleController` (volle Kontrolle über die Arcade-Schicht): Feder/Dämpfer je Rad, Seitengrip mit Reibungsgrenze, Antrieb/Bremse nach Radlast verteilt, Kräfte in der Bodenebene, Lenkwinkel nach Tempo, Handbremse, Anpresskraft, Anti-Roll, Luftsteuerung mit Selbstaufrichtung, Nitro (3 Ladungen, Neustart füllt auf) |
+| Fahrzeugmodell | Eigenes Raycast-Fahrzeug statt Rapiers `DynamicRayCastVehicleController` (volle Kontrolle über die Arcade-Schicht): Feder/Dämpfer je Rad, Seitengrip mit Reibungsgrenze, Antrieb/Bremse nach Radlast verteilt, Kräfte in der Bodenebene, Lenkwinkel begrenzt über maximale Querbeschleunigung, schnelles Rückstellen, Gierstabilisierung (aus bei Handbremse), Handbremse, Anpresskraft, Anti-Roll, Luftsteuerung mit Selbstaufrichtung, Nitro (3 Ladungen, Neustart füllt auf) |
 | Untergründe | Schotter, Asphalt, Schlamm, Gras mit Grip- und Tempofaktor (GDD, Abschnitt 4) |
 | Parameter | `content/vehicles/pickup.json`, Panel-Export per „JSON kopieren“ |
 | Testkurs | Asphalt-Gerade mit Haarnadel-Pfosten, kleine und große Rampe, Sprung über 12-m-Lücke, Steilkurven-Ring, Hang, Wände 90°/30°, Schlamm- und Grasfeld |
-| Messwerte | 108 km/h, 0 auf 97 km/h (90 %) in 3,1 s, Bremsweg aus 108 km/h 23,5 m (`cargo run -p sim --release --example fahrwerte`) |
-| Tests | 16 headless Fahrtests: Ruhelage, Höchsttempo, Beschleunigung, Bremsweg, Nitro, Wendekreis, Handbremse, Lenkrichtung, Wand ohne Durchtunneln, Rampensprung, Lückensprung, Schlamm, Reset, Determinismus, Parameterwechsel |
+| Messwerte | 108 km/h, 0 auf 97 km/h (90 %) in 3,1 s, Bremsweg aus 108 km/h 23,5 m, Lenkantwort je Tempo (`cargo run -p sim --release --example fahrwerte`) |
+| Tests | 18 headless Fahrtests: Ruhelage, Höchsttempo, Beschleunigung, Bremsweg, Nitro, Wendekreis, Handbremse, Lenkrichtung, kurzer Lenktipp, volle Lenkung bei Tempo ohne Dreher, Wand ohne Durchtunneln, Rampensprung, Lückensprung, Schlamm, Reset, Determinismus, Parameterwechsel |
 | Darstellung | Räder mit Federweg, Lenkwinkel und Drehung, Bodenschatten, +15 % in der Luft, Nitro-Anzeige |
 | Dev-Werkzeuge | F1: Collider, Rad-Strahlen, Radlasten. F2: Tuning-Panel mit Telemetrie |
 | Abweichung | Kein Hot-Reload der JSON-Datei: Das Panel ersetzt ihn (Live-Regler, „Aus Datei laden“, „JSON kopieren“) |
-| Offen | Fahrgefühl-Abnahme (10 min Testkurs) auf dem eigenen Rechner. Bildschirmbezogene Lenkung noch nicht gebaut, erst nach dem ersten Fahrtest entscheiden |
+| Erster Fahrtest (19.12.2026) | Befund „reagiert zu feinfühlig“. Gemessen: 0,1-s-Tipp änderte den Kurs um 6,5°, volle Lenkung ab 72 km/h führte zum Dreher (Heck rutschte 16 m/s). Neu: Einlenken 90 °/s, Zurückstellen 240 °/s, Lenkwinkelgrenze aus 9 m/s² Querbeschleunigung, Gierstabilisierung 6/s. Danach: Tipp 1,0–1,3°, volle Lenkung ca. 0,93 g bei 1,5 m/s Heckrutschen |
+| Offen | Fahrgefühl-Abnahme (10 min Testkurs) mit der neuen Lenkung. Getestet wird über den Test-Link (siehe README), kein eigener Rechner nötig. Bildschirmbezogene Lenkung noch nicht gebaut, erst nach dem ersten Fahrtest entscheiden |
 
 ### Phase 3: Streckenformat und Level-Editor (früh, siehe Fehler #3)
 
@@ -205,6 +206,23 @@ trucks/
 - **Blender-Variante als Ergänzung:** Kurve in Blender zeichnen, ein Python-Exportskript schreibt die Kontrollpunkte in das JSON. Gut für die Grobform, Feinschliff im Spiel-Editor.
 - Validierung: `track::validate()` (Breite > Mindestbreite, Checkpoints in Reihenfolge, Start/Ziel vorhanden) läuft als `cargo test` über jede Datei in `content/tracks/`.
 - **Abnahme:** Eine neue Strecke entsteht in unter 30 Minuten, ohne Code anzufassen.
+
+**Stand Phase 3 (19.12.2026): technisch umgesetzt, Abnahme (neue Strecke in < 30 min) durch den Menschen offen**
+
+| Punkt | Stand |
+|---|---|
+| Format | `content/tracks/<id>.json`: Kontrollpunkte mit Breite, Höhe, Querneigung, Untergrund, Rand links/rechts; Objekte (Rampe, Block, Untergrund-Fläche, Graben) in Streckenkoordinaten (s, Versatz); Geländeparameter. Unbekannte Felder werden abgelehnt |
+| Geometrie | Geschlossene Catmull-Rom-Mittellinie (zentripetal), alle 2 m abgetastet. Fahrbahn als Trimesh je Untergrund, Ränder als Quader, Gelände als Höhenraster mit eingeschnittener Straße, Schulter und Kraterrand. Tore alle ca. 40 m, Respawn-Punkte alle ca. 10 m, Startaufstellung |
+| Validierung | `track::validate()`: Breite 8–30 m, Neigung ≤ 30°, Steigung ≤ 35 %, Kurvenradius ≥ halbe Breite + 1 m, Mindestabstand nicht benachbarter Abschnitte, Objekte innerhalb der Fahrbahn, Rastergröße. Test über alle Dateien in `content/tracks/` |
+| Erste Strecke | „Steinbruch“ (`steinbruch`): 751 m, Start-Gerade auf Beton, Haarnadel, Steilkurve, Felsblock, Rampe über Graben, Schikane mit Reifenstapeln, Schlammfeld, Kuppe. Autopilot-Testrunde 51 s ohne Streckenverlassen |
+| Simulation | Strecke als Szene: Höhenraster als Rapier-`HeightField`, Fahrbahn als Trimesh, Respawn am letzten Punkt hinter dem Truck. 4 Tests (Startaufstellung, Untergründe, Reset, Autopilot-Runde) |
+| Editor (F3, `dev`) | Draufsicht, Punkte ziehen, Shift+Klick fügt ein, Entf löscht, Regler je Punkt, Objekte und Gelände, Live-Prüfung, Neuaufbau 0,35 s nach der letzten Änderung, Testfahren mit F3, JSON kopieren/einfügen, nativ „Speichern“ nach `content/tracks/` |
+| Blender | `tools/blender/export_track.py`: geschlossene Kurve → JSON (Radius = Breite, Tilt = Neigung). Mangels Blender in der Cloud nur mit `--selbsttest` und einer exportierten Testkurve über `vorschau` geprüft, nicht in Blender selbst |
+| Einbindung | `crates/track/build.rs` bindet jede Datei aus `content/tracks/` ein, F4 schaltet reihum durch alle Strecken und den Testkurs |
+| Vorschau | `cargo run -p track --release --example vorschau -- <datei> <bild.svg>`: Bericht und Draufsicht als SVG |
+| Abweichung | KI-Ideallinie noch nicht erzeugt (kommt mit Phase 5). Keine Checkpoint-Reihenfolge-Prüfung im Validator nötig: Tore entstehen automatisch in Reihenfolge entlang der Mittellinie. Im Browser speichert der Editor nicht in Dateien: JSON kopieren und als Datei ablegen |
+| Größe | 5,28 MB Brotli von 6,0 MB Budget (Phase 2: 5,26 MB) |
+| Offen | Abnahme durch den Menschen: neue Strecke in < 30 min. Fahrgefühl auf dem Steinbruch |
 
 ### Phase 4: Rennlogik (Crate `sim`)
 

@@ -11,7 +11,9 @@ impl Plugin for InputPlugin {
         let system = read_input.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop);
         // Tippen in Felder des Tuning-Panels steuert nicht den Truck.
         #[cfg(feature = "dev")]
-        let system = system.run_if(not(bevy_egui::input::egui_wants_any_keyboard_input));
+        let system = system
+            .run_if(not(bevy_egui::input::egui_wants_any_keyboard_input))
+            .run_if(|editor: Res<crate::sim_bridge::EditorActive>| !editor.0);
         app.add_systems(RunFixedMainLoop, system);
     }
 }

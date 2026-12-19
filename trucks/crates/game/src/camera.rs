@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
-use crate::sim_bridge::{PlayerVisual, SimState};
+use crate::sim_bridge::{EditorActive, PlayerVisual, SimState};
 
 pub struct TopDownCameraPlugin;
 
@@ -15,6 +15,7 @@ impl Plugin for TopDownCameraPlugin {
         app.add_systems(Startup, spawn_camera).add_systems(
             RunFixedMainLoop,
             follow_player
+                .run_if(|editor: Res<EditorActive>| !editor.0)
                 .in_set(RunFixedMainLoopSystems::AfterFixedMainLoop)
                 .after(crate::sim_bridge::interpolate_player),
         );
@@ -110,9 +111,14 @@ fn follow_player(
     for (settings, mut rig, mut transform) in &mut cameras {
         let lookahead =
             (flat_velocity * settings.lookahead_seconds).clamp_length_max(settings.lookahead_max);
-        let desired_focus = Vec3::new(player.translation.x, 0.0, player.translation.z) + lookahead;
-        rig.focus
-            .smooth_nudge(&desired_focus, settings.follow_decay, dt);
+        let desired_focus = player.translation + lookahead;
+        if rig.focus.distance(desired_focus) > 80.0 {
+            // Nach Szenenwechsel oder weitem Zurücksetzen nicht quer über die Karte gleiten.
+            rig.focus = desired_focus;
+        } else {
+            rig.focus
+                .smooth_nudge(&desired_focus, settings.follow_decay, dt);
+        }
 
         let zoom = (speed / settings.speed_for_max_zoom).clamp(0.0, 1.0);
         let desired_width = settings.view_width_min.lerp(settings.view_width_max, zoom);

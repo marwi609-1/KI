@@ -2,8 +2,9 @@
 // wartet auf die Meldung "trucks: bereit", fährt kurz und prüft auf Konsolenfehler.
 //
 // Aufruf aus trucks/:  trunk build --release && node e2e/smoke.mjs [dist-Verzeichnis] [--dev]
-// Mit --dev (Build mit Feature `dev`) werden zusätzlich Collider-Gizmos (F1) und das
-// Tuning-Panel (F2) eingeblendet und fotografiert.
+// Mit --dev (Build mit Feature `dev`) werden zusätzlich Collider-Gizmos (F1), das
+// Tuning-Panel (F2) und der Strecken-Editor (F3, mit eingefügtem Punkt) eingeblendet
+// und fotografiert.
 // Screenshots landen in e2e/screenshots/ (nicht versioniert).
 
 import { createServer } from "node:http";
@@ -88,6 +89,24 @@ try {
     await page.keyboard.press("F2");
     await page.waitForTimeout(1_500);
     await page.screenshot({ path: join(shots, "04-dev-werkzeuge.png") });
+
+    // Strecken-Editor: öffnen, einzoomen, mit Shift+Klick einen Punkt einfügen, schließen.
+    await page.keyboard.press("F1");
+    await page.keyboard.press("F2");
+    await page.keyboard.press("F3");
+    await page.waitForTimeout(3_000);
+    await page.screenshot({ path: join(shots, "05-editor.png") });
+    await page.mouse.move(420, 360);
+    await page.keyboard.down("Shift");
+    await page.mouse.down();
+    await page.waitForTimeout(600);
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    await page.waitForTimeout(6_000);
+    await page.screenshot({ path: join(shots, "06-editor-punkt.png") });
+    await page.keyboard.press("F3");
+    await page.waitForTimeout(3_000);
+    await page.screenshot({ path: join(shots, "07-nach-editor.png") });
   }
 
   const hud = await page.evaluate(() => document.title);
