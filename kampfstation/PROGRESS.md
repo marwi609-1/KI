@@ -5,7 +5,7 @@ Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**. Projekt liegt jetzt 
 ## Erledigt
 - AUFTRAG.md abgelegt (Commit 0f01882)
 - Engine `ksr` (C++20 + Vulkan compute): ein Kernel für CPU und iGPU
-- Durchgang 1 (1 Sample, 1080p) fertig um 01:03 → Rückfall in `work/cp1/pass1_out/`
+- Durchgang 1 (1 Sample, 1080p) fertig um 01:03 → Rückfall in `work/cp1/pass1_out/` (gelöscht, siehe unten)
 - Durchgang 2 (adaptive Bewegungsunschärfe, Schiffe im Opening, Staubwolke, synchroner Ton) fertig um 02:29 → **Abgabe in `checkpoints/cp1/`**
   - `cp1_previz.mp4` 960×540, 24 fps, H.264+AAC, 165 s; `cp1_previz_1080p.mp4`; 5 Stills 1920×1080
 - Messreihe CPU vs. iGPU, Hochrechnung, Notizen → NOTES.md
@@ -112,6 +112,7 @@ Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**. Projekt liegt jetzt 
 - Arbeitsverzeichnis: `~/projects/KI/kampfstation`; git-Befehle wirken auf das ganze KI-Repo
 - Build: `nice -n 10 uv run cmake -S engine -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && nice -n 10 uv run cmake --build build -j 10` (build/, build-dev/ und .venv am 2026-12-19 am neuen Ort neu angelegt)
 - CP1 **nicht** neu rendern (Entscheidung Marco); `scripts/render_cp1.sh` bleibt nur zur Nachvollziehbarkeit
+- `work/cp1/` (CP1-Frames, Durchgang 1, Zwischenstills, 47 GB) am 2026-12-19 auf Wunsch gelöscht; die Abgabe in `checkpoints/cp1/` ist unberührt
 - Gearbeitet wird auf `main` (= `origin/master`); für neue Arbeit einen eigenen Branch anlegen und per PR einbringen
 - CP2 rendern: `scripts/render_cp2.sh` (SPP=4 MBLUR=4 TAA=1, Ausgabe `checkpoints/cp2/`, vorhandene Frames in `work/cp2/final/…` werden übersprungen; derzeit gelöscht → Neulauf ~3 h). Überschreibt die abgenommene Abgabe – nur auf Ansage
 - Experimente in `build-dev/` (nicht versioniert), nie `build/` neu bauen, während ein Lauf es nutzt
