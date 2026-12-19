@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Schotter-Cup</title>
+    <link data-trunk rel="rust" href="../crates/game/Cargo.toml" data-bin="game" data-wasm-opt="z" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #4b4a5c; overflow: hidden; }
+      canvas#game { width: 100%; height: 100%; display: block; outline: none; }
+      #loading {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+        color: #d9c3a0; font: 600 20px system-ui, sans-serif; pointer-events: none;
+      }
+      #touch-hint {
+        display: none; position: fixed; inset: 0; align-items: center; justify-content: center;
+        padding: 2rem; text-align: center; background: #4b4a5c; color: #d9c3a0;
+        font: 600 18px system-ui, sans-serif;
+      }
+      @media (hover: none) and (pointer: coarse) { #touch-hint { display: flex; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="0"></canvas>
+    <div id="loading">Lädt …</div>
+    <div id="touch-hint">Bitte am Desktop mit Tastatur oder Gamepad spielen.</div>
+    <script>
+      // Trunk meldet, wenn das WASM-Modul geladen und gestartet ist.
+      addEventListener("TrunkApplicationStarted", () => {
+        document.getElementById("loading")?.remove();
+        document.getElementById("game").focus();
+      });
+    </script>
+  </body>
+</html>

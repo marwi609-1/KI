@@ -1,0 +1,55 @@
+{
+  "id": "pickup",
+  "display_name": "Pickup",
+  "chassis": {
+    "mass": 1500.0,
+    "half_extents": [1.15, 0.55, 2.25],
+    "center_of_mass": [0.0, -0.45, 0.0],
+    "inertia_scale": 1.6,
+    "collider_friction": 0.3,
+    "collider_restitution": 0.1
+  },
+  "suspension": {
+    "half_track": 0.95,
+    "front_z": -1.45,
+    "rear_z": 1.45,
+    "attach_y": -0.3,
+    "rest_length": 0.5,
+    "wheel_radius": 0.45,
+    "stiffness": 24500.0,
+    "damping": 2400.0,
+    "max_force": 40000.0
+  },
+  "tires": {
+    "lateral_grip": 9.0,
+    "lateral_friction": 1.25,
+    "longitudinal_friction": 2.0,
+    "handbrake_rear_grip": 0.3,
+    "rolling_resistance": 0.35
+  },
+  "engine": {
+    "top_speed": 30.0,
+    "accel": 15.0,
+    "brake_decel": 20.0,
+    "reverse_top_speed": 10.0,
+    "reverse_accel": 8.0
+  },
+  "steering": {
+    "max_angle_low_deg": 34.0,
+    "max_angle_high_deg": 9.0,
+    "rate_deg": 220.0
+  },
+  "assists": {
+    "downforce": 4.0,
+    "anti_roll": 18000.0,
+    "air_yaw_accel": 2.5,
+    "air_upright": 6.0,
+    "air_upright_damping": 3.0
+  },
+  "nitro": {
+    "accel_bonus": 0.4,
+    "top_speed": 38.0,
+    "duration": 1.5,
+    "max_charges": 3
+  }
+}
