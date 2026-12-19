@@ -76,7 +76,7 @@ curl -X POST localhost:8765/command -H 'Content-Type: application/json' \
 curl localhost:8765/tools                                      # Tool-Schema (JSON)
 ```
 
-Befehle: `set_tempo`, `adjust_tempo`, `set_filter`, `adjust_filter`, `set_intensity`, `adjust_intensity`, `set_delay`, `set_melody`, `clear_melody`, `set_scale`, `set_hum_mapping` (Details und Wertebereiche in `control/commands.py`). Ungültige Werte werden begrenzt bzw. mit `{"ok": false, …}` abgelehnt.
+Befehle: `set_tempo`, `adjust_tempo`, `set_filter`, `adjust_filter`, `set_intensity`, `adjust_intensity`, `set_delay`, `set_bass`, `adjust_bass`, `set_melody`, `clear_melody`, `set_scale`, `set_hum_mapping` (Details und Wertebereiche in `control/commands.py`). Ungültige Werte werden begrenzt bzw. mit `{"ok": false, …}` abgelehnt.
 
 ### Gemini Live / Antigravity Voice Mode anbinden (Vorbereitung, noch nicht umgesetzt)
 

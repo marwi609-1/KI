@@ -45,7 +45,7 @@ export function bassActive(step, intensity) {
 export class WebDisco {
   constructor() {
     this.bpm = 118; this.cutoff = 2500; this.resonance = 3; // Q in dB (WebAudio)
-    this.intensity = 0.6; this.delayMix = 0.25;
+    this.intensity = 0.6; this.delayMix = 0.25; this.bassGain = 1;
     this.scaleName = 'minor'; this.rootPc = 9;
     this.melody = [...DEFAULT_MELODY];
     this.beatCount = 0; this.lastNote = -1;
@@ -117,6 +117,7 @@ export class WebDisco {
   setBpm(v) { this.bpm = clamp(v, 60, 180); }
   setCutoff(hz) { this.cutoff = clamp(hz, CUTOFF_MIN, CUTOFF_MAX); this._applyParams(); }
   setIntensity(v) { this.intensity = clamp(v, 0, 1); this._applyParams(); }
+  setBass(v) { this.bassGain = clamp(v, 0, 2); }          // Pegel der Basslinie, 1 = Standard
   setDelayMix(v) { this.delayMix = clamp(v, 0, 0.9); this._applyParams(); }
   setScale(name, rootPc) {
     if (name != null) { if (!SCALES[name]) throw new Error(`Unbekannte Tonleiter: ${name}`); this.scaleName = name; }
@@ -254,8 +255,8 @@ export class WebDisco {
   _bass(midi, t, dur) {
     const f = midiToHz(midi);
     const a = this._osc('sine', f, t, dur, this.synthBus), b = this._osc('sawtooth', f, t, dur, this.synthBus);
-    this._env(a.g, t, 0.38, 0.01, dur, 0.003);
-    this._env(b.g, t, 0.2, 0.005, dur, 0.003);
+    this._env(a.g, t, 0.38 * this.bassGain, 0.01, dur, 0.003);
+    this._env(b.g, t, 0.2 * this.bassGain, 0.005, dur, 0.003);
   }
   _lead(midi, t, dur) {
     const f = midiToHz(midi);
@@ -304,7 +305,7 @@ export class WebDisco {
 
   state() {
     return {
-      bpm: this.bpm, cutoff_hz: this.cutoff, intensity: this.intensity, delay_mix: this.delayMix,
+      bpm: this.bpm, cutoff_hz: this.cutoff, intensity: this.intensity, delay_mix: this.delayMix, bass: this.bassGain,
       scale: this.scaleName, root: NOTE_NAMES[this.rootPc],
       melody: this.melody.map((d) => (d == null ? null : this.degreeToMidi(d))),
       melody_degrees: [...this.melody],

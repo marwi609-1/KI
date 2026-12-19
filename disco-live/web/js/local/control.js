@@ -29,6 +29,8 @@ export class Controller {
       set_intensity: (c) => { e.setIntensity(num(c, 'value')); return `Intensität → ${e.intensity.toFixed(2)}`; },
       adjust_intensity: (c) => { e.setIntensity(e.intensity + num(c, 'delta')); return `Intensität → ${e.intensity.toFixed(2)}`; },
       set_delay: (c) => { e.setDelayMix(num(c, 'value')); return `Delay → ${e.delayMix.toFixed(2)}`; },
+      set_bass: (c) => { e.setBass(num(c, 'value')); return `Bass → ${e.bassGain.toFixed(2)}`; },
+      adjust_bass: (c) => { e.setBass(e.bassGain + num(c, 'delta')); return `Bass → ${e.bassGain.toFixed(2)}`; },
       set_melody: (c) => { e.setMelody(need(c, 'degrees')); return 'Melodie gesetzt'; },
       clear_melody: () => { e.clearMelody(); return 'Melodie gelöscht – summ eine neue ein'; },
       record_note: (c) => {
@@ -74,6 +76,12 @@ export class Controller {
 // ---- Freitext-Parser ------------------------------------------------------------------
 // JS-\b kennt keine Umlaute → eigene Wortgrenzen mit Unicode-Lookarounds.
 const B = '(?<![\\p{L}\\p{N}])', E = '(?![\\p{L}\\p{N}])';
+// Bass-Phrasen werden zuerst ausgewertet und aus dem Text entfernt, sonst löst „bass lauter“ auch „lauter“ aus.
+const BASS_RULES = [
+  [new RegExp(`(?:mehr|more|fetter\\p{L}*|stärker\\p{L}*|extra)\\s+bass|bass\\s+(?:lauter|boost|rauf|hoch|stärker|fetter|up)|bass\\s+an${E}|boost the bass`, 'u'), { cmd: 'adjust_bass', delta: 0.4 }],
+  [new RegExp(`(?:weniger|less|schwächer\\p{L}*)\\s+bass|bass\\s+(?:leiser|runter|weniger|down|schwächer)|kein(?:en)?\\s+bass|bass\\s+aus${E}|no bass`, 'u'), { cmd: 'adjust_bass', delta: -0.4 }],
+];
+
 const RULES = [
   [`${B}(?:schneller|faster|speed up|beschleunig)`, [{ cmd: 'adjust_tempo', delta: 8 }]],
   [`${B}(?:langsamer|slower|slow down|runter vom gas)`, [{ cmd: 'adjust_tempo', delta: -8 }]],
@@ -100,6 +108,10 @@ export function parseText(text) {
   m = t.match(new RegExp(`${B}(?:in|root|grundton)\\s+([a-g][#♯]?)${E}`, 'u'));
   if (m) cmds.push({ cmd: 'set_scale', root: m[1].toUpperCase() });
   const hits = [];
+  for (const [re, cmd] of BASS_RULES) {
+    const r = re.exec(t);
+    if (r) { hits.push([r.index, [cmd]]); t = t.slice(0, r.index) + ' '.repeat(r[0].length) + t.slice(r.index + r[0].length); }
+  }
   for (const [re, list] of RULES) { const r = re.exec(t); if (r) hits.push([r.index, list]); }
   hits.sort((a, b) => a[0] - b[0]);                    // in Satzreihenfolge ausführen
   for (const [, list] of hits) cmds.push(...list.map((c) => ({ ...c })));

@@ -55,6 +55,7 @@ class DiscoEngine:
     resonance: float = 1.4        # Q
     intensity: float = 0.6        # 0..1: Dichte, Lautstärke, Sättigung
     delay_mix: float = 0.25
+    bass_gain: float = 1.0        # Pegel der Basslinie, 0..2 (1 = Standard)
     scale_name: str = "minor"
     root_pc: int = 9              # Grundton als Pitch-Class (9 = A)
     melody: list = field(default_factory=lambda: list(DEFAULT_MELODY))  # Skalenstufen oder None
@@ -89,6 +90,9 @@ class DiscoEngine:
 
     def set_delay_mix(self, v: float) -> None:
         self.delay_mix = float(np.clip(v, 0.0, 0.9))
+
+    def set_bass(self, v: float) -> None:
+        self.bass_gain = float(np.clip(v, 0.0, 2.0))
 
     def set_scale(self, name: str | None = None, root_pc: int | None = None) -> None:
         if name is not None:
@@ -226,7 +230,7 @@ class DiscoEngine:
         self._duck = float(duck[-1])
 
         lead_gain = 0.35 + 0.65 * self.intensity
-        synth_bus = self._lowpass(buses["bass"] + buses["lead"] * lead_gain)
+        synth_bus = self._lowpass(buses["bass"] * self.bass_gain + buses["lead"] * lead_gain)
         fx = self._delay(buses["lead"] * lead_gain)
         mix = buses["drums"] * 0.9 + (synth_bus + fx) * duck
         drive = 1.0 + 1.5 * self.intensity
@@ -278,7 +282,7 @@ class DiscoEngine:
         """Langsam wechselnder Zustand für die Oberfläche (Melodie-Raster, Reglerwerte)."""
         return {
             "bpm": self.bpm, "cutoff_hz": self.cutoff, "intensity": self.intensity,
-            "delay_mix": self.delay_mix,
+            "delay_mix": self.delay_mix, "bass": self.bass_gain,
             "scale": self.scale_name, "root": NOTE_NAMES[self.root_pc],
             "melody": [None if d is None else self.degree_to_midi(d) for d in self.melody],
             "melody_degrees": list(self.melody),

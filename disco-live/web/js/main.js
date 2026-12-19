@@ -25,6 +25,7 @@ function renderState(s) {
   $('scale').textContent = `${s.root} ${s.scale}`;
   setSlider('bpm', s.bpm, `${s.bpm.toFixed(0)} BPM`);
   setSlider('intensity', s.intensity, s.intensity.toFixed(2));
+  setSlider('bass', s.bass, s.bass.toFixed(2));
   setSlider('filter', Math.log(s.cutoff_hz / 120) / Math.log(100), `${s.cutoff_hz.toFixed(0)} Hz`);
   s.melody.forEach((m, i) => {
     grid.children[i].textContent = m == null ? '' : NOTE[m % 12];
@@ -58,6 +59,7 @@ if (useServer) {
 $('bpm').oninput = (e) => backend.command('set_tempo', { bpm: +e.target.value });
 $('intensity').oninput = (e) => backend.command('set_intensity', { value: +e.target.value });
 $('filter').oninput = (e) => backend.command('set_filter', { value: +e.target.value });
+$('bass').oninput = (e) => backend.command('set_bass', { value: +e.target.value });
 $('clear').onclick = () => backend.command('clear_melody');
 $('text-form').onsubmit = (e) => {
   e.preventDefault();
