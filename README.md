@@ -8,7 +8,7 @@ Sammel-Repo für Projekte, die mit Claude entstanden sind. Jedes Projekt liegt i
 | [`giraffe/`](giraffe/) | Prozedural modellierte, laufende Giraffe | Three.js, ohne Build | `giraffe/index.html` im Browser öffnen |
 | [`kampfstation/`](kampfstation/) | Eigene Render-Engine und Kamerafahrt um eine Kampfstation (Checkpoint 1 und 2) | C++20 + Vulkan Compute, Python (uv) für Ton und Werkzeuge | siehe [`kampfstation/README.md`](kampfstation/README.md) |
 | [`zeta_animation/`](zeta_animation/) | Deterministische Animation der Nullstellen der Riemannschen Zeta-Funktion | Python + NumPy, ffmpeg für MP4 | `cd zeta_animation && python zeta_vortex.py` |
-| [`trucks/`](trucks/) | Arcade-Offroad-Rennspiel im Browser (in Arbeit: Phase 2, Fahrgefühl noch nicht abgenommen) | Rust, WebAssembly, Bevy (WebGL2), Rapier | `cd trucks && trunk serve`; Tests: `cargo test`; Plan in [`trucks/PLAN.md`](trucks/PLAN.md) |
+| [`trucks/`](trucks/) | Arcade-Offroad-Rennspiel im Browser (in Arbeit: Phase 2, Fahrgefühl noch nicht abgenommen) | Rust, WebAssembly, Bevy (WebGL2), Rapier | `cd trucks && trunk serve`, siehe [`trucks/README.md`](trucks/README.md) |
 | [`snake/`](snake/) | Snake-Spiel | eine HTML-Seite, Hosting über AWS Amplify | `snake/public/index.html` im Browser öffnen |
 | [`mtb-trail/`](mtb-trail/) | „Wurzelwerk Downhill“: Mountainbike-Side-Scroller im 16-Bit-Stil, Touch-Steuerung fürs iPad | eine HTML-Datei, ohne Build | `mtb-trail/index.html` im Browser öffnen |
 
