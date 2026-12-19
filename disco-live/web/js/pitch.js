@@ -9,23 +9,40 @@ const THRESHOLD = 0.15;           // YIN-Schwelle: kleiner = strenger
 const FRAME_MS = 33;              // ≈ 30 Meldungen pro Sekunde
 
 export class PitchTracker {
-  /** @param {(f0:number, level:number)=>void} onFrame  f0 = 0 → kein Ton erkannt */
+  /** @param {(f0:number, level:number, info:{rms:number, state:string})=>void} onFrame  f0 = 0 → kein Ton erkannt */
   constructor(onFrame) {
     this.onFrame = onFrame;
     this.running = false;
+    this.gainValue = 4;          // Software-Verstärkung vor der Analyse (Regler in der UI)
+  }
+
+  /** Mikro-Verstärkung ändern (1 … 30). */
+  setGain(v) {
+    this.gainValue = v;
+    if (this.gain) this.gain.gain.value = v;
   }
 
   async start() {
     // Wichtig: Browser-Verarbeitung aus – sie würde Summen als "Rauschen" wegfiltern
     // und die Tonhöhe verfälschen.
+    //
+    // iOS/Safari: Den AudioContext SOFORT in der Nutzergeste anlegen und fortsetzen, also vor
+    // dem await. Wird er erst nach dem Mikrofon-Dialog erzeugt, bleibt er "suspended" und der
+    // Analyser sieht nur Stille.
+    this.ctx = new AudioContext();
+    const resumed = this.ctx.resume();
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-    this.ctx = new AudioContext();
+    await resumed;
+    if (this.ctx.state !== 'running') await this.ctx.resume();
     const src = this.ctx.createMediaStreamSource(stream);
+    // Verstärkung: Mikrofone ohne Auto-Gain liefern beim Summen oft sehr kleine Pegel
+    this.gain = this.ctx.createGain();
+    this.gain.gain.value = this.gainValue;
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = BUF;
-    src.connect(this.analyser);             // NICHT an destination → kein Echo im Browser
+    src.connect(this.gain).connect(this.analyser);   // NICHT an destination → kein Echo im Browser
     this.buf = new Float32Array(BUF);
     this.stream = stream;
     this.running = true;
@@ -46,7 +63,7 @@ export class PitchTracker {
     const rms = Math.sqrt(sum / this.buf.length);
     const level = Math.min(1, rms * 6);     // grob auf 0..1 skaliert
     const f0 = level > 0.04 ? yin(this.buf, this.ctx.sampleRate) : 0;
-    this.onFrame(f0, level);
+    this.onFrame(f0, level, { rms, state: this.ctx.state });
   }
 }
 
