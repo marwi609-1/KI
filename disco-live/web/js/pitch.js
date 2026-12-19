@@ -1,0 +1,91 @@
+// Mikrofon → Grundfrequenz (YIN) + Pegel. Läuft komplett im Browser;
+// nur {f0, level} gehen an den Server, kein Rohaudio.
+//
+// YIN: de Cheveigné & Kawahara (2002) – robust für Stimme/Summen, wenig Oktavfehler.
+
+const BUF = 2048;                 // Analysefenster (≈ 43 ms bei 48 kHz)
+const F_MIN = 70, F_MAX = 800;    // Suchbereich in Hz (Bass-Stimme … hoher Sopran)
+const THRESHOLD = 0.15;           // YIN-Schwelle: kleiner = strenger
+const FRAME_MS = 33;              // ≈ 30 Meldungen pro Sekunde
+
+export class PitchTracker {
+  /** @param {(f0:number, level:number)=>void} onFrame  f0 = 0 → kein Ton erkannt */
+  constructor(onFrame) {
+    this.onFrame = onFrame;
+    this.running = false;
+  }
+
+  async start() {
+    // Wichtig: Browser-Verarbeitung aus – sie würde Summen als "Rauschen" wegfiltern
+    // und die Tonhöhe verfälschen.
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    this.ctx = new AudioContext();
+    const src = this.ctx.createMediaStreamSource(stream);
+    this.analyser = this.ctx.createAnalyser();
+    this.analyser.fftSize = BUF;
+    src.connect(this.analyser);             // NICHT an destination → kein Echo im Browser
+    this.buf = new Float32Array(BUF);
+    this.stream = stream;
+    this.running = true;
+    this.timer = setInterval(() => this.tick(), FRAME_MS);
+  }
+
+  stop() {
+    clearInterval(this.timer);
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.ctx?.close();
+    this.running = false;
+  }
+
+  tick() {
+    this.analyser.getFloatTimeDomainData(this.buf);
+    let sum = 0;
+    for (const v of this.buf) sum += v * v;
+    const rms = Math.sqrt(sum / this.buf.length);
+    const level = Math.min(1, rms * 6);     // grob auf 0..1 skaliert
+    const f0 = level > 0.04 ? yin(this.buf, this.ctx.sampleRate) : 0;
+    this.onFrame(f0, level);
+  }
+}
+
+/** Gibt die Grundfrequenz in Hz zurück oder 0, wenn kein klarer Ton vorliegt. */
+export function yin(x, sr) {
+  const half = x.length >> 1;
+  const tauMin = Math.floor(sr / F_MAX);
+  const tauMax = Math.min(half - 1, Math.floor(sr / F_MIN));
+  const d = new Float32Array(tauMax + 1);
+
+  // 1) Differenzfunktion
+  for (let tau = 1; tau <= tauMax; tau++) {
+    let s = 0;
+    for (let i = 0; i < half; i++) {
+      const diff = x[i] - x[i + tau];
+      s += diff * diff;
+    }
+    d[tau] = s;
+  }
+  // 2) kumulativ gemittelte normierte Differenz
+  let run = 0;
+  d[0] = 1;
+  for (let tau = 1; tau <= tauMax; tau++) {
+    run += d[tau];
+    d[tau] = run ? (d[tau] * tau) / run : 1;
+  }
+  // 3) erstes Tal unter der Schwelle
+  let tau = -1;
+  for (let t = tauMin; t <= tauMax; t++) {
+    if (d[t] < THRESHOLD) {
+      while (t + 1 <= tauMax && d[t + 1] < d[t]) t++;
+      tau = t;
+      break;
+    }
+  }
+  if (tau < 0) return 0;
+  // 4) parabolische Interpolation für Sub-Sample-Genauigkeit
+  const a = d[tau - 1] ?? d[tau], b = d[tau], c = d[tau + 1] ?? d[tau];
+  const denom = a + c - 2 * b;
+  const shift = denom ? (a - c) / (2 * denom) : 0;
+  return sr / (tau + shift);
+}

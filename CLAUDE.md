@@ -13,6 +13,7 @@ Sammel-Repo mit unabhängigen Projekten, jedes in einem eigenen Ordner auf obers
 | `trucks/` | Rennspiel, Rust/WASM/Bevy/Rapier | `trucks/CLAUDE.md` (harte Architekturregeln, gepinnte Versionen) |
 | `snake/` | Snake, eine HTML-Seite, AWS Amplify | `snake/CLAUDE.md` (AWS-Regeln, gelten nur dort) |
 | `mtb-trail/` | MTB-Side-Scroller, eine HTML-Datei | – |
+| `disco-live/` | Live-Disco-Demo: Python-Audio (numpy/sounddevice/mido) + Three.js, Steuerung per Summen/Text/Sprache | – |
 
 Vor Arbeit in einem Projekt dessen `README.md` und, falls vorhanden, `CLAUDE.md`/`PROGRESS.md`/`PLAN.md` lesen. Regeln eines Projekts gelten nur in seinem Ordner.
 
