@@ -66,6 +66,27 @@ def test_text_parser():
     assert parse_text("blabla") == []
 
 
+def test_bass_commands_and_parser():
+    assert parse_text("mehr bass") == [{"cmd": "adjust_bass", "delta": 0.4}]
+    assert parse_text("Mach mehr Bass bitte") == [{"cmd": "adjust_bass", "delta": 0.4}]
+    assert parse_text("bass lauter") == [{"cmd": "adjust_bass", "delta": 0.4}]      # nicht zusätzlich "lauter"
+    assert parse_text("weniger Bass") == [{"cmd": "adjust_bass", "delta": -0.4}]
+    assert parse_text("more bass and darker")[0]["cmd"] == "adjust_bass"
+    assert [c["cmd"] for c in parse_text("dunkler und mehr bass")] == ["adjust_filter", "adjust_bass"]
+    e = DiscoEngine()
+    c = Controller(e)
+    assert c.handle_text("mehr bass")[0].ok and abs(e.bass_gain - 1.4) < 1e-9
+    assert c.execute({"cmd": "set_bass", "value": 9}).ok and e.bass_gain == 2.0
+
+
+def test_bass_gain_changes_low_end():
+    def low(g):
+        e = DiscoEngine(bass_gain=g, intensity=0.5)
+        run(e, 3)
+        return e.analysis()["bass"]
+    assert low(0.0) < low(2.0)
+
+
 def test_hum_records_note_after_stable_frames():
     e = DiscoEngine()
     e.clear_melody()

@@ -42,6 +42,20 @@ python server.py                # dann http://127.0.0.1:8765 öffnen
 
 `GET /loop.mid` lädt den aktuellen Loop als MIDI-Datei (3 Spuren, erzeugt mit `mido`).
 
+## Ohne Python: Browser-Version (z. B. iPad)
+
+Dieselbe Seite läuft auch **komplett im Browser**: `web/js/local/` enthält Engine (WebAudio), Befehle, Textparser und Summ-Interpreter als JavaScript-Gegenstück zu `audio_engine/` und `control/`. `web/js/backend.js` wählt automatisch: antwortet `/state` (Python-Server läuft), spricht die Seite mit dem Server, sonst startet sie lokal. Mit `?local` bzw. `?server` hinter der URL lässt sich das erzwingen.
+
+```bash
+cd disco-live/web && python -m http.server 8000 --bind 127.0.0.1     # nur statische Dateien, kein Audio-Server
+```
+
+* Die Seite braucht eine **https-Adresse** (oder `localhost`), sonst gibt der Browser das Mikrofon nicht frei. Tippen auf „▶ Disco starten“ ist nötig, weil iOS Ton nur nach einer Geste erlaubt.
+* **GitHub Pages:** `.github/workflows/pages-disco-live.yml` veröffentlicht `disco-live/web/` bei jedem Push auf `master` (https://marwi609-1.github.io/KI/). Einmalig: Repo → Settings → Pages → Source „GitHub Actions“. Die Seite ist öffentlich; Mikrofon und Ton funktionieren dort, weil Pages https liefert.
+* Als Artifact veröffentlicht sind Mikrofone gesperrt: dort gehen Musik, Visuals, Regler und Textbefehle, aber kein Summen.
+* Die JS-Engine klingt ähnlich, ist aber **nicht bitgleich** zur Python-Engine (WebAudio-Oszillatoren und -Filter statt numpy/scipy); Pegel wurden angeglichen (RMS ≈ 0,18 vs. 0,24).
+* Auf dem iPad selbst ungetestet; geprüft in Chromium (Playwright, Fake-Mikro).
+
 ## Module
 
 | Ordner | Aufgabe | Kennt nicht |
@@ -63,7 +77,7 @@ curl -X POST localhost:8765/command -H 'Content-Type: application/json' \
 curl localhost:8765/tools                                      # Tool-Schema (JSON)
 ```
 
-Befehle: `set_tempo`, `adjust_tempo`, `set_filter`, `adjust_filter`, `set_intensity`, `adjust_intensity`, `set_delay`, `set_melody`, `clear_melody`, `set_scale`, `set_hum_mapping` (Details und Wertebereiche in `control/commands.py`). Ungültige Werte werden begrenzt bzw. mit `{"ok": false, …}` abgelehnt.
+Befehle: `set_tempo`, `adjust_tempo`, `set_filter`, `adjust_filter`, `set_intensity`, `adjust_intensity`, `set_delay`, `set_bass`, `adjust_bass`, `set_melody`, `clear_melody`, `set_scale`, `set_hum_mapping` (Details und Wertebereiche in `control/commands.py`). Ungültige Werte werden begrenzt bzw. mit `{"ok": false, …}` abgelehnt.
 
 ### Gemini Live / Antigravity Voice Mode anbinden (Vorbereitung, noch nicht umgesetzt)
 

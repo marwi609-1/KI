@@ -7,6 +7,13 @@ from __future__ import annotations
 
 import re
 
+_BASS_RULES: list[tuple[str, dict]] = [
+    (r"(?:mehr|more|fetter\w*|stärker\w*|extra)\s+bass|bass\s+(?:lauter|boost|rauf|hoch|stärker|fetter|up)|bass\s+an\b|boost the bass",
+     {"cmd": "adjust_bass", "delta": 0.4}),
+    (r"(?:weniger|less|schwächer\w*)\s+bass|bass\s+(?:leiser|runter|weniger|down|schwächer)|kein(?:en)?\s+bass|bass\s+aus\b|no bass",
+     {"cmd": "adjust_bass", "delta": -0.4}),
+]
+
 _RULES: list[tuple[str, list[dict]]] = [
     (r"\b(schneller|faster|speed up|beschleunig)", [{"cmd": "adjust_tempo", "delta": 8}]),
     (r"\b(langsamer|slower|slow down|runter vom gas)", [{"cmd": "adjust_tempo", "delta": -8}]),
@@ -43,8 +50,17 @@ def parse_text(text: str) -> list[dict]:
     if m:
         cmds.append({"cmd": "set_scale", "root": m.group(1).upper()})
 
+    # Bass-Phrasen zuerst (und aus dem Text nehmen, sonst löst "bass lauter" auch "lauter" aus)
+    bass_hits = []
+    for pattern, cmd in _BASS_RULES:
+        m = re.search(pattern, t)
+        if m:
+            bass_hits.append((m.start(), cmd))
+            t = t[:m.start()] + " " * len(m.group(0)) + t[m.end():]   # gleiche Länge → Positionen bleiben
+
     # Regeln in der Reihenfolge ausführen, in der die Wörter im Satz stehen
     hits = [(m.start(), cmd_list) for pattern, cmd_list in _RULES if (m := re.search(pattern, t))]
+    hits += [(pos, [cmd]) for pos, cmd in bass_hits]
     for _, cmd_list in sorted(hits, key=lambda h: h[0]):
         cmds.extend(dict(c) for c in cmd_list)
     return cmds

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Disco Live</title>
+<meta name="claude:search" content="Interaktive Disco-Demo mit Neon-Tunnel in 3D (Three.js) und einem Live-Beat aus Drums, Bass und Lead. Man steuert Tempo, Filter und Energie per Regler oder Textbefehl wie schneller oder dunkler; mit Mikrofon summt man Melodien in den Loop. Erinnert an einen Club-Visualizer.">
 <style>
   html, body { margin: 0; height: 100%; background: #05000d; overflow: hidden;
     font: 14px/1.4 system-ui, sans-serif; color: #f3e9ff; }
@@ -31,6 +32,12 @@
   #mic-meter { height: 100%; width: 0; background: #3df2ff; }
   #log { list-style: none; padding: 0; margin: 8px 0 0; font-size: 12px; opacity: .85; max-height: 130px; overflow: hidden; }
   small { opacity: .7; }
+  #start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px;
+    background: rgba(5, 0, 13, .75); text-align: center; z-index: 5; }
+  #start[hidden] { display: none; }
+  #start button { font-size: 20px; padding: 16px 28px; border-radius: 14px; }
+  #start p { max-width: 320px; opacity: .8; margin: 0; }
+  @media (max-width: 480px) { #ui { left: 8px; right: 8px; bottom: 8px; width: auto; } }
 </style>
 <!-- Three.js per CDN, Version gepinnt; kein Build-Schritt nötig -->
 <script type="importmap">
@@ -43,6 +50,12 @@
 <body>
 <canvas id="scene"></canvas>
 
+<div id="start" hidden>
+  <h1>Disco Live</h1>
+  <button id="go">▶ Disco starten</button>
+  <p>Läuft komplett im Browser. Danach „Mikro starten“ tippen und summen – am besten mit Kopfhörern.</p>
+</div>
+
 <div id="ui">
   <div class="top">
     <h1>Disco Live</h1>
@@ -54,6 +67,7 @@
 
   <label>Tempo <input id="bpm" type="range" min="60" max="180" step="1"><span id="bpm-val"></span></label>
   <label>Filter <input id="filter" type="range" min="0" max="1" step="0.01"><span id="filter-val"></span></label>
+  <label>Bass <input id="bass" type="range" min="0" max="2" step="0.01"><span id="bass-val"></span></label>
   <label>Energie <input id="intensity" type="range" min="0" max="1" step="0.01"><span id="intensity-val"></span></label>
 
   <div id="grid"></div>

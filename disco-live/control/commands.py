@@ -59,6 +59,8 @@ class Controller:
             "set_intensity": self._set_intensity,
             "adjust_intensity": self._adjust_intensity,
             "set_delay": self._set_delay,
+            "set_bass": self._set_bass,
+            "adjust_bass": self._adjust_bass,
             "set_melody": self._set_melody,
             "clear_melody": self._clear_melody,
             "record_note": self._record_note,
@@ -120,6 +122,14 @@ class Controller:
         self.engine.set_delay_mix(float(c["value"]))
         return f"Delay → {self.engine.delay_mix:.2f}"
 
+    def _set_bass(self, c: dict) -> str:
+        self.engine.set_bass(float(c["value"]))
+        return f"Bass → {self.engine.bass_gain:.2f}"
+
+    def _adjust_bass(self, c: dict) -> str:
+        self.engine.set_bass(self.engine.bass_gain + float(c["delta"]))
+        return f"Bass → {self.engine.bass_gain:.2f}"
+
     def _set_melody(self, c: dict) -> str:
         self.engine.set_melody(list(c["degrees"]))
         return "Melodie gesetzt"
@@ -169,6 +179,8 @@ TOOL_DECLARATIONS: list[dict] = [
     _fn("set_intensity", "Energie/Dichte von Musik und Visuals, 0 = Breakdown, 1 = Peak.", {"value": _NUM("0..1")}),
     _fn("adjust_intensity", "Intensität relativ ändern.", {"delta": _NUM("z. B. +0.2")}),
     _fn("set_delay", "Delay-Anteil auf der Melodie.", {"value": _NUM("0..0.9")}),
+    _fn("set_bass", "Pegel der Basslinie: 0 = aus, 1 = Standard, 2 = maximal.", {"value": _NUM("0..2")}),
+    _fn("adjust_bass", "Bass relativ lauter (+) oder leiser (-) machen.", {"delta": _NUM("z. B. +0.4")}),
     _fn("set_melody", "Setzt die 16-Schritt-Melodie als Skalenstufen (null = Pause).",
         {"degrees": {"type": "array", "items": {"type": ["integer", "null"]}, "minItems": 16, "maxItems": 16}}),
     _fn("clear_melody", "Löscht die Melodie (danach neu einsingen).", {}),
