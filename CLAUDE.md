@@ -13,6 +13,7 @@ Sammel-Repo mit unabhängigen Projekten, jedes in einem eigenen Ordner auf obers
 | `trucks/` | Rennspiel, Rust/WASM/Bevy/Rapier | `trucks/CLAUDE.md` (harte Architekturregeln, gepinnte Versionen) |
 | `snake/` | Snake, eine HTML-Seite, AWS Amplify | `snake/CLAUDE.md` (AWS-Regeln, gelten nur dort) |
 | `mtb-trail/` | MTB-Side-Scroller, eine HTML-Datei | – |
+| `disco-live/` | Live-Disco-Demo: Python-Audio (numpy/sounddevice/mido) + Three.js, Steuerung per Summen/Text/Sprache | – |
 | `balloon-arcade/` | BALLOON ARCADE, Canvas-2D-Arcade, eine HTML-Datei | – |
 | `disco-gemini/` | Disco-Synth + Three.js-Visualizer, Python (sounddevice, WebSocket) | – |
 

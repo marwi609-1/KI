@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disco Live</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05000d; overflow: hidden;
+    font: 14px/1.4 system-ui, sans-serif; color: #f3e9ff; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui { position: fixed; left: 16px; bottom: 16px; width: 340px; padding: 14px;
+    background: rgba(10, 0, 25, .62); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,100,255,.35); border-radius: 12px; }
+  #ui.hidden > :not(.top) { display: none; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  h1 { font-size: 15px; margin: 0; letter-spacing: .08em; text-transform: uppercase; }
+  button { background: #ff3df2; color: #12001c; border: 0; border-radius: 8px; padding: 7px 12px;
+    font-weight: 700; cursor: pointer; }
+  button.ghost { background: transparent; color: #f3e9ff; border: 1px solid rgba(255,255,255,.3); }
+  label { display: grid; grid-template-columns: 70px 1fr 70px; gap: 8px; align-items: center; margin: 6px 0; }
+  label span:last-child { text-align: right; font-variant-numeric: tabular-nums; opacity: .8; }
+  input[type=range] { width: 100%; accent-color: #ff3df2; }
+  #text { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; margin-top: 8px;
+    border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.4); color: inherit; }
+  #grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin: 10px 0 4px; }
+  .cell { height: 22px; font-size: 9px; text-align: center; line-height: 22px; border-radius: 4px;
+    background: rgba(255,255,255,.08); }
+  .cell.on { background: rgba(255,61,242,.55); }
+  .cell.now { outline: 2px solid #3df2ff; }
+  #meter { height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; margin: 6px 0; }
+  #mic-meter { height: 100%; width: 0; background: #3df2ff; }
+  #log { list-style: none; padding: 0; margin: 8px 0 0; font-size: 12px; opacity: .85; max-height: 130px; overflow: hidden; }
+  small { opacity: .7; }
+</style>
+<!-- Three.js per CDN, Version gepinnt; kein Build-Schritt nötig -->
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="ui">
+  <div class="top">
+    <h1>Disco Live</h1>
+    <span><button id="mic">🎤 Mikro starten</button> <button id="hide" class="ghost">UI</button></span>
+  </div>
+  <div><small id="status">verbinde …</small> · <small id="audio-mode"></small> · <small id="scale"></small></div>
+  <div id="meter"><div id="mic-meter"></div></div>
+  <small>Summton: <span id="mic-note">–</span> — Kopfhörer empfohlen (sonst hört das Mikro die Musik)</small>
+
+  <label>Tempo <input id="bpm" type="range" min="60" max="180" step="1"><span id="bpm-val"></span></label>
+  <label>Filter <input id="filter" type="range" min="0" max="1" step="0.01"><span id="filter-val"></span></label>
+  <label>Energie <input id="intensity" type="range" min="0" max="1" step="0.01"><span id="intensity-val"></span></label>
+
+  <div id="grid"></div>
+  <button id="clear" class="ghost">Melodie löschen</button>
+
+  <form id="text-form"><input id="text" autocomplete="off" placeholder='Befehl, z. B. „schneller“, „dunkler“, „128 bpm“, „drop“'></form>
+  <ul id="log"></ul>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

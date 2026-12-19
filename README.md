@@ -11,6 +11,7 @@ Sammel-Repo für Projekte, die mit Claude entstanden sind. Jedes Projekt liegt i
 | [`trucks/`](trucks/) | Arcade-Offroad-Rennspiel im Browser (in Arbeit: Phase 2, Fahrgefühl noch nicht abgenommen) | Rust, WebAssembly, Bevy (WebGL2), Rapier | `cd trucks && trunk serve`, siehe [`trucks/README.md`](trucks/README.md) |
 | [`snake/`](snake/) | Snake-Spiel | eine HTML-Seite, Hosting über AWS Amplify | `snake/public/index.html` im Browser öffnen |
 | [`mtb-trail/`](mtb-trail/) | „Wurzelwerk Downhill“: Mountainbike-Side-Scroller im 16-Bit-Stil, Touch-Steuerung fürs iPad | eine HTML-Datei, ohne Build | `mtb-trail/index.html` im Browser öffnen |
+| [`disco-live/`](disco-live/) | Live-Disco-Demo: Loop per Summen und Sprach-/Textbefehlen steuern, Three.js-Visuals reagieren auf den Klang | Python (FastAPI, numpy, sounddevice, mido), Three.js ohne Build | `cd disco-live && pip install -r requirements.txt && python server.py`, siehe [`disco-live/README.md`](disco-live/README.md) |
 | [`balloon-arcade/`](balloon-arcade/) | „BALLOON ARCADE“: Cartoon-Arcade mit Heißluft-Panda, vier Höhenzonen und „AI Director“ mit Live-Code-Panel | eine HTML-Datei (Canvas 2D), ohne Build | `balloon-arcade/index.html` im Browser öffnen |
 | [`disco-gemini/`](disco-gemini/) | Echtzeit-Disco-Synth mit 3D-Visualizer, steuerbar per Mikrofon, Text und JSON | Python (numpy, sounddevice, websockets, mido), Three.js | `cd disco-gemini && python server.py`, siehe [`disco-gemini/README.md`](disco-gemini/README.md) |
 
