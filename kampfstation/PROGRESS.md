@@ -105,7 +105,7 @@ Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**. Projekt liegt jetzt 
 ## Nächste Schritte
 - keine offenen Aufgaben; weitere Arbeit nur nach neuem Auftrag
 - Repo-Aufbau seit 2026-12-19: lokaler Klon `~/projects/KI` (Branch `main` verfolgt `origin/master`, `push.default=upstream`, Commit-Adresse im Klon = GitHub-Noreply, weil GitHub Pushes mit der privaten Adresse ablehnt). `~/projects/kampfstation` ist ein Symlink auf `~/projects/KI/kampfstation`. Das KI-Repo ist öffentlich und enthält weitere Projekte (`backend/`, `giraffe/`) – Änderungen dort nicht anfassen
-- Alte Einzel-Historie (alle Commits seit AUFTRAG.md, auf die sich die Hashes in diesem Dokument und NOTES.md beziehen) liegt unverändert in `~/projects/kampfstation.alt` (nur lokal, nicht gepusht)
+- Alte Einzel-Historie (alle Commits seit AUFTRAG.md) am 2026-12-19 auf Wunsch gelöscht; die Hashes in diesem Dokument und NOTES.md sind nur noch Verweise und lassen sich nicht mehr auflösen. Der Stand von damals steckt vollständig im Import-Commit 54dc0b8
 - Push nur auf Ansage
 
 ## Wiederaufnahme
