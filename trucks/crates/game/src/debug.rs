@@ -36,7 +36,9 @@ fn draw_colliders(show: Res<ShowColliders>, sim: Res<SimState>, mut gizmos: Gizm
         scale: Vec3::from_array(half) * 2.0,
     };
     for body in sim.0.statics() {
-        let Shape::Cuboid { half_extents } = body.shape;
+        let Shape::Cuboid { half_extents } = body.shape else {
+            continue;
+        };
         gizmos.cube(cube(&body.pose, half_extents), Color::srgb(0.2, 0.8, 1.0));
     }
 

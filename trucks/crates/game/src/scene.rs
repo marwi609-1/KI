@@ -58,13 +58,16 @@ fn spawn_scene(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     for body in sim.0.statics() {
-        let Shape::Cuboid { half_extents } = body.shape;
+        let Shape::Cuboid { half_extents } = body.shape else {
+            continue;
+        };
         let size = Vec3::from_array(half_extents) * 2.0;
         let color = match (body.role, body.surface) {
             (BodyRole::Ground, s) | (BodyRole::Surface, s) => surface_color(s),
             (BodyRole::Ramp, SurfaceKind::Gravel) => palette::EARTH,
             (BodyRole::Ramp, s) => surface_color(s),
-            (BodyRole::Obstacle, _) => palette::ROCK,
+            (BodyRole::Obstacle | BodyRole::Wall, _) => palette::ROCK,
+            (BodyRole::Tires, _) => palette::TIRE,
         };
         commands.spawn((
             Name::new(format!("{:?}", body.role)),
