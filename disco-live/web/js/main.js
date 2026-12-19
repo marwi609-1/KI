@@ -80,7 +80,12 @@ $('mic').onclick = async () => {
     await tracker.start();
     $('mic').textContent = '⏹ Mikro stoppen';
   } catch (err) {
-    log(`⚠ Mikrofon: ${err.message}`);
+    const framed = window.self !== window.top;
+    log(err.name === 'NotAllowedError' || err.name === 'SecurityError'
+      ? (framed
+        ? '⚠ Mikrofon gesperrt: Diese Seite läuft eingebettet (z. B. als Artifact). Öffne sie direkt über ihre eigene https-Adresse.'
+        : '⚠ Mikrofon nicht erlaubt: In den Browser-/Safari-Einstellungen für diese Seite freigeben und neu laden.')
+      : `⚠ Mikrofon: ${err.message}`);
   }
 };
 $('hide').onclick = () => $('ui').classList.toggle('hidden');
