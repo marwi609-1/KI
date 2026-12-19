@@ -6,6 +6,8 @@
 mod camera;
 #[cfg(feature = "dev")]
 mod debug;
+#[cfg(feature = "dev")]
+mod editor;
 mod fonts;
 mod hud;
 mod input;
@@ -45,7 +47,11 @@ fn main() {
     .add_systems(Update, announce_ready.run_if(run_once));
 
     #[cfg(feature = "dev")]
-    app.add_plugins((debug::DebugPlugin, tuning::TuningPlugin));
+    app.add_plugins((
+        debug::DebugPlugin,
+        tuning::TuningPlugin,
+        editor::EditorPlugin,
+    ));
 
     app.run();
 }

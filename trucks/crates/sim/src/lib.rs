@@ -9,8 +9,13 @@
 pub mod scenes;
 mod vehicle;
 
+use std::sync::Arc;
+
 use rapier3d::math::{Pose as RPose, Rotation, Vector};
 use rapier3d::prelude::*;
+
+/// Streckendaten (Crate `track`), damit `game` nur von `sim` abhängt.
+pub use track;
 
 pub use vehicle::{
     AssistParams, ChassisParams, EngineParams, NitroParams, SteeringParams, SuspensionParams,
@@ -117,6 +122,16 @@ impl SurfaceKind {
         }
     }
 
+    /// Untergrund einer Streckendatei.
+    pub fn from_track(surface: track::Surface) -> Self {
+        match surface {
+            track::Surface::Gravel => Self::Gravel,
+            track::Surface::Asphalt => Self::Asphalt,
+            track::Surface::Mud => Self::Mud,
+            track::Surface::Grass => Self::Grass,
+        }
+    }
+
     fn to_user_data(self) -> u128 {
         Self::ALL.iter().position(|s| *s == self).unwrap_or(0) as u128
     }
@@ -135,18 +150,40 @@ pub enum BodyRole {
     Surface,
     /// Rampen, Plattformen, Steilkurven-Segmente.
     Ramp,
-    /// Wände, Blöcke, Pfosten.
+    /// Blöcke, Pfosten, Felsen.
     Obstacle,
+    /// Wand am Streckenrand.
+    Wall,
+    /// Reifenstapel.
+    Tires,
 }
 
 /// Form eines Körpers (für Darstellung und Debug-Gizmos).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Shape {
-    Cuboid { half_extents: [f32; 3] },
+    Cuboid {
+        half_extents: [f32; 3],
+    },
+    /// Dreiecksnetz in Weltkoordinaten (die Lage des Körpers bleibt [`Pose::IDENTITY`]).
+    /// Dreiecke zeigen nach oben (gegen den Uhrzeigersinn von oben gesehen).
+    TriMesh {
+        vertices: Vec<[f32; 3]>,
+        indices: Vec<[u32; 3]>,
+    },
+    /// Höhenraster in Weltkoordinaten: Punkt (Spalte, Zeile) liegt bei
+    /// `origin + (Spalte, Zeile) · cell_size` (X, Z), Höhen zeilenweise.
+    /// Die Lage des Körpers bleibt [`Pose::IDENTITY`].
+    HeightField {
+        origin: [f32; 2],
+        cell_size: f32,
+        cols: usize,
+        rows: usize,
+        heights: Vec<f32>,
+    },
 }
 
 /// Beschreibung eines statischen Körpers einer Szene.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct StaticDesc {
     pub role: BodyRole,
     pub shape: Shape,
@@ -154,19 +191,34 @@ pub struct StaticDesc {
     pub surface: SurfaceKind,
 }
 
-/// Eine Szene: statische Körper und Startpunkt. In Phase 3 erzeugt die Crate `track`
-/// solche Szenen aus Streckendaten.
+/// Eine Szene: statische Körper und Startpunkt. Spielstrecken entstehen über
+/// [`scenes::from_track`] aus Streckendaten, Prüfstände direkt in [`scenes`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneDesc {
     pub name: String,
     pub statics: Vec<StaticDesc>,
     pub spawn: Pose,
+    /// Geometrie der Strecke, falls die Szene aus einer Streckendatei stammt.
+    pub track: Option<Arc<track::TrackGeometry>>,
+}
+
+/// Höhe der Chassis-Mitte über der Fahrbahn beim Absetzen eines Fahrzeugs.
+pub const SPAWN_LIFT: f32 = 1.2;
+
+/// Lage eines Fahrzeugs, das auf einem Streckenplatz abgesetzt wird.
+pub fn spot_pose(spot: &track::Spot) -> Pose {
+    let [x, y, z] = spot.position;
+    Pose {
+        translation: [x, y + SPAWN_LIFT, z],
+        rotation: Rotation::from_rotation_y(spot.yaw).to_array(),
+    }
 }
 
 /// Die Simulation einer Szene mit einem Fahrzeug.
 pub struct Sim {
     world: PhysicsWorld,
     statics: Vec<StaticDesc>,
+    track: Option<Arc<track::TrackGeometry>>,
     vehicle: vehicle::Vehicle,
     spawn: Pose,
     tick: u64,
@@ -179,13 +231,49 @@ impl Sim {
         world.integration_parameters.dt = DT;
 
         for s in &scene.statics {
-            let Shape::Cuboid {
-                half_extents: [hx, hy, hz],
-            } = s.shape;
-            let rb = RigidBodyBuilder::fixed().pose(s.pose.to_rapier());
-            let collider = ColliderBuilder::cuboid(hx, hy, hz)
-                .friction(0.8)
-                .user_data(s.surface.to_user_data());
+            let mut pose = s.pose.to_rapier();
+            let builder = match &s.shape {
+                Shape::Cuboid {
+                    half_extents: [hx, hy, hz],
+                } => ColliderBuilder::cuboid(*hx, *hy, *hz),
+                Shape::TriMesh { vertices, indices } => {
+                    let vertices = vertices.iter().map(|v| Vector::from_array(*v)).collect();
+                    match ColliderBuilder::trimesh(vertices, indices.clone()) {
+                        Ok(b) => b,
+                        // Ein leeres oder kaputtes Netz bekommt keinen Collider.
+                        Err(_) => continue,
+                    }
+                }
+                Shape::HeightField {
+                    origin,
+                    cell_size,
+                    cols,
+                    rows,
+                    heights,
+                } => {
+                    if *cols < 2 || *rows < 2 || heights.len() != cols * rows {
+                        continue;
+                    }
+                    // Parry erwartet Zeilen entlang Z, Spalten entlang X, spaltenweise gespeichert,
+                    // und zentriert das Raster um die Lage des Körpers.
+                    let mut data = Vec::with_capacity(heights.len());
+                    for col in 0..*cols {
+                        for row in 0..*rows {
+                            data.push(heights[row * cols + col]);
+                        }
+                    }
+                    let extent = Vector::new(
+                        (cols - 1) as f32 * cell_size,
+                        1.0,
+                        (rows - 1) as f32 * cell_size,
+                    );
+                    pose.translation =
+                        Vector::new(origin[0] + extent.x * 0.5, 0.0, origin[1] + extent.z * 0.5);
+                    ColliderBuilder::heightfield(Array2::new(*rows, *cols, data), extent)
+                }
+            };
+            let rb = RigidBodyBuilder::fixed().pose(pose);
+            let collider = builder.friction(0.8).user_data(s.surface.to_user_data());
             world.insert(rb, collider);
         }
 
@@ -193,6 +281,7 @@ impl Sim {
         Self {
             world,
             statics: scene.statics.clone(),
+            track: scene.track.clone(),
             vehicle,
             spawn: scene.spawn,
             tick: 0,
@@ -210,9 +299,31 @@ impl Sim {
         self.tick += 1;
     }
 
-    /// Setzt das Fahrzeug auf den Startpunkt zurück.
+    /// Setzt das Fahrzeug zurück: auf einer Strecke auf den letzten Respawn-Punkt vor der
+    /// aktuellen Lage (in Fahrtrichtung gesehen), sonst auf den Startpunkt.
     pub fn reset_vehicle(&mut self) {
-        self.vehicle.reset(&mut self.world, self.spawn.to_rapier());
+        let pose = self.respawn_pose().unwrap_or(self.spawn);
+        self.vehicle.reset(&mut self.world, pose.to_rapier());
+    }
+
+    /// Respawn-Lage für die aktuelle Fahrzeugposition, falls die Szene eine Strecke hat.
+    pub fn respawn_pose(&self) -> Option<Pose> {
+        let geo = self.track.as_ref()?;
+        let p = self.vehicle_pose().translation;
+        let near = geo.centerline.nearest([p[0], p[2]]);
+        let line = &geo.centerline;
+        // Letzter Punkt mit s ≤ aktueller Lage (über die Ziellinie hinweg umgebrochen).
+        let behind = |spot: &&track::Spot| line.wrap(near.s - spot.s);
+        let spot = geo
+            .respawns
+            .iter()
+            .min_by(|a, b| behind(a).total_cmp(&behind(b)))?;
+        Some(spot_pose(spot))
+    }
+
+    /// Streckengeometrie, falls die Szene aus einer Streckendatei stammt.
+    pub fn track(&self) -> Option<&track::TrackGeometry> {
+        self.track.as_deref()
     }
 
     /// Setzt das Fahrzeug an eine beliebige Lage (für Tests und Werkzeuge).

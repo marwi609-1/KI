@@ -214,6 +214,66 @@ fn steering_right_turns_clockwise() {
     );
 }
 
+/// Fährt in der flachen Welt auf etwa `speed` und hält das Tempo, Lenkung je Takt aus `steer(t)`.
+fn cruise_with(speed: f32, seconds: f32, steer: impl Fn(f32) -> f32) -> Sim {
+    let mut s = sim(&scenes::flat());
+    settle(&mut s);
+    let hold = |s: &Sim, steer: f32| {
+        let dv = speed - s.vehicle_state().forward_speed;
+        ControlInput {
+            throttle: (dv * 0.5 + 0.3).clamp(0.0, 1.0),
+            brake: (-dv * 0.3).clamp(0.0, 1.0),
+            steer,
+            ..Default::default()
+        }
+    };
+    for _ in 0..(8 * TICK_HZ) {
+        let c = hold(&s, 0.0);
+        s.step(&c);
+    }
+    for i in 0..(seconds * TICK_HZ as f32) as u32 {
+        let c = hold(&s, steer(i as f32 * DT));
+        s.step(&c);
+    }
+    s
+}
+
+fn heading(s: &Sim) -> f32 {
+    let v = s.vehicle_velocity();
+    v[0].atan2(-v[2]).to_degrees()
+}
+
+#[test]
+fn short_steer_tap_changes_course_gently() {
+    // Ein Tastendruck von 0,1 s bei 72 km/h soll den Kurs nur leicht ändern
+    // (vor der Abstimmung nach dem ersten Fahrtest waren es 6,5°).
+    let s = cruise_with(20.0, 1.6, |t| if t < 0.1 { 1.0 } else { 0.0 });
+    let change = heading(&s);
+    assert!(
+        (0.3..=3.0).contains(&change),
+        "Kurswechsel {change:.1}°, Ziel ca. 1–2°"
+    );
+}
+
+#[test]
+fn full_steer_at_speed_turns_without_spinning() {
+    // Volle Lenkung bei 72 km/h: deutliche Kurve, aber nur leichtes Rutschen am Heck.
+    let s = cruise_with(20.0, 3.0, |_| 1.0);
+    let yaw_rate = -s.vehicle_angular_velocity()[1].to_degrees();
+    let w = s.vehicle_state().wheels;
+    let rear_slip = (w[2].lateral_slip.abs() + w[3].lateral_slip.abs()) / 2.0;
+    assert!(
+        (12.0..=40.0).contains(&yaw_rate),
+        "Gierrate {yaw_rate:.0} °/s"
+    );
+    assert!(rear_slip < 4.0, "Heck rutscht {rear_slip:.1} m/s");
+    assert!(
+        s.vehicle_state().forward_speed > 15.0,
+        "Tempo bricht ein: {:.1} m/s",
+        s.vehicle_state().forward_speed
+    );
+}
+
 #[test]
 fn wall_at_nitro_speed_does_not_tunnel() {
     let mut scene = scenes::flat();
