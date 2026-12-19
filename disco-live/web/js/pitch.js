@@ -24,6 +24,8 @@ export class PitchTracker {
     this.getContext = getContext;   // liefert einen schon laufenden AudioContext (iOS: besser nur einen benutzen)
     this.onStep = onStep;           // Fortschrittsmeldungen für die Oberfläche
     this.running = false;
+    this.zeroSince = null;       // seit wann liefert das Mikro exakt 0?
+    this.zeroWarned = false;
     this.gainValue = 4;          // Software-Verstärkung vor der Analyse (Regler in der UI)
   }
 
@@ -55,14 +57,28 @@ export class PitchTracker {
     // resume() hängt auf manchen iOS-Versionen ewig – nicht darauf warten, nur versuchen
     await withTimeout(resumed, 3000, null).catch(() => {});
     if (this.ctx.state !== 'running') await withTimeout(this.ctx.resume(), 3000, null).catch(() => {});
-    this.onStep(`3/3 Mikro verbunden (Audio: ${this.ctx.state}, ${this.ctx.sampleRate} Hz)`);
+    const track = stream.getAudioTracks()[0];
+    this.track = track;
+    const desc = () => `${track?.readyState ?? '?'}${track?.muted ? ', stumm geschaltet' : ''}${track?.enabled === false ? ', deaktiviert' : ''}`;
+    this.onStep(`3/3 Mikro verbunden (Audio: ${this.ctx.state}, ${this.ctx.sampleRate} Hz, Spur: ${desc()}, „${track?.label || 'ohne Namen'}“)`);
+    if (track) {
+      track.onmute = () => this.onStep(`⚠ Mikro-Spur wurde stumm geschaltet (${desc()}) – anderes Programm oder iOS blockiert es`);
+      track.onunmute = () => this.onStep('Mikro-Spur ist wieder aktiv');
+      track.onended = () => this.onStep('⚠ Mikro-Spur wurde beendet');
+    }
     const src = this.ctx.createMediaStreamSource(stream);
     // Verstärkung: Mikrofone ohne Auto-Gain liefern beim Summen oft sehr kleine Pegel
     this.gain = this.ctx.createGain();
     this.gain.gain.value = this.gainValue;
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = BUF;
-    src.connect(this.gain).connect(this.analyser);   // NICHT an destination → kein Echo im Browser
+    src.connect(this.gain).connect(this.analyser);
+    // Safari/WebKit verarbeitet einen AnalyserNode nur, wenn sein Zweig bis zum Ausgang reicht –
+    // sonst liefert er ausschließlich Nullen. Deshalb eine STUMME Verbindung (Verstärkung 0)
+    // zum Ausgang: kein Echo, aber der Zweig wird "gezogen".
+    this.sink = this.ctx.createGain();
+    this.sink.gain.value = 0;
+    this.analyser.connect(this.sink).connect(this.ctx.destination);
     this.buf = new Float32Array(BUF);
     this.stream = stream;
     this.running = true;
@@ -73,6 +89,8 @@ export class PitchTracker {
     clearInterval(this.timer);
     this.stream?.getTracks().forEach((t) => t.stop());
     this.gain?.disconnect();
+    this.analyser?.disconnect();
+    this.sink?.disconnect();
     if (this.ownsContext) this.ctx?.close();
     this.running = false;
   }
@@ -83,6 +101,15 @@ export class PitchTracker {
     for (const v of this.buf) sum += v * v;
     const rms = Math.sqrt(sum / this.buf.length);
     const level = Math.min(1, rms * 6);     // grob auf 0..1 skaliert
+    // Wächter: exakt 0 über ~3 s = das Gerät liefert digitale Stille (nicht nur "leise")
+    if (rms === 0) {
+      this.zeroSince ??= performance.now();
+      if (!this.zeroWarned && performance.now() - this.zeroSince > 3000) {
+        this.zeroWarned = true;
+        this.onStep(`⚠ Mikro liefert nur Stille (Spur: ${this.track?.readyState ?? '?'}${this.track?.muted ? ', stumm geschaltet' : ''}). `
+          + 'Prüfe: Safari-Mikrofonerlaubnis, anderes Programm mit Mikro, Kopfhörer-Mikro, Seite neu laden.');
+      }
+    } else { this.zeroSince = null; this.zeroWarned = false; }
     const f0 = level > 0.04 ? yin(this.buf, this.ctx.sampleRate) : 0;
     this.onFrame(f0, level, { rms, state: this.ctx.state });
   }

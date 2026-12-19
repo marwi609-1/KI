@@ -4,7 +4,7 @@ import { PitchTracker } from './pitch.js';
 import { WsBackend, LocalBackend, serverAvailable } from './backend.js';
 
 const $ = (id) => document.getElementById(id);
-const BUILD = 'mic-diag-2';     // zeigt in der UI, welche Fassung wirklich geladen ist (Cache-Kontrolle)
+const BUILD = 'mic-diag-3';     // zeigt in der UI, welche Fassung wirklich geladen ist (Cache-Kontrolle)
 // Auf dem iPad gibt es keine Konsole: JavaScript-Fehler im Log der Seite anzeigen
 addEventListener('error', (e) => log(`⚠ Fehler: ${e.message}`));
 addEventListener('unhandledrejection', (e) => log(`⚠ Fehler: ${e.reason?.message ?? e.reason}`));
