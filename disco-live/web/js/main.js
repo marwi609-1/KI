@@ -69,11 +69,17 @@ $('text-form').onsubmit = (e) => {
 };
 
 // Mikrofon: erst nach Klick (Browser verlangt eine Nutzergeste)
-const tracker = new PitchTracker((f0, level) => {
+const tracker = new PitchTracker((f0, level, info) => {
   backend.hum(f0, level);
   $('mic-meter').style.width = `${level * 100}%`;
-  $('mic-note').textContent = f0 ? `${f0.toFixed(0)} Hz · ${NOTE[Math.round(69 + 12 * Math.log2(f0 / 440)) % 12]}` : '–';
+  // Anzeige zeigt, was das Mikro wirklich liefert – hilft bei der Fehlersuche
+  $('mic-note').textContent =
+    info.state !== 'running' ? `⚠ Audio ${info.state} – Mikro-Knopf erneut tippen`
+    : f0 ? `${f0.toFixed(0)} Hz · ${NOTE[Math.round(69 + 12 * Math.log2(f0 / 440)) % 12]}`
+    : level < 0.05 ? `zu leise (Pegel ${(level * 100).toFixed(0)} %) – Mikro-Pegel erhöhen`
+    : `kein klarer Ton (Pegel ${(level * 100).toFixed(0)} %)`;
 });
+$('mic-gain').oninput = (e) => { tracker.setGain(+e.target.value); $('mic-gain-val').textContent = `${e.target.value}×`; };
 $('mic').onclick = async () => {
   if (tracker.running) { tracker.stop(); $('mic').textContent = '🎤 Mikro starten'; return; }
   try {
