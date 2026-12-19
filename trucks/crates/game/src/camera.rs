@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
-use crate::sim_bridge::{PlayerVisual, SimState};
+use crate::sim_bridge::{EditorActive, PlayerVisual, SimState};
 
 pub struct TopDownCameraPlugin;
 
@@ -15,6 +15,7 @@ impl Plugin for TopDownCameraPlugin {
         app.add_systems(Startup, spawn_camera).add_systems(
             RunFixedMainLoop,
             follow_player
+                .run_if(|editor: Res<EditorActive>| !editor.0)
                 .in_set(RunFixedMainLoopSystems::AfterFixedMainLoop)
                 .after(crate::sim_bridge::interpolate_player),
         );

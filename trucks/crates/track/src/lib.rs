@@ -16,7 +16,7 @@ pub use geometry::{
 };
 pub use schema::{BlockStyle, ControlPoint, Edge, Surface, TerrainDesc, TrackDesc, TrackObject};
 pub use spline::{Centerline, Nearest, Sample};
-pub use validate::validate;
+pub use validate::{MAX_WIDTH, MIN_WIDTH, validate};
 
 /// Mitgelieferte Strecken: `(id, JSON)`. Die Daten liegen in `content/tracks/`.
 pub const BUILTIN: &[(&str, &str)] = &[(

@@ -28,6 +28,7 @@ impl Plugin for SimBridgePlugin {
                 source,
             })
             .insert_resource(PlayerInput::default())
+            .insert_resource(EditorActive(false))
             .insert_resource(PlayerPoses {
                 previous: pose,
                 current: pose,
@@ -43,6 +44,10 @@ impl Plugin for SimBridgePlugin {
 /// Die laufende Simulation.
 #[derive(Resource)]
 pub struct SimState(pub Sim);
+
+/// Ist der Strecken-Editor offen? Dann ruhen Spielereingabe und Verfolgerkamera.
+#[derive(Resource)]
+pub struct EditorActive(pub bool);
 
 /// Woraus die aktuelle Szene entstanden ist.
 #[derive(Clone, Debug, PartialEq)]
