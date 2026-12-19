@@ -6,15 +6,27 @@
 //!   unabhängig von der Bildrate flüssig bleibt.
 
 use bevy::prelude::*;
-use sim::{ControlInput, Pose, Sim, VehicleParams, scenes};
+use sim::track::TrackDesc;
+use sim::{ControlInput, Pose, SceneDesc, Sim, VehicleParams, scenes};
+
+/// Strecke, mit der das Spiel startet.
+pub const START_TRACK: &str = "steinbruch";
 
 pub struct SimBridgePlugin;
 
 impl Plugin for SimBridgePlugin {
     fn build(&self, app: &mut App) {
-        let sim = Sim::new(&scenes::test_course(), VehicleParams::pickup());
+        let source = sim::track::builtin(START_TRACK)
+            .map(SceneSource::Track)
+            .unwrap_or(SceneSource::TestCourse);
+        let scene = source.build();
+        let sim = Sim::new(&scene, VehicleParams::pickup());
         let pose = sim.vehicle_pose();
         app.insert_resource(SimState(sim))
+            .insert_resource(ActiveScene {
+                name: scene.name,
+                source,
+            })
             .insert_resource(PlayerInput::default())
             .insert_resource(PlayerPoses {
                 previous: pose,
@@ -31,6 +43,52 @@ impl Plugin for SimBridgePlugin {
 /// Die laufende Simulation.
 #[derive(Resource)]
 pub struct SimState(pub Sim);
+
+/// Woraus die aktuelle Szene entstanden ist.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SceneSource {
+    /// Spielstrecke aus Streckendaten.
+    Track(TrackDesc),
+    /// Prüfstand aus Phase 2 (nur im Entwicklermodus erreichbar).
+    TestCourse,
+}
+
+impl SceneSource {
+    pub fn build(&self) -> SceneDesc {
+        match self {
+            Self::Track(desc) => scenes::from_track(desc),
+            Self::TestCourse => scenes::test_course(),
+        }
+    }
+}
+
+/// Die aktuell geladene Szene. Wird nur beim Szenenwechsel verändert, damit die Darstellung
+/// über die Änderungserkennung von Bevy neu aufbauen kann.
+#[derive(Resource)]
+pub struct ActiveScene {
+    pub name: String,
+    // Ohne Feature `dev` wechselt noch nichts die Szene (Menü folgt in Phase 9).
+    #[cfg_attr(not(feature = "dev"), allow(dead_code))]
+    pub source: SceneSource,
+}
+
+/// Lädt eine neue Szene. Die Fahrzeugparameter (z. B. aus dem Tuning-Panel) bleiben erhalten.
+#[cfg_attr(not(feature = "dev"), allow(dead_code))]
+pub fn load_scene(
+    source: SceneSource,
+    sim: &mut SimState,
+    poses: &mut PlayerPoses,
+    active: &mut ActiveScene,
+) {
+    let scene = source.build();
+    let params = sim.0.vehicle_params().clone();
+    sim.0 = Sim::new(&scene, params);
+    let pose = sim.0.vehicle_pose();
+    poses.previous = pose;
+    poses.current = pose;
+    active.name = scene.name;
+    active.source = source;
+}
 
 /// Eingabe des Spielers für den nächsten Simulationsschritt.
 #[derive(Resource, Default)]

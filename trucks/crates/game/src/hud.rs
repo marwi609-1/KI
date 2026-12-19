@@ -1,23 +1,26 @@
-//! Minimales HUD für Phase 1: Tacho (unten rechts) und Steuerungshilfe (unten links).
+//! Minimales HUD: Tacho (unten rechts) und Steuerungshilfe (unten links).
 //!
 //! Oben links bleibt frei: dort steht später die Platzierung (GDD, Abschnitt 8),
 //! im Entwicklermodus die FPS-Anzeige.
 
 use bevy::prelude::*;
 
-use crate::sim_bridge::SimState;
+use crate::sim_bridge::{ActiveScene, SimState};
 
 pub struct HudPlugin;
 
 impl Plugin for HudPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, spawn_hud)
-            .add_systems(Update, update_speed);
+            .add_systems(Update, (update_speed, update_help));
     }
 }
 
 #[derive(Component)]
 struct SpeedText;
+
+#[derive(Component)]
+struct HelpText;
 
 fn spawn_hud(mut commands: Commands) {
     commands.spawn((
@@ -37,15 +40,8 @@ fn spawn_hud(mut commands: Commands) {
         },
     ));
     commands.spawn((
-        Text::new(format!(
-            "{} · Testkurs (Phase 2)\nW/S Gas/Bremse · A/D Lenken · Shift Handbremse · Leertaste Nitro · R Zurücksetzen{}",
-            crate::GAME_TITLE,
-            if cfg!(feature = "dev") {
-                " · F1 Collider · F2 Tuning"
-            } else {
-                ""
-            }
-        )),
+        HelpText,
+        Text::new(""),
         TextFont {
             font_size: FontSize::Px(16.0),
             ..default()
@@ -58,6 +54,24 @@ fn spawn_hud(mut commands: Commands) {
             ..default()
         },
     ));
+}
+
+fn update_help(active: Res<ActiveScene>, mut text: Query<&mut Text, With<HelpText>>) {
+    if !active.is_changed() {
+        return;
+    }
+    for mut t in &mut text {
+        t.0 = format!(
+            "{} · {}\nW/S Gas/Bremse · A/D Lenken · Shift Handbremse · Leertaste Nitro · R Zurücksetzen{}",
+            crate::GAME_TITLE,
+            active.name,
+            if cfg!(feature = "dev") {
+                "\nF1 Collider · F2 Tuning · F4 Strecke/Testkurs"
+            } else {
+                ""
+            }
+        );
+    }
 }
 
 fn update_speed(sim: Res<SimState>, mut text: Query<(&mut Text, &mut TextColor), With<SpeedText>>) {
