@@ -185,16 +185,17 @@ trucks/
 
 | Punkt | Stand |
 |---|---|
-| Fahrzeugmodell | Eigenes Raycast-Fahrzeug statt Rapiers `DynamicRayCastVehicleController` (volle Kontrolle über die Arcade-Schicht): Feder/Dämpfer je Rad, Seitengrip mit Reibungsgrenze, Antrieb/Bremse nach Radlast verteilt, Kräfte in der Bodenebene, Lenkwinkel nach Tempo, Handbremse, Anpresskraft, Anti-Roll, Luftsteuerung mit Selbstaufrichtung, Nitro (3 Ladungen, Neustart füllt auf) |
+| Fahrzeugmodell | Eigenes Raycast-Fahrzeug statt Rapiers `DynamicRayCastVehicleController` (volle Kontrolle über die Arcade-Schicht): Feder/Dämpfer je Rad, Seitengrip mit Reibungsgrenze, Antrieb/Bremse nach Radlast verteilt, Kräfte in der Bodenebene, Lenkwinkel begrenzt über maximale Querbeschleunigung, schnelles Rückstellen, Gierstabilisierung (aus bei Handbremse), Handbremse, Anpresskraft, Anti-Roll, Luftsteuerung mit Selbstaufrichtung, Nitro (3 Ladungen, Neustart füllt auf) |
 | Untergründe | Schotter, Asphalt, Schlamm, Gras mit Grip- und Tempofaktor (GDD, Abschnitt 4) |
 | Parameter | `content/vehicles/pickup.json`, Panel-Export per „JSON kopieren“ |
 | Testkurs | Asphalt-Gerade mit Haarnadel-Pfosten, kleine und große Rampe, Sprung über 12-m-Lücke, Steilkurven-Ring, Hang, Wände 90°/30°, Schlamm- und Grasfeld |
-| Messwerte | 108 km/h, 0 auf 97 km/h (90 %) in 3,1 s, Bremsweg aus 108 km/h 23,5 m (`cargo run -p sim --release --example fahrwerte`) |
-| Tests | 16 headless Fahrtests: Ruhelage, Höchsttempo, Beschleunigung, Bremsweg, Nitro, Wendekreis, Handbremse, Lenkrichtung, Wand ohne Durchtunneln, Rampensprung, Lückensprung, Schlamm, Reset, Determinismus, Parameterwechsel |
+| Messwerte | 108 km/h, 0 auf 97 km/h (90 %) in 3,1 s, Bremsweg aus 108 km/h 23,5 m, Lenkantwort je Tempo (`cargo run -p sim --release --example fahrwerte`) |
+| Tests | 18 headless Fahrtests: Ruhelage, Höchsttempo, Beschleunigung, Bremsweg, Nitro, Wendekreis, Handbremse, Lenkrichtung, kurzer Lenktipp, volle Lenkung bei Tempo ohne Dreher, Wand ohne Durchtunneln, Rampensprung, Lückensprung, Schlamm, Reset, Determinismus, Parameterwechsel |
 | Darstellung | Räder mit Federweg, Lenkwinkel und Drehung, Bodenschatten, +15 % in der Luft, Nitro-Anzeige |
 | Dev-Werkzeuge | F1: Collider, Rad-Strahlen, Radlasten. F2: Tuning-Panel mit Telemetrie |
 | Abweichung | Kein Hot-Reload der JSON-Datei: Das Panel ersetzt ihn (Live-Regler, „Aus Datei laden“, „JSON kopieren“) |
-| Offen | Fahrgefühl-Abnahme (10 min Testkurs) auf dem eigenen Rechner. Bildschirmbezogene Lenkung noch nicht gebaut, erst nach dem ersten Fahrtest entscheiden |
+| Erster Fahrtest (19.12.2026) | Befund „reagiert zu feinfühlig“. Gemessen: 0,1-s-Tipp änderte den Kurs um 6,5°, volle Lenkung ab 72 km/h führte zum Dreher (Heck rutschte 16 m/s). Neu: Einlenken 90 °/s, Zurückstellen 240 °/s, Lenkwinkelgrenze aus 9 m/s² Querbeschleunigung, Gierstabilisierung 6/s. Danach: Tipp 1,0–1,3°, volle Lenkung ca. 0,93 g bei 1,5 m/s Heckrutschen |
+| Offen | Fahrgefühl-Abnahme (10 min Testkurs) mit der neuen Lenkung. Getestet wird über den Test-Link (siehe README), kein eigener Rechner nötig. Bildschirmbezogene Lenkung noch nicht gebaut, erst nach dem ersten Fahrtest entscheiden |
 
 ### Phase 3: Streckenformat und Level-Editor (früh, siehe Fehler #3)
 

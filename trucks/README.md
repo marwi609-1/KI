@@ -38,11 +38,20 @@ trunk build --release                    # Veröffentlichungs-Build nach dist/
 Tests und Prüfungen:
 
 ```bash
-cargo test --release                               # Simulation headless, u. a. 16 Fahrtests
+cargo test --release                               # Simulation headless, u. a. 18 Fahrtests
 cargo run -p sim --release --example fahrwerte     # Höchsttempo, Beschleunigung, Bremsweg
 node e2e/smoke.mjs                                 # nach trunk build --release, braucht Playwright (Node)
 node e2e/size-check.mjs                            # Größenbudget 6,0 MB Brotli
 ```
+
+Test-Build zum Ausprobieren ohne lokale Installation (Release-Optimierung, aber mit F1/F2, relative Pfade, damit er unter einer beliebigen Adresse läuft):
+
+```bash
+trunk build --release --features dev --dist dist-test --public-url ./
+node e2e/smoke.mjs dist-test --dev                 # vorher prüfen
+```
+
+Der Inhalt von `dist-test/` (rund 29 MB) lässt sich als statische Seite hosten, z. B. als privates Artifact auf claude.ai. Der Browser muss WebGL2 können; nach dem Laden einmal ins Bild klicken.
 
 ## Steuerung
 
