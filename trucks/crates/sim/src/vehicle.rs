@@ -110,10 +110,13 @@ pub struct EngineParams {
 pub struct SteeringParams {
     /// Maximaler Lenkwinkel im Stand in Grad.
     pub max_angle_low_deg: f32,
-    /// Maximaler Lenkwinkel bei Höchstgeschwindigkeit in Grad.
-    pub max_angle_high_deg: f32,
-    /// Lenkgeschwindigkeit in Grad/s.
+    /// Querbeschleunigung in m/s², die voller Lenkeinschlag bei Tempo höchstens verlangt.
+    /// Begrenzt den Lenkwinkel mit steigender Geschwindigkeit (Einspurmodell).
+    pub max_lateral_accel: f32,
+    /// Lenkgeschwindigkeit beim Einlenken in Grad/s.
     pub rate_deg: f32,
+    /// Lenkgeschwindigkeit beim Zurückstellen zur Mitte in Grad/s.
+    pub return_rate_deg: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -123,6 +126,9 @@ pub struct AssistParams {
     pub downforce: f32,
     /// Stabilisator-Steifigkeit pro Achse in N/m.
     pub anti_roll: f32,
+    /// Gierstabilisierung am Boden in 1/s: baut Drehen über die vom Lenkwinkel
+    /// vorgegebene Kurve hinaus ab. Mit Handbremse aus, damit Driften möglich bleibt.
+    pub yaw_stability: f32,
     /// Gier-Beschleunigung in der Luft bei vollem Lenkeinschlag in rad/s².
     pub air_yaw_accel: f32,
     /// Stärke der Selbstaufrichtung in der Luft in 1/s².
@@ -342,16 +348,26 @@ impl Vehicle {
         let nitro_active = self.state.nitro_remaining > 0.0;
         self.state.nitro_remaining = (self.state.nitro_remaining - DT).max(0.0);
 
-        // 3. Lenkung: Zielwinkel sinkt mit der Geschwindigkeit, Lenkrate begrenzt.
-        let speed_ratio = (planar_speed / p.engine.top_speed).clamp(0.0, 1.0);
-        let max_angle = lerp(
-            p.steering.max_angle_low_deg,
-            p.steering.max_angle_high_deg,
-            speed_ratio,
-        )
-        .to_radians();
+        // 3. Lenkung: Grenzwinkel sinkt mit der Geschwindigkeit, Lenkrate begrenzt.
+        // Grenzwinkel aus v² · tan(δ) / Radstand ≤ max_lateral_accel.
+        let wheelbase = (p.suspension.rear_z - p.suspension.front_z).abs().max(0.1);
+        let low = p.steering.max_angle_low_deg.to_radians();
+        let max_angle = if planar_speed > 0.1 {
+            (p.steering.max_lateral_accel * wheelbase / (planar_speed * planar_speed))
+                .atan()
+                .min(low)
+        } else {
+            low
+        };
         let target = input.steer * max_angle;
-        let max_step = p.steering.rate_deg.to_radians() * DT;
+        // Zur Mitte hin (oder über die Mitte hinweg) gilt die schnellere Rückstellrate.
+        let returning = target.abs() < self.steer_angle.abs() || target * self.steer_angle < 0.0;
+        let rate = if returning {
+            p.steering.return_rate_deg
+        } else {
+            p.steering.rate_deg
+        };
+        let max_step = rate.to_radians() * DT;
         self.steer_angle += (target - self.steer_angle).clamp(-max_step, max_step);
 
         // 4. Antrieb als gewünschte Beschleunigung entlang der Fahrtrichtung.
@@ -500,6 +516,23 @@ impl Vehicle {
                 true,
             );
         }
+        if grounded >= 2 && !input.handbrake && p.assists.yaw_stability > 0.0 {
+            // Gierrate, die der Lenkwinkel bei dieser Geschwindigkeit vorgibt (Einspurmodell),
+            // positiv = im Uhrzeigersinn von oben. Nur das Drehen darüber hinaus wird gedämpft.
+            let target = forward_speed * self.steer_angle.tan() / wheelbase;
+            let mut angvel = body.angvel();
+            let yaw = -angvel.dot(up);
+            let excess = if yaw * target < 0.0 {
+                yaw
+            } else if yaw.abs() > target.abs() {
+                yaw - target
+            } else {
+                0.0
+            };
+            let k = (p.assists.yaw_stability * DT).min(1.0);
+            angvel += up * (excess * k);
+            body.set_angvel(angvel, true);
+        }
         if grounded == 0 {
             self.state.airborne_time += DT;
             let mut angvel = body.angvel();
@@ -561,8 +594,4 @@ fn surface_of(world: &PhysicsWorld, collider: ColliderHandle) -> SurfaceKind {
         .get(collider)
         .map(|c| SurfaceKind::from_user_data(c.user_data))
         .unwrap_or_default()
-}
-
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t
 }

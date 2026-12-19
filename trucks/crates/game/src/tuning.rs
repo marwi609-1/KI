@@ -143,11 +143,17 @@ fn tuning_ui(
                 );
                 changed |= slider(
                     ui,
-                    &mut s.max_angle_high_deg,
-                    1.0..=30.0,
-                    "Lenkwinkel Vollgas (°)",
+                    &mut s.max_lateral_accel,
+                    2.0..=25.0,
+                    "Querbeschl. Grenze (m/s²)",
                 );
-                changed |= slider(ui, &mut s.rate_deg, 30.0..=720.0, "Lenkrate (°/s)");
+                changed |= slider(ui, &mut s.rate_deg, 30.0..=720.0, "Einlenken (°/s)");
+                changed |= slider(
+                    ui,
+                    &mut s.return_rate_deg,
+                    30.0..=720.0,
+                    "Zurückstellen (°/s)",
+                );
             });
             ui.collapsing("Federung", |ui| {
                 let s = &mut p.suspension;
@@ -193,6 +199,12 @@ fn tuning_ui(
                 let a = &mut p.assists;
                 changed |= slider(ui, &mut a.downforce, 0.0..=20.0, "Anpresskraft (N/(m/s)²)");
                 changed |= slider(ui, &mut a.anti_roll, 0.0..=60_000.0, "Stabilisator (N/m)");
+                changed |= slider(
+                    ui,
+                    &mut a.yaw_stability,
+                    0.0..=20.0,
+                    "Gierstabilisierung (1/s)",
+                );
                 changed |= slider(ui, &mut a.air_yaw_accel, 0.0..=10.0, "Luft-Gieren (rad/s²)");
                 changed |= slider(ui, &mut a.air_upright, 0.0..=20.0, "Luft-Aufrichten (1/s²)");
                 changed |= slider(

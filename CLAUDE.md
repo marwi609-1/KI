@@ -14,6 +14,8 @@ Sammel-Repo mit unabhängigen Projekten, jedes in einem eigenen Ordner auf obers
 | `snake/` | Snake, eine HTML-Seite, AWS Amplify | `snake/CLAUDE.md` (AWS-Regeln, gelten nur dort) |
 | `mtb-trail/` | MTB-Side-Scroller, eine HTML-Datei | – |
 | `disco-live/` | Live-Disco-Demo: Python-Audio (numpy/sounddevice/mido) + Three.js, Steuerung per Summen/Text/Sprache | – |
+| `balloon-arcade/` | BALLOON ARCADE, Canvas-2D-Arcade, eine HTML-Datei | – |
+| `disco-gemini/` | Disco-Synth + Three.js-Visualizer, Python (sounddevice, WebSocket) | – |
 
 Vor Arbeit in einem Projekt dessen `README.md` und, falls vorhanden, `CLAUDE.md`/`PROGRESS.md`/`PLAN.md` lesen. Regeln eines Projekts gelten nur in seinem Ordner.
 

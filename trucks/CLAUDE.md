@@ -15,7 +15,7 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 2. Die öffentliche API von `sim` nutzt einfache Typen (`[f32; 3]`, `[f32; 4]`, eigene Structs), keine Rapier- oder Bevy-Typen.
 3. Fester Takt: `sim::step` rückt immer genau `sim::DT` (1/60 s) vor. Bevy ruft es in `FixedUpdate` auf, die Darstellung interpoliert.
 4. Spieler und KI steuern über dieselbe `sim::ControlInput`. Keine Sonderregeln für die KI.
-5. Keine Strecken- oder Fahrzeugzahlen im Code: Fahrzeuge in `content/vehicles/*.json`. Alles Streckenbezogene steht in JSON unter `content/` (ab Phase 3).
+5. Keine Strecken- oder Fahrzeugzahlen im Code: Fahrzeuge in `content/vehicles/*.json`. Strecken in `content/tracks/*.json`. Ausnahme: der Testkurs in `sim::scenes` bleibt als Test-Fixture im Code.
 6. Strecken und Fahrzeuge haben eine stabile `id` und einen separaten `display_name`.
 7. Entwicklerwerkzeuge nur hinter dem Feature `dev` der Crate `game`.
 
@@ -42,6 +42,8 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 |---|---|
 | Tests (Simulation, headless) | `cargo test --release` (Release, weil die Fahrtests viele Takte rechnen) |
 | Fahrwerte messen | `cargo run -p sim --release --example fahrwerte` |
+| Strecke prüfen und als SVG zeigen | `cargo run -p track --release --example vorschau -- content/tracks/<id>.json <bild.svg>` |
+| Blender-Export testen (ohne Blender) | `python3 tools/blender/export_track.py --selbsttest` |
 | Lint | `cargo clippy --all-targets -- -D warnings` und `cargo clippy -p game --target wasm32-unknown-unknown --features dev -- -D warnings` |
 | Formatierung | `cargo fmt --all` |
 | Entwicklung im Browser | `trunk serve --features dev` → <http://localhost:8080> |
