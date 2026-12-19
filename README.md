@@ -7,6 +7,7 @@ Sammel-Repo für Projekte, die mit Claude entstanden sind. Jedes Projekt liegt i
 | [`rag-lernlabor/`](rag-lernlabor/) | Lern-Dashboard für Vektorsuche, RAG und Agentic RAG (Embeddings, Qdrant, Claude, FIT-Trainingsdaten) | Python/FastAPI, Qdrant, Docker Compose | `cd rag-lernlabor && docker compose up -d --build` |
 | [`giraffe/`](giraffe/) | Prozedural modellierte, laufende Giraffe | Three.js, ohne Build | `giraffe/index.html` im Browser öffnen |
 | [`kampfstation/`](kampfstation/) | Eigene Render-Engine und Kamerafahrt um eine Kampfstation (Checkpoint 1 und 2) | C++20 + Vulkan Compute, Python (uv) für Ton und Werkzeuge | siehe [`kampfstation/README.md`](kampfstation/README.md) |
+| [`zeta_animation/`](zeta_animation/) | Deterministische Animation der Nullstellen der Riemannschen Zeta-Funktion | Python + NumPy, ffmpeg für MP4 | `cd zeta_animation && python zeta_vortex.py` |
 
 ## Konventionen
 
