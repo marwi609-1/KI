@@ -34,7 +34,7 @@ function dotTexture() {
 export class Visuals {
   constructor(canvas) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x05000d, 0.028);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);

@@ -42,6 +42,19 @@ python server.py                # dann http://127.0.0.1:8765 öffnen
 
 `GET /loop.mid` lädt den aktuellen Loop als MIDI-Datei (3 Spuren, erzeugt mit `mido`).
 
+## Ohne Python: Browser-Version (z. B. iPad)
+
+Dieselbe Seite läuft auch **komplett im Browser**: `web/js/local/` enthält Engine (WebAudio), Befehle, Textparser und Summ-Interpreter als JavaScript-Gegenstück zu `audio_engine/` und `control/`. `web/js/backend.js` wählt automatisch: antwortet `/state` (Python-Server läuft), spricht die Seite mit dem Server, sonst startet sie lokal. Mit `?local` bzw. `?server` hinter der URL lässt sich das erzwingen.
+
+```bash
+cd disco-live/web && python -m http.server 8000 --bind 127.0.0.1     # nur statische Dateien, kein Audio-Server
+```
+
+* Die Seite braucht eine **https-Adresse** (oder `localhost`), sonst gibt der Browser das Mikrofon nicht frei. Tippen auf „▶ Disco starten“ ist nötig, weil iOS Ton nur nach einer Geste erlaubt.
+* Als Artifact veröffentlicht sind Mikrofone gesperrt: dort gehen Musik, Visuals, Regler und Textbefehle, aber kein Summen.
+* Die JS-Engine klingt ähnlich, ist aber **nicht bitgleich** zur Python-Engine (WebAudio-Oszillatoren und -Filter statt numpy/scipy); Pegel wurden angeglichen (RMS ≈ 0,18 vs. 0,24).
+* Auf dem iPad selbst ungetestet; geprüft in Chromium (Playwright, Fake-Mikro).
+
 ## Module
 
 | Ordner | Aufgabe | Kennt nicht |
