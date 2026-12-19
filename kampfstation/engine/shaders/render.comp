@@ -1,0 +1,27 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x = 8, local_size_y = 8) in;
+
+#define INOUT(T) inout T
+#define OUT(T) out T
+#define KCONST const
+#define KGLOBAL
+
+layout(std140, binding = 1) uniform UBlock {
+#define P(T, n) T n;
+#define A(T, n, c) T n[c];
+#include "params.inc"
+} U;
+
+layout(std430, binding = 0) buffer OutBuf { vec4 outPix[]; };
+
+vec3 xyz(vec4 v) { return v.xyz; }
+
+#include "kernel.glsl"
+
+void main() {
+    uint x = gl_GlobalInvocationID.x;
+    uint y = gl_GlobalInvocationID.y + uint(U.camFwd.w);
+    if (x >= uint(U.res.x) || y >= uint(U.res.y)) return;
+    outPix[y * uint(U.res.x) + x] = renderPixel(float(x), float(y));
+}
