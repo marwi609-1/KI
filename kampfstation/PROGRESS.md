@@ -104,12 +104,12 @@ Stand: 2026-12-19 – **CP2 abgeschlossen und abgenommen**. Projekt liegt jetzt 
 
 ## Nächste Schritte
 - keine offenen Aufgaben; weitere Arbeit nur nach neuem Auftrag
-- Repo-Aufbau seit 2026-12-19: lokaler Klon `~/projects/KI` (Branch `main` verfolgt `origin/master`, `push.default=upstream`, Commit-Adresse im Klon = GitHub-Noreply, weil GitHub Pushes mit der privaten Adresse ablehnt). `~/projects/kampfstation` ist ein Symlink auf `~/projects/KI/kampfstation`. Das KI-Repo ist öffentlich und enthält weitere Projekte (`backend/`, `giraffe/`) – Änderungen dort nicht anfassen
+- Repo-Aufbau seit 2026-12-19: lokaler Klon `~/projects/KI` (Branch `main` verfolgt `origin/master`, `push.default=upstream`, Commit-Adresse im Klon = GitHub-Noreply, weil GitHub Pushes mit der privaten Adresse ablehnt). Der frühere Ordner `~/projects/kampfstation` existiert nicht mehr (Symlink am 2026-12-19 entfernt). Das KI-Repo ist öffentlich und enthält weitere Projekte (`backend/`, `giraffe/`) – Änderungen dort nicht anfassen
 - Alte Einzel-Historie (alle Commits seit AUFTRAG.md) am 2026-12-19 auf Wunsch gelöscht; die Hashes in diesem Dokument und NOTES.md sind nur noch Verweise und lassen sich nicht mehr auflösen. Der Stand von damals steckt vollständig im Import-Commit 54dc0b8
 - Push nur auf Ansage
 
 ## Wiederaufnahme
-- Arbeitsverzeichnis: `~/projects/KI/kampfstation` (oder über den Symlink `~/projects/kampfstation`); git-Befehle wirken auf das ganze KI-Repo
+- Arbeitsverzeichnis: `~/projects/KI/kampfstation`; git-Befehle wirken auf das ganze KI-Repo
 - Build: `nice -n 10 uv run cmake -S engine -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && nice -n 10 uv run cmake --build build -j 10` (build/, build-dev/ und .venv am 2026-12-19 am neuen Ort neu angelegt)
 - CP1 **nicht** neu rendern (Entscheidung Marco); `scripts/render_cp1.sh` bleibt nur zur Nachvollziehbarkeit
 - Gearbeitet wird auf `main` (= `origin/master`); für neue Arbeit einen eigenen Branch anlegen und per PR einbringen
