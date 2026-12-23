@@ -2,7 +2,7 @@
 
 **Dieser Ordner darf nie in einen Lauf gelangen.** Die Fragestellung steht nur hier.
 
-Ausführliche Erklärung mit Codeauszügen: [`aufbau.html`](aufbau.html) (im Browser öffnen; Auszüge entsprechen dem Stand bei der Erstellung).
+Ausführliche Erklärung mit Codeauszügen und Ergebnissen: [`aufbau.html`](aufbau.html) (im Browser öffnen; Auszüge entsprechen dem Stand bei der Erstellung).
 
 ## Fragestellung
 
