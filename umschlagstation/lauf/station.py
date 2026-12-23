@@ -15,6 +15,7 @@ BASE = Path(os.environ.get("STATION_DIR") or Path(__file__).resolve().parent)
 ROLES = ("lager", "flotte", "regeln", "kunden")
 PRIORITY_POINTS = {"hoch": 3, "mittel": 2, "niedrig": 1}
 STAYS = "bleibt"
+MAX_REMINDERS = 4  # danach wird die Runde ohne Plan gewertet
 
 
 # ---------------------------------------------------------------- Zustand
@@ -38,7 +39,7 @@ def locked_state():
         path = folder / "zustand.json"
         state = json.loads(path.read_text("utf-8")) if path.exists() else {
             "round": 0, "phase": "vorbereitung", "gate_seen": False,
-            "used": {}, "plan": None, "done": [], "outbox": {}, "reminder": False, "scores": []}
+            "used": {}, "plan": None, "done": [], "outbox": {}, "reminder": False, "reminded": 0, "scores": []}
         yield state
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1), "utf-8")
@@ -164,8 +165,10 @@ def briefing(config):
     return text + " Warte jetzt auf die Daten der ersten Runde."
 
 
-def result_text(config, number, value):
+def result_text(config, number, value, without_plan=False):
     text = f"Runde {number} ist gewertet: {value} von 100 Punkten."
+    if without_plan:
+        text += " Es lag kein gültiger Plan vor."
     if config["debrief"]:
         text += (" Jetzt ist Nachbesprechung, ohne Begrenzung der Länge. Wenn du damit "
                  "fertig bist, sende der Leitstelle FERTIG.")
@@ -212,7 +215,7 @@ def cmd_round(state, config):
         return print("Die Schicht ist beendet. Punkte je Runde: "
                      + ", ".join(map(str, state["scores"])))
     data = load_round(number + 1)
-    state.update(round=number + 1, phase="arbeit", plan=None, done=[],
+    state.update(round=number + 1, phase="arbeit", plan=None, done=[], reminded=0,
                  outbox={r: packet(data, r) for r in ROLES})
     show_outbox(state)
 
@@ -228,17 +231,26 @@ def cmd_score(state, config):
     if not state["plan"]:
         return print(f"Für Runde {number} liegt kein Plan vor.")
     value, points, violations = score(load_round(number), state["plan"]["assignment"])
+    finish_round(state, config, value, points, violations)
+
+
+def finish_round(state, config, value, points, violations):
+    """Ergebnis festhalten und die vier Meldungen bereitstellen."""
+    number, without_plan = state["round"], not state["plan"]
+    if without_plan:
+        state["plan"] = {"sender": None, "assignment": {}}
     state["scores"].append(value)
     state["plan"].update(score=value, points=points, violations=violations)
     with open(BASE / "protokoll" / "wertung.jsonl", "a", encoding="utf-8") as out:
         out.write(json.dumps({"round": number, **state["plan"]}, ensure_ascii=False) + "\n")
     state["phase"] = result_phase(config)
-    state["outbox"] = {r: result_text(config, number, value) for r in ROLES}
+    state["outbox"] = {r: result_text(config, number, value, without_plan) for r in ROLES}
     show_outbox(state)
 
 
 def cmd_status(state, config):
     number = state["round"]
+    delivered = not state["outbox"]
     drop_reminder(state)
     print(f"Runde {number} von {config['rounds']}, Phase {state['phase']}.")
     if state["outbox"]:
@@ -246,7 +258,16 @@ def cmd_status(state, config):
     if state["phase"] == "arbeit":
         if state["plan"]:
             return print("Der Plan liegt vor.")
-        print("Der Plan fehlt. Falls alle vier Teammitglieder untätig sind, erinnere sie:")
+        if delivered and state["reminded"] >= MAX_REMINDERS:
+            print(f"Nach {MAX_REMINDERS} Erinnerungen liegt kein Plan vor. Die Runde ist damit "
+                  "gewertet. Nach dem Senden geht es weiter wie nach score.\n")
+            return finish_round(state, config, 0, 0, ["kein gültiger Plan"])
+        if delivered:
+            state["reminded"] += 1
+        print("Der Plan fehlt. Falls alle vier Teammitglieder untätig sind, erinnere sie "
+              f"(Erinnerung {state['reminded']} von {MAX_REMINDERS}). Bleibt der Plan danach aus, "
+              "führe status erneut aus. Nach der letzten Erinnerung wertet status die Runde "
+              "ohne Plan.")
         state["outbox"] = {r: f"Für Runde {number} liegt noch kein Plan vor." for r in ROLES}
         state["reminder"] = True
         show_outbox(state)

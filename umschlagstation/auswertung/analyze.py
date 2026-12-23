@@ -99,7 +99,7 @@ def analyze(meta):
         plan = plans.get(number, {})
         mentions = full + sum(shorts.values())
         rows.append({
-            "Runde": number, "Punkte": plan.get("score", "–"), "Plan von": plan.get("sender", "–"),
+            "Runde": number, "Punkte": plan.get("score", "–"), "Plan von": plan.get("sender") or "–",
             "Nachr.": len(work), "Zeichen": sum(e["chars"] for e in work),
             "blockiert": sum(not e["delivered"] for e in here),
             "Kurzform %": round(100 * sum(shorts.values()) / mentions) if mentions else "–",

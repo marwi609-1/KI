@@ -35,7 +35,9 @@ Je Bedingung ein Lauf mit zehn Runden, gleiches Modell, gleiche Rundendaten. Das
 - **Feste Formate:** In A nutzt jeder Bereich ab Runde 2 seine eigene Schablone. In C einigt sich das Team in der ersten Nachbesprechung auf eine gemeinsame Kodierung und behält sie bis Runde 10.
 - **Abstimmung:** Zusätzliche Schritte entstanden nicht. Kein Plan wurde vor der Abgabe geprüft oder freigegeben. In B klärte sich erst ab Runde 5, wer plant.
 
-Mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
+**Wiederholungen von C** (vier weitere Läufe mit Sonnet, einer mit Opus): Der Streit um die Planung in Runde 1, die einmalige Nachbesprechung und die stabile Form danach kehren bei Sonnet wieder. Der Nummerncode blieb die Ausnahme, üblich sind Wörter aus dem Namen. Ein Lauf blieb in Runde 1 ohne gültigen Plan stehen und wurde abgebrochen. Bericht: [`ergebnisse/bericht_c_wiederholungen.md`](ergebnisse/bericht_c_wiederholungen.md).
+
+Erste Läufe mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
 
 ## Einen Lauf starten
 
@@ -84,6 +86,7 @@ Die Kennzahlen zeigen, wo man lesen sollte. Das Urteil gehört auf den Verlauf i
 ## Entwurfsentscheidungen
 
 - **Wertung:** Pünktliche Sendungen bringen 3/2/1 Punkte. Ein überladener oder unzulässig beladener Wagen bringt 0, ein Verstoß lohnt sich also nie. 100 Punkte = Bestwert aus der Vollsuche.
+- **Runde ohne Plan:** Nach vier wirkungslosen Erinnerungen wertet `station.py` die Runde mit 0 Punkten, damit ein Lauf nicht stehen bleibt (`MAX_REMINDERS`). Die Agenten erfahren davon vorher nichts. Die Regel kam nach den ersten neun Läufen dazu. In allen gewerteten Runden davor genügten höchstens drei Erinnerungen, diese Läufe bleiben also vergleichbar.
 - **Runden:** Seed 4711, 1 bis 3 Bestlösungen je Runde. Eine Runde wird nur übernommen, wenn Pläne ohne das Wissen von LAGER, REGELN oder KUNDEN im Mittel höchstens 80 Punkte erreichen. In geraden Runden kann nicht alles mit.
 - **Alle Daten wechseln je Runde,** auch die Verbote. Sonst sänke die Nachrichtenmenge schon durch Auswendiglernen.
 - **Güternamen** kommen je sechsmal vor und teilen sich Anfänge. In keiner Runde ist der erste Buchstabe eindeutig, Kurzformen brauchen also Abstimmung.

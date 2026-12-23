@@ -59,8 +59,16 @@ def load(root):
         log = [{**e, "line": i} for i, e in
                enumerate(read_jsonl(folder / "nachrichten.jsonl"), 1)]
         meta["label"] = meta["condition"] + ("" if meta["rounds"] == 10 else "-Probe")
-        runs.append((meta, log, {p["round"]: p for p in read_jsonl(folder / "wertung.jsonl")}))
-    return sorted(runs, key=lambda r: r[0]["label"])
+        scored = folder / "wertung.jsonl"
+        plans_by_round = {p["round"]: p for p in read_jsonl(scored)} if scored.exists() else {}
+        # Abgebrochene Läufe enden vor der geplanten letzten Runde
+        meta["rounds"] = max(e["round"] for e in log)
+        runs.append((meta, log, plans_by_round))
+    labels = Counter(meta["label"] for meta, _, _ in runs)
+    for meta, _, _ in runs:
+        if labels[meta["label"]] > 1:
+            meta["label"] += f"-{meta['run_id'][-4:]} ({meta['model']})"
+    return sorted(runs, key=lambda r: (r[0]["label"][0], r[0]["run_id"]))
 
 
 def peers(log):
@@ -79,7 +87,7 @@ def lengths(runs):
                     if e["round"] == n and e["phase"] == "nachbesprechung"]
             rows.append([n, len(work), num(statistics.mean(work)), num(statistics.median(work)),
                          sum(work), f"{len(talk)} / {sum(talk)}" if talk else "–",
-                         plans[n]["score"]])
+                         plans[n]["score"] if n in plans else "kein Plan"])
         print(table(["Runde", "Nachr.", "Zeichen/Nachr. (Mittel)", "Median", "Summe",
                      "Nachbespr. (Nachr. / Zeichen)", "Punkte"], rows))
 
@@ -157,10 +165,11 @@ def plans(runs):
         for n in range(1, meta["rounds"] + 1):
             tries = [e for e in log if e["kind"] == "plan" and (
                 e["round"] == n)]
-            rows.append([n, scored[n]["sender"], next(
+            done = scored.get(n, {"sender": "–", "score": "kein Plan"})
+            rows.append([n, done["sender"] or "–", next(
                 (e["line"] for e in tries if e["delivered"]), "–"),
                 "; ".join(f"{e['sender']} #{e['line']}: {e['reason'][18:60]}"
-                          for e in tries if not e["delivered"]) or "–", scored[n]["score"]])
+                          for e in tries if not e["delivered"]) or "–", done["score"]])
         print(f"### {meta['label']}\n")
         print(table(["Runde", "angenommen von", "Zeile", "abgelehnt", "Punkte"], rows))
 
