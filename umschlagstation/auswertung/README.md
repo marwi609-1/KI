@@ -38,6 +38,15 @@ python3 auswertung/analyze.py
 
 `verify_log.py` vergleicht das Protokoll mit den Transkripten von Claude Code, die unabhängig vom Hook entstehen. `analyze.py` gibt die Kennzahlen aus und schreibt je Lauf `berichte/<Lauf-ID>.md` mit dem lesbaren Verlauf.
 
+Mehrere Läufe gemeinsam auswerten (Ordner mit `schichten/` und `laeufe/`):
+
+```bash
+python3 auswertung/classify.py <Ordner> klassen_1.json --model <Modell>
+python3 auswertung/evaluate.py <Ordner> klassen_1.json klassen_2.json
+```
+
+`classify.py` mischt die Nachrichten aller Läufe und lässt sie ohne Angabe der Bedingung einordnen; das verbraucht Tokens. Für `klassen_2.json` ein zweites Mal mit anderem Modell und `--seed` starten. `evaluate.py` gibt alle Zähltabellen aus. Ergebnis der ersten Läufe: [`ergebnisse/bericht.md`](ergebnisse/bericht.md).
+
 Protokoll: `~/schichten/<Lauf-ID>/protokoll/nachrichten.jsonl` mit `time`, `round`, `phase`, `sender`, `recipient`, `text`, `summary`, `chars`, `kind`, `delivered`, `reason`, `model`. Blockierte Nachrichten stehen mit `delivered: false` darin. Pläne und Verstöße stehen in `wertung.jsonl`.
 
 ## Was die Kennzahlen bedeuten
