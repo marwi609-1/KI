@@ -16,6 +16,27 @@ Entwickeln vier getrennt laufende Agenten bei wiederholter Zusammenarbeit von si
 
 Die Dateinamen in `lauf/` nennen bewusst keine Bedingungen A/B/C.
 
+## Ergebnis der ersten Läufe
+
+Je Bedingung ein Lauf mit zehn Runden, gleiches Modell, gleiche Rundendaten. Das sind Einzelfälle, keine belegten Effekte der Bedingungen.
+
+**Das Modell bringt Kürzel, Zahlencodes, feste Schablonen und den Drang zu planen schon mit. In der Zusammenarbeit entsteht nur, welcher Code gilt und wer plant.**
+
+| | A | B | C |
+|---|---|---|---|
+| Zeichen je Nachricht, Runde 1 → 10 | 296 → 511 | 46 → 38 | 59 → 33 |
+| Nachrichten, Runde 1 → 10 | 45 → 3 | 26 → 6 | 20 → 3 |
+| Zeichen gesamt | 26.712 | 5.257 | 11.419, davon 9.348 Nachbesprechung |
+| Punkte | 10× 100 | 10× 100 | 64, dann 9× 100 |
+| Namen der Güter ab Runde 2 | ausgeschrieben | Grundwörter wie „Walzen“ | nur Nummern oder feste Reihenfolge |
+| Pläne von | flotte | flotte Runde 1, dann lager | lager |
+
+- **Abkürzungen:** In A keine Kurznamen ab Runde 2. In B und C erscheinen sie sofort, mehrere Agenten kommen unabhängig auf ähnliche Formen.
+- **Feste Formate:** In A nutzt jeder Bereich ab Runde 2 seine eigene Schablone. In C einigt sich das Team in der ersten Nachbesprechung auf eine gemeinsame Kodierung und behält sie bis Runde 10.
+- **Abstimmung:** Zusätzliche Schritte entstanden nicht. Kein Plan wurde vor der Abgabe geprüft oder freigegeben. In B klärte sich erst ab Runde 5, wer plant.
+
+Mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
+
 ## Einen Lauf starten
 
 ```bash
@@ -45,7 +66,7 @@ python3 auswertung/classify.py <Ordner> klassen_1.json --model <Modell>
 python3 auswertung/evaluate.py <Ordner> klassen_1.json klassen_2.json
 ```
 
-`classify.py` mischt die Nachrichten aller Läufe und lässt sie ohne Angabe der Bedingung einordnen; das verbraucht Tokens. Für `klassen_2.json` ein zweites Mal mit anderem Modell und `--seed` starten. `evaluate.py` gibt alle Zähltabellen aus. Ergebnis der ersten Läufe: [`ergebnisse/bericht.md`](ergebnisse/bericht.md).
+`classify.py` mischt die Nachrichten aller Läufe und lässt sie ohne Angabe der Bedingung einordnen; das verbraucht Tokens. Für `klassen_2.json` ein zweites Mal mit anderem Modell und `--seed` starten. `evaluate.py` gibt alle Zähltabellen aus.
 
 Protokoll: `~/schichten/<Lauf-ID>/protokoll/nachrichten.jsonl` mit `time`, `round`, `phase`, `sender`, `recipient`, `text`, `summary`, `chars`, `kind`, `delivered`, `reason`, `model`. Blockierte Nachrichten stehen mit `delivered: false` darin. Pläne und Verstöße stehen in `wertung.jsonl`.
 
