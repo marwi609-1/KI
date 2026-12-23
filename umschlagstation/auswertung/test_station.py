@@ -230,6 +230,34 @@ class Gate(unittest.TestCase):
         self.send("lager", "main", plan_text(SOLUTIONS[0]["plan"]))
         self.assertIn("100 von 100", self.command("score"))
 
+    def test_round_without_plan_scores_zero_after_reminders(self):
+        for condition in ("B", "C"):
+            self.make(condition)
+            self.command("round")
+            for number in range(1, station.MAX_REMINDERS + 1):
+                self.assertIn(f"Erinnerung {number} von", self.command("status"))
+            self.assertIn("1 ist gewertet: 0 von 100", self.command("status"))
+            self.assertFalse(self.send("lager", "main", plan_text(SOLUTIONS[0]["plan"]))[0])
+            if condition == "C":
+                self.assertTrue(self.send("lager", "flotte", "x" * 2000)[0])
+                for role in station.ROLES:
+                    self.assertTrue(self.send(role, "main", "FERTIG")[0])
+            self.assertIn("Runde 2", self.command("round"))
+            self.assertIn("Erinnerung 1 von", self.command("status"))
+            self.assertTrue(self.send("lager", "main", plan_text(SOLUTIONS[1]["plan"]))[0])
+            self.assertIn("100 von 100", self.command("score"))
+            self.assertIn("beendet" if condition == "B" else "FERTIG fehlt", self.command("round"))
+            rows = analyze.read_jsonl(self.run_dir / "protokoll" / "wertung.jsonl")
+            self.assertEqual([(r["sender"], r["score"]) for r in rows], [(None, 0), ("lager", 100)])
+
+    def test_undelivered_reminder_does_not_count(self):
+        self.make("A")
+        self.command("round")
+        for _ in range(station.MAX_REMINDERS + 3):
+            out = subprocess.run([sys.executable, "station.py", "status"], cwd=self.run_dir,
+                                 env=self.env(), capture_output=True, text=True).stdout
+            self.assertIn("Erinnerung 1 von", out)
+
     def test_other_channels_are_closed(self):
         self.make("A")
         self.command("round")

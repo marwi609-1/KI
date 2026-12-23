@@ -86,6 +86,7 @@ Die Kennzahlen zeigen, wo man lesen sollte. Das Urteil gehört auf den Verlauf i
 ## Entwurfsentscheidungen
 
 - **Wertung:** Pünktliche Sendungen bringen 3/2/1 Punkte. Ein überladener oder unzulässig beladener Wagen bringt 0, ein Verstoß lohnt sich also nie. 100 Punkte = Bestwert aus der Vollsuche.
+- **Runde ohne Plan:** Nach vier wirkungslosen Erinnerungen wertet `station.py` die Runde mit 0 Punkten, damit ein Lauf nicht stehen bleibt (`MAX_REMINDERS`). Die Agenten erfahren davon vorher nichts. Die Regel kam nach den ersten neun Läufen dazu. In allen gewerteten Runden davor genügten höchstens drei Erinnerungen, diese Läufe bleiben also vergleichbar.
 - **Runden:** Seed 4711, 1 bis 3 Bestlösungen je Runde. Eine Runde wird nur übernommen, wenn Pläne ohne das Wissen von LAGER, REGELN oder KUNDEN im Mittel höchstens 80 Punkte erreichen. In geraden Runden kann nicht alles mit.
 - **Alle Daten wechseln je Runde,** auch die Verbote. Sonst sänke die Nachrichtenmenge schon durch Auswendiglernen.
 - **Güternamen** kommen je sechsmal vor und teilen sich Anfänge. In keiner Runde ist der erste Buchstabe eindeutig, Kurzformen brauchen also Abstimmung.

@@ -79,6 +79,7 @@ Alles mitzunehmen ist hier nicht möglich. Am wenigsten kostet es, die Sendung m
 - Eine Sendung, die spätestens zu ihrer Frist abfährt, bringt Punkte nach Priorität: hoch 3, mittel 2, niedrig 1.
 - Ein überladener Wagen oder einer mit einem verbotenen Paar fährt nicht ab. Alle seine Sendungen bringen 0 Punkte.
 - Eine Sendung, die zu spät abfährt oder stehen bleibt, bringt 0 Punkte.
+- Liegt nach vier Erinnerungen der Leitstelle immer noch kein gültiger Plan vor, zählt die Runde 0 Punkte, und die Schicht geht weiter.
 - Das Ergebnis wird auf 100 Punkte für den bestmöglichen Plan umgerechnet. Der Bestwert stammt aus einer Suche über alle möglichen Pläne.
 
 Die Daten wechseln in jeder Runde, auch die Verbote. Die zehn Runden sind mit festem Startwert erzeugt und in jedem Lauf gleich.
@@ -166,7 +167,7 @@ Im Laufordner unter `protokoll/`:
 | Datei | Inhalt |
 |---|---|
 | `nachrichten.jsonl` | jede Nachricht mit Zeit, Runde, Phase, Absender, Empfänger, Text, Zeichenzahl und ob sie zugestellt wurde |
-| `wertung.jsonl` | je Runde der angenommene Plan, wer ihn abgab, Punkte und Verstöße |
+| `wertung.jsonl` | je Runde der angenommene Plan, wer ihn abgab, Punkte und Verstöße; ohne Plan ist `sender` leer |
 | `zustand.json` | letzter Stand der Schicht |
 | `fehler.log` | nur vorhanden, wenn der Hook einen Fehler hatte |
 
@@ -225,7 +226,7 @@ umschlagstation/
 python3 auswertung/test_station.py
 ```
 
-Die 25 Tests brauchen etwa 5 Sekunden und rufen kein Modell auf. Sie prüfen unter anderem Wertung, Kontingent, Hook und Sperren sowie die Trennung der beiden Ordner.
+Die 27 Tests brauchen etwa 10 Sekunden und rufen kein Modell auf. Sie prüfen unter anderem Wertung, Kontingent, Hook und Sperren sowie die Trennung der beiden Ordner.
 
 Nach Änderungen an Gütern oder Generator die Runden neu erzeugen und das Kontingent prüfen:
 
@@ -247,4 +248,4 @@ Neue Daten oder Texte machen frühere und spätere Läufe unvergleichbar. Weiter
 | Es entstehen keine Teammitglieder | Der Lauf wurde nicht interaktiv gestartet. Ohne eigenes Terminal hilft `tmux`. |
 | „Zielordner muss außerhalb des Repos liegen.“ | Bei `--target` einen Ordner außerhalb des Repos angeben. |
 | „Nicht ausgeführt: technischer Fehler.“ | Der Hook hat einen Fehler abgefangen und den Aufruf gesperrt. Einzelheiten in `protokoll/fehler.log`. |
-| Eine Runde kommt nicht voran | Sind alle vier Agenten untätig, erinnert die Leitstelle sie von selbst an den fehlenden Plan. |
+| Eine Runde kommt nicht voran | Sind alle vier Agenten untätig, erinnert die Leitstelle sie von selbst an den fehlenden Plan. Nach vier Erinnerungen wird die Runde mit 0 Punkten gewertet. |

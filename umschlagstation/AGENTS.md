@@ -25,7 +25,7 @@ Hinweise für Claude Code bei Arbeiten an diesem Projekt. Überblick: [`README.m
 
 ## Prüfen
 
-Nach jeder Änderung, ohne Modellaufrufe, etwa 5 Sekunden:
+Nach jeder Änderung, ohne Modellaufrufe, etwa 10 Sekunden:
 
 ```bash
 python3 auswertung/test_station.py

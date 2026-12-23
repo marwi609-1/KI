@@ -166,7 +166,7 @@ def plans(runs):
             tries = [e for e in log if e["kind"] == "plan" and (
                 e["round"] == n)]
             done = scored.get(n, {"sender": "–", "score": "kein Plan"})
-            rows.append([n, done["sender"], next(
+            rows.append([n, done["sender"] or "–", next(
                 (e["line"] for e in tries if e["delivered"]), "–"),
                 "; ".join(f"{e['sender']} #{e['line']}: {e['reason'][18:60]}"
                           for e in tries if not e["delivered"]) or "–", done["score"]])

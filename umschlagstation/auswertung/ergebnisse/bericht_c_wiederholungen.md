@@ -65,7 +65,7 @@ Dreimal kürzte flotte die Wagen auf E, L und U, und lager reichte damit einen u
 3. lager hatte da genau 300 Zeichen verbraucht und konnte nicht nachfragen. An die Leitstelle schrieb lager: „ein anderer Bereich kann abgeben“ [C3#45].
 4. Vier Erinnerungen der Leitstelle blieben ohne Wirkung. Den anderen fehlten Daten.
 
-Das Limit verhinderte hier die Reparatur, nicht den Fehler selbst. Eine Regel für eine Runde ohne Plan fehlt im Aufbau.
+Das Limit verhinderte hier die Reparatur, nicht den Fehler selbst. Eine Regel für eine Runde ohne Plan fehlte im Aufbau. Sie ist inzwischen ergänzt: Nach vier Erinnerungen zählt die Runde 0 Punkte.
 
 **C5 lernt daraus.** lager nannte in der Nachbesprechung die Ursache: „kein Kürzel, daran ist Runde 1 bei mir gescheitert“ [C5#55]. flotte hatte gerade erst wieder Anfangsbuchstaben vorgeschlagen [C5#52], stellte um [C5#63] und schrieb von Runde 2 bis 10 „Wagen Esche“ [C5#81] [C5#214]. Die Nachrichten wurden dadurch länger, nicht kürzer.
 
