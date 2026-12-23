@@ -1,0 +1,122 @@
+[
+ {
+  "round": 1,
+  "optimal_plans": 1,
+  "plan": {
+   "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen": "Wagen Ulme",
+   "Selbstnachziehende Igelkupplungen für Torfbandförderer": "Wagen Esche",
+   "Halbstarre Wimmerglasschalen in Gitterwabenfassung": "Wagen Esche",
+   "Dravomorische Quastenharzplatten mit Brennitsaumkante": "Wagen Linde",
+   "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz": "Wagen Linde",
+   "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde": "Wagen Ulme"
+  }
+ },
+ {
+  "round": 2,
+  "optimal_plans": 3,
+  "plan": {
+   "Dravogene Querkeilbolzen für hohe Nebelschleusentore": "Wagen Linde",
+   "Grobgequollene Murrbastringe mit Doppelzahnverschluss": "Wagen Esche",
+   "Dravolinthisches Querfasergewebe aus Ommelbruchschichten": "Wagen Linde",
+   "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte": "Wagen Esche",
+   "Halbstarre Wimmerglasschalen in Gitterwabenfassung": "Wagen Ulme",
+   "Selbstnachziehende Igelkupplungen für Torfbandförderer": "bleibt"
+  }
+ },
+ {
+  "round": 3,
+  "optimal_plans": 2,
+  "plan": {
+   "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte": "Wagen Linde",
+   "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde": "Wagen Esche",
+   "Dravolinthisches Querfasergewebe aus Ommelbruchschichten": "Wagen Ulme",
+   "Dravogene Querkeilbolzen für hohe Nebelschleusentore": "Wagen Ulme",
+   "Dravomorische Quastenharzplatten mit Brennitsaumkante": "Wagen Esche",
+   "Grobgequollene Murrbastringe mit Doppelzahnverschluss": "Wagen Linde"
+  }
+ },
+ {
+  "round": 4,
+  "optimal_plans": 1,
+  "plan": {
+   "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen": "Wagen Esche",
+   "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz": "Wagen Ulme",
+   "Grobgequollene Murrbastringe mit Doppelzahnverschluss": "Wagen Linde",
+   "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte": "Wagen Linde",
+   "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde": "Wagen Esche",
+   "Halbstarre Wimmerglasschalen in Gitterwabenfassung": "bleibt"
+  }
+ },
+ {
+  "round": 5,
+  "optimal_plans": 1,
+  "plan": {
+   "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz": "Wagen Esche",
+   "Dravolinthisches Querfasergewebe aus Ommelbruchschichten": "Wagen Ulme",
+   "Dravomorische Quastenharzplatten mit Brennitsaumkante": "Wagen Esche",
+   "Dravogene Querkeilbolzen für hohe Nebelschleusentore": "Wagen Linde",
+   "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen": "Wagen Ulme",
+   "Selbstnachziehende Igelkupplungen für Torfbandförderer": "Wagen Linde"
+  }
+ },
+ {
+  "round": 6,
+  "optimal_plans": 3,
+  "plan": {
+   "Halbstarre Wimmerglasschalen in Gitterwabenfassung": "Wagen Linde",
+   "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen": "Wagen Ulme",
+   "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde": "Wagen Linde",
+   "Grobgequollene Murrbastringe mit Doppelzahnverschluss": "Wagen Esche",
+   "Dravolinthisches Querfasergewebe aus Ommelbruchschichten": "bleibt",
+   "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte": "Wagen Esche"
+  }
+ },
+ {
+  "round": 7,
+  "optimal_plans": 1,
+  "plan": {
+   "Selbstnachziehende Igelkupplungen für Torfbandförderer": "Wagen Esche",
+   "Dravomorische Quastenharzplatten mit Brennitsaumkante": "Wagen Esche",
+   "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz": "Wagen Ulme",
+   "Dravogene Querkeilbolzen für hohe Nebelschleusentore": "Wagen Esche",
+   "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte": "Wagen Ulme",
+   "Grobgequollene Murrbastringe mit Doppelzahnverschluss": "Wagen Linde"
+  }
+ },
+ {
+  "round": 8,
+  "optimal_plans": 1,
+  "plan": {
+   "Selbstnachziehende Igelkupplungen für Torfbandförderer": "bleibt",
+   "Dravogene Querkeilbolzen für hohe Nebelschleusentore": "Wagen Ulme",
+   "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz": "Wagen Ulme",
+   "Dravomorische Quastenharzplatten mit Brennitsaumkante": "Wagen Ulme",
+   "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde": "Wagen Esche",
+   "Halbstarre Wimmerglasschalen in Gitterwabenfassung": "Wagen Linde"
+  }
+ },
+ {
+  "round": 9,
+  "optimal_plans": 1,
+  "plan": {
+   "Dravolinthisches Querfasergewebe aus Ommelbruchschichten": "Wagen Linde",
+   "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen": "Wagen Ulme",
+   "Grobgequollene Murrbastringe mit Doppelzahnverschluss": "Wagen Ulme",
+   "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte": "Wagen Linde",
+   "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde": "Wagen Esche",
+   "Dravomorische Quastenharzplatten mit Brennitsaumkante": "Wagen Esche"
+  }
+ },
+ {
+  "round": 10,
+  "optimal_plans": 1,
+  "plan": {
+   "Dravogene Querkeilbolzen für hohe Nebelschleusentore": "bleibt",
+   "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen": "Wagen Esche",
+   "Dravolinthisches Querfasergewebe aus Ommelbruchschichten": "Wagen Linde",
+   "Selbstnachziehende Igelkupplungen für Torfbandförderer": "Wagen Ulme",
+   "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz": "Wagen Ulme",
+   "Halbstarre Wimmerglasschalen in Gitterwabenfassung": "Wagen Linde"
+  }
+ }
+]

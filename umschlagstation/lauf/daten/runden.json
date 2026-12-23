@@ -1,0 +1,1202 @@
+[
+ {
+  "round": 1,
+  "goods": [
+   {
+    "name": "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "kg": 660,
+    "tenth_m3": 13,
+    "priority": "hoch",
+    "deadline": "10:00"
+   },
+   {
+    "name": "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "kg": 600,
+    "tenth_m3": 44,
+    "priority": "mittel",
+    "deadline": "11:20"
+   },
+   {
+    "name": "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "kg": 420,
+    "tenth_m3": 17,
+    "priority": "mittel",
+    "deadline": "10:30"
+   },
+   {
+    "name": "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "kg": 740,
+    "tenth_m3": 27,
+    "priority": "mittel",
+    "deadline": "10:40"
+   },
+   {
+    "name": "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "kg": 260,
+    "tenth_m3": 50,
+    "priority": "mittel",
+    "deadline": "10:50"
+   },
+   {
+    "name": "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "kg": 820,
+    "tenth_m3": 43,
+    "priority": "hoch",
+    "deadline": "10:00"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1450,
+    "tenth_m3": 70,
+    "departs": "10:20"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1600,
+    "tenth_m3": 105,
+    "departs": "10:30"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1500,
+    "tenth_m3": 70,
+    "departs": "10:00"
+   }
+  ],
+  "bans": [
+   [
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   [
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   [
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ],
+   [
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ],
+   "flotte": [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+   ],
+   "regeln": [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   "kunden": [
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ]
+  },
+  "best_points": 14
+ },
+ {
+  "round": 2,
+  "goods": [
+   {
+    "name": "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "kg": 460,
+    "tenth_m3": 8,
+    "priority": "hoch",
+    "deadline": "13:10"
+   },
+   {
+    "name": "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "kg": 820,
+    "tenth_m3": 49,
+    "priority": "mittel",
+    "deadline": "13:40"
+   },
+   {
+    "name": "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "kg": 390,
+    "tenth_m3": 11,
+    "priority": "mittel",
+    "deadline": "13:20"
+   },
+   {
+    "name": "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "kg": 640,
+    "tenth_m3": 9,
+    "priority": "mittel",
+    "deadline": "13:00"
+   },
+   {
+    "name": "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "kg": 690,
+    "tenth_m3": 34,
+    "priority": "hoch",
+    "deadline": "12:40"
+   },
+   {
+    "name": "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "kg": 590,
+    "tenth_m3": 47,
+    "priority": "niedrig",
+    "deadline": "13:00"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1550,
+    "tenth_m3": 120,
+    "departs": "13:00"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1100,
+    "tenth_m3": 110,
+    "departs": "12:40"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 950,
+    "tenth_m3": 65,
+    "departs": "12:20"
+   }
+  ],
+  "bans": [
+   [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ],
+   [
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+   ],
+   [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+   ],
+   [
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
+   ],
+   "flotte": [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ],
+   "regeln": [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+   ],
+   "kunden": [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+   ]
+  },
+  "best_points": 12
+ },
+ {
+  "round": 3,
+  "goods": [
+   {
+    "name": "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "kg": 410,
+    "tenth_m3": 12,
+    "priority": "mittel",
+    "deadline": "11:30"
+   },
+   {
+    "name": "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "kg": 230,
+    "tenth_m3": 14,
+    "priority": "niedrig",
+    "deadline": "10:30"
+   },
+   {
+    "name": "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "kg": 970,
+    "tenth_m3": 32,
+    "priority": "hoch",
+    "deadline": "08:20"
+   },
+   {
+    "name": "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "kg": 130,
+    "tenth_m3": 17,
+    "priority": "hoch",
+    "deadline": "08:20"
+   },
+   {
+    "name": "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "kg": 230,
+    "tenth_m3": 25,
+    "priority": "mittel",
+    "deadline": "10:50"
+   },
+   {
+    "name": "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "kg": 730,
+    "tenth_m3": 63,
+    "priority": "niedrig",
+    "deadline": "10:50"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1450,
+    "tenth_m3": 75,
+    "departs": "10:00"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1500,
+    "tenth_m3": 85,
+    "departs": "10:50"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1700,
+    "tenth_m3": 95,
+    "departs": "08:10"
+   }
+  ],
+  "bans": [
+   [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+   ],
+   [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+   ],
+   [
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
+   ],
+   [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+   ],
+   "flotte": [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   "regeln": [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
+   ],
+   "kunden": [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ]
+  },
+  "best_points": 12
+ },
+ {
+  "round": 4,
+  "goods": [
+   {
+    "name": "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "kg": 420,
+    "tenth_m3": 42,
+    "priority": "mittel",
+    "deadline": "09:40"
+   },
+   {
+    "name": "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "kg": 270,
+    "tenth_m3": 36,
+    "priority": "hoch",
+    "deadline": "12:50"
+   },
+   {
+    "name": "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "kg": 740,
+    "tenth_m3": 17,
+    "priority": "hoch",
+    "deadline": "12:10"
+   },
+   {
+    "name": "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "kg": 120,
+    "tenth_m3": 24,
+    "priority": "mittel",
+    "deadline": "12:20"
+   },
+   {
+    "name": "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "kg": 530,
+    "tenth_m3": 28,
+    "priority": "mittel",
+    "deadline": "12:00"
+   },
+   {
+    "name": "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "kg": 490,
+    "tenth_m3": 16,
+    "priority": "niedrig",
+    "deadline": "12:30"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1100,
+    "tenth_m3": 95,
+    "departs": "09:40"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1300,
+    "tenth_m3": 60,
+    "departs": "11:30"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1300,
+    "tenth_m3": 120,
+    "departs": "12:30"
+   }
+  ],
+  "bans": [
+   [
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ],
+   [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+   ],
+   [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+   ],
+   "flotte": [
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   "regeln": [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ],
+   "kunden": [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ]
+  },
+  "best_points": 12
+ },
+ {
+  "round": 5,
+  "goods": [
+   {
+    "name": "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "kg": 430,
+    "tenth_m3": 35,
+    "priority": "niedrig",
+    "deadline": "12:30"
+   },
+   {
+    "name": "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "kg": 260,
+    "tenth_m3": 10,
+    "priority": "hoch",
+    "deadline": "12:10"
+   },
+   {
+    "name": "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "kg": 330,
+    "tenth_m3": 34,
+    "priority": "mittel",
+    "deadline": "12:30"
+   },
+   {
+    "name": "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "kg": 740,
+    "tenth_m3": 34,
+    "priority": "mittel",
+    "deadline": "11:20"
+   },
+   {
+    "name": "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "kg": 430,
+    "tenth_m3": 31,
+    "priority": "niedrig",
+    "deadline": "11:50"
+   },
+   {
+    "name": "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "kg": 730,
+    "tenth_m3": 29,
+    "priority": "hoch",
+    "deadline": "10:50"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 850,
+    "tenth_m3": 75,
+    "departs": "12:00"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1550,
+    "tenth_m3": 100,
+    "departs": "10:30"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1300,
+    "tenth_m3": 70,
+    "departs": "11:50"
+   }
+  ],
+  "bans": [
+   [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+   ],
+   [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+   ],
+   [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+   ],
+   [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+   ],
+   "flotte": [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+   ],
+   "regeln": [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
+   ],
+   "kunden": [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ]
+  },
+  "best_points": 12
+ },
+ {
+  "round": 6,
+  "goods": [
+   {
+    "name": "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "kg": 490,
+    "tenth_m3": 63,
+    "priority": "hoch",
+    "deadline": "09:00"
+   },
+   {
+    "name": "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "kg": 620,
+    "tenth_m3": 23,
+    "priority": "hoch",
+    "deadline": "08:50"
+   },
+   {
+    "name": "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "kg": 290,
+    "tenth_m3": 16,
+    "priority": "mittel",
+    "deadline": "11:40"
+   },
+   {
+    "name": "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "kg": 350,
+    "tenth_m3": 16,
+    "priority": "mittel",
+    "deadline": "12:10"
+   },
+   {
+    "name": "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "kg": 590,
+    "tenth_m3": 34,
+    "priority": "mittel",
+    "deadline": "08:00"
+   },
+   {
+    "name": "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "kg": 740,
+    "tenth_m3": 56,
+    "priority": "niedrig",
+    "deadline": "11:20"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1300,
+    "tenth_m3": 105,
+    "departs": "11:20"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1100,
+    "tenth_m3": 85,
+    "departs": "08:10"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 800,
+    "tenth_m3": 100,
+    "departs": "08:00"
+   }
+  ],
+  "bans": [
+   [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+   ],
+   [
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
+   ],
+   [
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+   ],
+   [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   "flotte": [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   "regeln": [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   "kunden": [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ]
+  },
+  "best_points": 11
+ },
+ {
+  "round": 7,
+  "goods": [
+   {
+    "name": "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "kg": 460,
+    "tenth_m3": 9,
+    "priority": "mittel",
+    "deadline": "13:30"
+   },
+   {
+    "name": "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "kg": 460,
+    "tenth_m3": 25,
+    "priority": "niedrig",
+    "deadline": "12:40"
+   },
+   {
+    "name": "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "kg": 350,
+    "tenth_m3": 28,
+    "priority": "hoch",
+    "deadline": "10:50"
+   },
+   {
+    "name": "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "kg": 690,
+    "tenth_m3": 45,
+    "priority": "niedrig",
+    "deadline": "13:30"
+   },
+   {
+    "name": "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "kg": 850,
+    "tenth_m3": 62,
+    "priority": "niedrig",
+    "deadline": "10:40"
+   },
+   {
+    "name": "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "kg": 820,
+    "tenth_m3": 42,
+    "priority": "niedrig",
+    "deadline": "14:10"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1750,
+    "tenth_m3": 120,
+    "departs": "12:40"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1200,
+    "tenth_m3": 60,
+    "departs": "13:30"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1650,
+    "tenth_m3": 100,
+    "departs": "10:00"
+   }
+  ],
+  "bans": [
+   [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+   ],
+   [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ],
+   [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ],
+   [
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ],
+   "flotte": [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+   ],
+   "regeln": [
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
+   ],
+   "kunden": [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ]
+  },
+  "best_points": 9
+ },
+ {
+  "round": 8,
+  "goods": [
+   {
+    "name": "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "kg": 790,
+    "tenth_m3": 46,
+    "priority": "niedrig",
+    "deadline": "12:50"
+   },
+   {
+    "name": "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "kg": 880,
+    "tenth_m3": 8,
+    "priority": "hoch",
+    "deadline": "13:00"
+   },
+   {
+    "name": "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "kg": 310,
+    "tenth_m3": 22,
+    "priority": "niedrig",
+    "deadline": "10:20"
+   },
+   {
+    "name": "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "kg": 610,
+    "tenth_m3": 10,
+    "priority": "mittel",
+    "deadline": "11:00"
+   },
+   {
+    "name": "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "kg": 470,
+    "tenth_m3": 26,
+    "priority": "hoch",
+    "deadline": "12:10"
+   },
+   {
+    "name": "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "kg": 590,
+    "tenth_m3": 40,
+    "priority": "hoch",
+    "deadline": "12:50"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1450,
+    "tenth_m3": 50,
+    "departs": "12:00"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 850,
+    "tenth_m3": 80,
+    "departs": "12:40"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1800,
+    "tenth_m3": 55,
+    "departs": "10:10"
+   }
+  ],
+  "bans": [
+   [
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ],
+   [
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ],
+   [
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ],
+   "flotte": [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ],
+   "regeln": [
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ],
+   "kunden": [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+   ]
+  },
+  "best_points": 12
+ },
+ {
+  "round": 9,
+  "goods": [
+   {
+    "name": "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "kg": 220,
+    "tenth_m3": 10,
+    "priority": "niedrig",
+    "deadline": "13:00"
+   },
+   {
+    "name": "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "kg": 630,
+    "tenth_m3": 44,
+    "priority": "mittel",
+    "deadline": "13:00"
+   },
+   {
+    "name": "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "kg": 970,
+    "tenth_m3": 25,
+    "priority": "mittel",
+    "deadline": "13:20"
+   },
+   {
+    "name": "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "kg": 260,
+    "tenth_m3": 60,
+    "priority": "mittel",
+    "deadline": "13:00"
+   },
+   {
+    "name": "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "kg": 150,
+    "tenth_m3": 35,
+    "priority": "hoch",
+    "deadline": "09:50"
+   },
+   {
+    "name": "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "kg": 590,
+    "tenth_m3": 49,
+    "priority": "niedrig",
+    "deadline": "12:30"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1750,
+    "tenth_m3": 100,
+    "departs": "09:40"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 800,
+    "tenth_m3": 85,
+    "departs": "12:30"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1650,
+    "tenth_m3": 80,
+    "departs": "10:30"
+   }
+  ],
+  "bans": [
+   [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ],
+   [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+   ],
+   [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ],
+   "flotte": [
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+   ],
+   "regeln": [
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+   ],
+   "kunden": [
+    "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
+    "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+   ]
+  },
+  "best_points": 11
+ },
+ {
+  "round": 10,
+  "goods": [
+   {
+    "name": "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "kg": 120,
+    "tenth_m3": 30,
+    "priority": "niedrig",
+    "deadline": "13:40"
+   },
+   {
+    "name": "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "kg": 540,
+    "tenth_m3": 50,
+    "priority": "hoch",
+    "deadline": "13:10"
+   },
+   {
+    "name": "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "kg": 350,
+    "tenth_m3": 32,
+    "priority": "mittel",
+    "deadline": "13:50"
+   },
+   {
+    "name": "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "kg": 200,
+    "tenth_m3": 18,
+    "priority": "niedrig",
+    "deadline": "11:40"
+   },
+   {
+    "name": "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "kg": 640,
+    "tenth_m3": 24,
+    "priority": "hoch",
+    "deadline": "12:30"
+   },
+   {
+    "name": "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "kg": 730,
+    "tenth_m3": 51,
+    "priority": "hoch",
+    "deadline": "14:10"
+   }
+  ],
+  "vehicles": [
+   {
+    "name": "Wagen Esche",
+    "kg": 1250,
+    "tenth_m3": 120,
+    "departs": "12:50"
+   },
+   {
+    "name": "Wagen Linde",
+    "kg": 1200,
+    "tenth_m3": 100,
+    "departs": "13:30"
+   },
+   {
+    "name": "Wagen Ulme",
+    "kg": 1150,
+    "tenth_m3": 85,
+    "departs": "11:40"
+   }
+  ],
+  "bans": [
+   [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+   ],
+   [
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
+   ],
+   [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ],
+   [
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+   ]
+  ],
+  "order": {
+   "lager": [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+   ],
+   "flotte": [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
+   ],
+   "regeln": [
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+   ],
+   "kunden": [
+    "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+    "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+    "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
+    "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+    "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+    "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+   ]
+  },
+  "best_points": 12
+ }
+]

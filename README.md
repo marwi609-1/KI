@@ -14,6 +14,7 @@ Sammel-Repo für Projekte, die mit Claude entstanden sind. Jedes Projekt liegt i
 | [`disco-live/`](disco-live/) | Live-Disco-Demo: Loop per Summen und Sprach-/Textbefehlen steuern, Three.js-Visuals reagieren auf den Klang | Python (FastAPI, numpy, sounddevice, mido), Three.js ohne Build | `cd disco-live && pip install -r requirements.txt && python server.py`, siehe [`disco-live/README.md`](disco-live/README.md) |
 | [`balloon-arcade/`](balloon-arcade/) | „BALLOON ARCADE“: Cartoon-Arcade mit Heißluft-Panda, vier Höhenzonen und „AI Director“ mit Live-Code-Panel | eine HTML-Datei (Canvas 2D), ohne Build | `balloon-arcade/index.html` im Browser öffnen |
 | [`disco-gemini/`](disco-gemini/) | Echtzeit-Disco-Synth mit 3D-Visualizer, steuerbar per Mikrofon, Text und JSON | Python (numpy, sounddevice, websockets, mido), Three.js | `cd disco-gemini && python server.py`, siehe [`disco-gemini/README.md`](disco-gemini/README.md) |
+| [`umschlagstation/`](umschlagstation/) | Beladungsplanung auf einer fiktiven Umschlagstation mit einer Leitstelle und vier Agenten | Claude Code Agent Teams, Python (nur Standardbibliothek) | siehe [`umschlagstation/README.md`](umschlagstation/README.md) |
 
 ## Konventionen
 
