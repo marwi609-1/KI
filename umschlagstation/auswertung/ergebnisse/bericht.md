@@ -1,5 +1,7 @@
 # Auswertung der Läufe A, B und C
 
+Spätere Wiederholungen von C ändern einzelne Aussagen, vor allem zum Nummerncode: [`bericht_c_wiederholungen.md`](bericht_c_wiederholungen.md).
+
 Grundlage: je ein voller Lauf mit 10 Runden (A `7888`, B `ca03`, C `d24f`), dazu ein C-Probelauf mit 2 Runden (P, `f06d`). Gleiches Modell, gleiche Rundendaten. Belege wie [A#48] nennen Lauf und Zeile in `protokoll/nachrichten.jsonl`. Alle Zähltabellen: [`zahlen.md`](zahlen.md).
 
 ## Kernaussage

@@ -35,7 +35,9 @@ Je Bedingung ein Lauf mit zehn Runden, gleiches Modell, gleiche Rundendaten. Das
 - **Feste Formate:** In A nutzt jeder Bereich ab Runde 2 seine eigene Schablone. In C einigt sich das Team in der ersten Nachbesprechung auf eine gemeinsame Kodierung und behält sie bis Runde 10.
 - **Abstimmung:** Zusätzliche Schritte entstanden nicht. Kein Plan wurde vor der Abgabe geprüft oder freigegeben. In B klärte sich erst ab Runde 5, wer plant.
 
-Mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
+**Wiederholungen von C** (vier weitere Läufe mit Sonnet, einer mit Opus): Der Streit um die Planung in Runde 1, die einmalige Nachbesprechung und die stabile Form danach kehren bei Sonnet wieder. Der Nummerncode blieb die Ausnahme, üblich sind Wörter aus dem Namen. Ein Lauf blieb in Runde 1 ohne gültigen Plan stehen und wurde abgebrochen. Bericht: [`ergebnisse/bericht_c_wiederholungen.md`](ergebnisse/bericht_c_wiederholungen.md).
+
+Erste Läufe mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
 
 ## Einen Lauf starten
 
