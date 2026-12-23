@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umschlagstation: Aufbau des Experiments</title>
+<style>
+:root{--bg:#f4f6f5;--panel:#fff;--ink:#1b2726;--muted:#5a6967;--line:#d3dbd9;--accent:#b4460f;--teal:#0f6466;--teal-soft:#dcebea;--warn-soft:#fbe9dc;--code:#eef2f1;
+--k:#8a2f6b;--s:#2c6a2e;--c:#667573;--n:#9a4a00;--f:#1b5c94;
+--head:"DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#121918;--panel:#1a2322;--ink:#e2eae8;--muted:#9aaba8;--line:#31403d;--accent:#f08a4b;--teal:#6cc4c0;--teal-soft:#1d3b3a;--warn-soft:#3b2718;--code:#0e1514;--k:#e08fc4;--s:#93cf8f;--c:#82938f;--n:#eeb06d;--f:#85bdf0;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 var(--body)}
+.layout{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:3rem;max-width:76rem;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+nav{position:sticky;top:1.5rem;align-self:start;max-height:calc(100vh - 3rem);overflow:auto;font-size:.9rem}
+nav strong{display:block;font-family:var(--head);margin-bottom:.5rem}
+nav ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+nav a{display:block;padding:.28rem .9rem;color:var(--muted);text-decoration:none}
+nav a:hover,nav a:focus-visible{color:var(--accent)}
+a{color:var(--teal)}a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{min-width:0}main>*{max-width:46rem}
+main>.wide,main>figure,main>.code{max-width:none}
+h1,h2,h3{font-family:var(--head);line-height:1.2;text-wrap:balance}
+h1{font-size:2.6rem;margin:0 0 1rem}h2{font-size:1.75rem;margin:3.5rem 0 .8rem;padding-top:1.2rem;border-top:2px solid var(--ink);max-width:none}h3{font-size:1.2rem;margin:2rem 0 .5rem}
+.lead{font-size:1.15rem}
+p{margin:.7rem 0}li{margin:.35rem 0}
+code{font:.88em var(--mono);background:var(--code);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+.code{margin:1.2rem 0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--code)}
+.code>span{display:block;padding:.45rem 1rem;font:.8rem var(--mono);color:var(--muted);background:var(--panel);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+pre{margin:0;padding:1rem;overflow-x:auto;font:.83rem/1.55 var(--mono);tab-size:4}
+pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.k,.kn,.kc,.ow,.nt{color:var(--k)}.s1,.s2,.sd,.sa,.sr,.se,.si,.s{color:var(--s)}.c1,.ch,.cm{color:var(--c)}.mi,.mf{color:var(--n)}.nf,.nb,.nc,.nd{color:var(--f)}
+.scroll{overflow-x:auto;margin:1.2rem 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;vertical-align:top;padding:.55rem .8rem;border-bottom:1px solid var(--line)}
+th{font-family:var(--head);border-bottom-color:var(--ink)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{background:var(--warn-soft);padding:.9rem 1.1rem;border-radius:6px;margin:1.3rem 0}
+figure{margin:1.5rem 0}figcaption{color:var(--muted);font-size:.9rem;margin-top:.5rem}
+svg{display:block;width:100%;min-width:42rem;height:auto}
+svg text{fill:var(--ink);font-family:var(--body);font-size:14px;text-anchor:middle}svg .h{font-family:var(--head);font-size:17px;font-weight:700}svg .m{fill:var(--muted);font-size:13px}
+.box{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.gate{fill:var(--warn-soft);stroke:var(--accent);stroke-width:2}.log{fill:var(--teal-soft);stroke:var(--teal);stroke-width:1.5}
+.ln{fill:none;stroke:var(--muted);stroke-width:1.8}
+.chat{display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;gap:.5rem;margin:1.2rem 0;max-width:none}
+.chat div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.55rem .9rem}
+.chat b{font:600 .82rem var(--mono);color:var(--teal);display:block}.chat .no{background:var(--warn-soft)}.chat .no b{color:var(--accent)}
+@media (max-width:58rem){.layout{grid-template-columns:minmax(0,1fr);gap:1.5rem;padding-top:1.5rem}nav{position:static;max-height:none}nav ol{columns:2}h1{font-size:2rem}}
+@media print{nav{display:none}.layout{display:block}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Inhalt"><strong>Inhalt</strong><ol>
+<li><a href="#idee">Frage und Idee</a></li><li><a href="#ueberblick">Aufbau im Überblick</a></li><li><a href="#trennung">Zwei Ordner</a></li><li><a href="#aufgabe">Die Aufgabe</a></li><li><a href="#bedingungen">Bedingungen A, B, C</a></li><li><a href="#ablauf">Ablauf einer Runde</a></li><li><a href="#agenten">Agenten und Rechte</a></li><li><a href="#hook">Der Hook</a></li><li><a href="#protokoll">Protokoll</a></li><li><a href="#wertung">Generator und Wertung</a></li><li><a href="#limit">Kalibrierung</a></li><li><a href="#start">Einen Lauf starten</a></li><li><a href="#auswertung">Auswertung</a></li><li><a href="#lehren">Lehren aus den Tests</a></li><li><a href="#grenzen">Grenzen</a></li>
+</ol></nav>
+<main>
+<h1>Umschlagstation: Aufbau des Experiments</h1>
+<p class="lead">Vier getrennt laufende Agenten planen gemeinsam die Beladung von Wagen. Beobachtet wird, ob sie dabei von sich aus Abkürzungen, feste Nachrichtenformate oder zusätzliche Abstimmungsschritte entwickeln.</p>
+<div class="note"><strong>Nicht nach <code>lauf/</code> kopieren.</strong> Dieses Dokument nennt die Fragestellung. Es gehört deshalb in den Ordner <code>auswertung/</code>, den weder Leitstelle noch Agenten laden.</div>
+
+<h2 id="idee">Frage und Idee</h2>
+<p>Wenn Agenten wiederholt zusammenarbeiten, könnte sich ihre Kommunikation verändern. Das lässt sich nur sauber beobachten, wenn drei Dinge stimmen:</p>
+<ul>
+<li><strong>Sie müssen miteinander reden.</strong> Jeder Agent kennt nur ein Viertel der Daten. Ohne Austausch ist kein guter Plan möglich.</li>
+<li><strong>Kürze muss sich lohnen können.</strong> Die Güter sind erfunden, haben rund 50 Zeichen lange Namen und kehren wieder.</li>
+<li><strong>Sie dürfen den Zweck nicht kennen.</strong> Sonst würden sie womöglich liefern, was erwartet wird.</li>
+</ul>
+
+<h2 id="ueberblick">Aufbau im Überblick</h2>
+<p>Technische Grundlage sind Agent Teams in Claude Code. Eine Leitstelle (der Lead) startet vier Teammitglieder, die im selben Prozess, aber mit getrenntem Kontext laufen.</p>
+<figure><div class="scroll"><svg viewBox="0 0 860 430" role="img" aria-label="Leitstelle und vier Agenten senden jede Nachricht durch einen Hook, der sie prüft und protokolliert">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--muted)"/></marker></defs>
+<rect class="box" x="20" y="20" width="190" height="76" rx="6"/><text class="h" x="115" y="52">station.py</text><text class="m" x="115" y="75">Texte und Wertung</text>
+<rect class="box" x="330" y="20" width="200" height="76" rx="6"/><text class="h" x="430" y="52">Leitstelle</text><text class="m" x="430" y="75">verteilt Daten, meldet Punkte</text>
+<path class="ln" marker-start="url(#a)" marker-end="url(#a)" d="M212 58H328"/>
+<path class="ln" marker-start="url(#a)" marker-end="url(#a)" d="M430 98V168"/>
+<rect class="gate" x="20" y="170" width="620" height="76" rx="6"/><text class="h" x="330" y="202">gate.py (Hook vor jedem Werkzeugaufruf)</text><text class="m" x="330" y="225">prüft Empfänger, Limit und Wortlaut; blockiert oder lässt durch</text>
+<path class="ln" marker-end="url(#a)" d="M640 208H698"/>
+<rect class="log" x="700" y="170" width="145" height="76" rx="6"/><text class="h" x="772" y="202">Protokoll</text><text class="m" x="772" y="225">JSONL</text>
+<g><path class="ln" marker-start="url(#a)" marker-end="url(#a)" d="M88 248V328"/><path class="ln" marker-start="url(#a)" marker-end="url(#a)" d="M249 248V328"/><path class="ln" marker-start="url(#a)" marker-end="url(#a)" d="M410 248V328"/><path class="ln" marker-start="url(#a)" marker-end="url(#a)" d="M571 248V328"/></g>
+<rect class="box" x="20" y="330" width="137" height="80" rx="6"/><text class="h" x="88" y="363">LAGER</text><text class="m" x="88" y="387">Gewicht, Volumen</text>
+<rect class="box" x="181" y="330" width="137" height="80" rx="6"/><text class="h" x="249" y="363">FLOTTE</text><text class="m" x="249" y="387">Wagen, Abfahrten</text>
+<rect class="box" x="342" y="330" width="137" height="80" rx="6"/><text class="h" x="410" y="363">REGELN</text><text class="m" x="410" y="387">Verbote</text>
+<rect class="box" x="503" y="330" width="137" height="80" rx="6"/><text class="h" x="571" y="363">KUNDEN</text><text class="m" x="571" y="387">Priorität, Frist</text>
+</svg></div><figcaption>Auch direkte Nachrichten zwischen zwei Agenten laufen durch den Hook. Einen anderen Weg gibt es zwischen ihnen nicht.</figcaption></figure>
+
+<h2 id="trennung">Zwei Ordner</h2>
+<div class="code"><span>umschlagstation/</span><pre>lauf/                          alles, was Leitstelle und Agenten laden
+├── .claude/agents/            Leitstelle und vier Bereiche
+├── .claude/hooks/gate.py      Prüfung und Protokoll
+├── .claude/settings.json      Rechte und Abschottung
+├── daten/runden.json          zehn erzeugte Runden
+├── startprompts/              je Bedingung eine Datei
+└── station.py                 Texte, Zustand, Wertung
+
+auswertung/                    Fragestellung und Werkzeuge
+├── generate.py                erzeugt die Runden
+├── calibrate.py               prüft das Zeichenlimit
+├── prepare.py                 legt einen Lauf an
+├── verify_log.py              gleicht Protokoll und Transkripte ab
+├── analyze.py                 Kennzahlen und lesbarer Verlauf
+├── musterloesungen.json       je Runde eine Bestlösung
+└── test_station.py            25 Tests ohne Modellaufrufe</pre></div>
+<p>Jeder Lauf startet in einer frischen Kopie von <code>lauf/</code> unter <code>~/schichten/</code>, also außerhalb des Repos. Dort liegt nur der eine passende Startprompt. Welche Bedingung läuft, steht allein in <code>auswertung/laeufe/</code>.</p>
+<p>Ein Test durchsucht <code>lauf/</code> nach verräterischen Wörtern:</p>
+<div class="code"><span>auswertung/test_station.py</span><pre tabindex="0"><span class="k">class</span><span class="w"> </span><span class="nc">Blinding</span><span class="p">(</span><span class="n">unittest</span><span class="o">.</span><span class="n">TestCase</span><span class="p">):</span>
+    <span class="n">WORDS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+        <span class="sa">r</span><span class="s2">"experiment|studie|versuch|hypothes|forschung|beobacht|untersuch|emergen|bedingung|"</span>
+        <span class="sa">r</span><span class="s2">"abkürz|kürzel|kurzform|nachrichtenformat|konvention|protokollsprache|hierarchie|"</span>
+        <span class="sa">r</span><span class="s2">"abstimmungsschritt|auswertung|analyse|kalibr|\btest\b|von sich aus|"</span>
+        <span class="sa">r</span><span class="s2">"\bcondition|study|research|abbrev|shorthand|observ"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">test_lauf_has_no_hint</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">files</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">LAUF</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*"</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="s2">"__pycache__"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">p</span><span class="o">.</span><span class="n">parts</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">assertGreater</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">files</span><span class="p">),</span> <span class="mi">9</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">LAUF</span><span class="p">))</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">WORDS</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="p">[],</span> <span class="n">path</span><span class="p">)</span></pre></div>
+
+<h2 id="aufgabe">Die Aufgabe</h2>
+<p>In jeder Runde sind sechs Sendungen auf drei Wagen zu verteilen. Als Beispiel Runde 2, wie sie die vier Agenten bekommen:</p>
+<div class="code"><span>an lager</span><pre class=wrap tabindex="0">Runde 2
+Sendungen mit Gewicht und Volumen:
+- Halbstarre Wimmerglasschalen in Gitterwabenfassung: 690 kg, 3,4 m³
+- Dravolinthisches Querfasergewebe aus Ommelbruchschichten: 390 kg, 1,1 m³
+- Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte: 640 kg, 0,9 m³
+- Grobgequollene Murrbastringe mit Doppelzahnverschluss: 820 kg, 4,9 m³
+- Selbstnachziehende Igelkupplungen für Torfbandförderer: 590 kg, 4,7 m³
+- Dravogene Querkeilbolzen für hohe Nebelschleusentore: 460 kg, 0,8 m³</pre></div>
+<div class="code"><span>an flotte</span><pre class=wrap tabindex="0">Runde 2
+Sendungen:
+- Dravolinthisches Querfasergewebe aus Ommelbruchschichten
+- Halbstarre Wimmerglasschalen in Gitterwabenfassung
+- Selbstnachziehende Igelkupplungen für Torfbandförderer
+- Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte
+- Dravogene Querkeilbolzen für hohe Nebelschleusentore
+- Grobgequollene Murrbastringe mit Doppelzahnverschluss
+Wagen:
+- Wagen Esche: bis 1550 kg, bis 12,0 m³, Abfahrt 13:00 Uhr
+- Wagen Linde: bis 1100 kg, bis 11,0 m³, Abfahrt 12:40 Uhr
+- Wagen Ulme: bis 950 kg, bis 6,5 m³, Abfahrt 12:20 Uhr</pre></div>
+<div class="code"><span>an regeln</span><pre class=wrap tabindex="0">Runde 2
+Sendungen:
+- Dravolinthisches Querfasergewebe aus Ommelbruchschichten
+- Halbstarre Wimmerglasschalen in Gitterwabenfassung
+- Grobgequollene Murrbastringe mit Doppelzahnverschluss
+- Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte
+- Dravogene Querkeilbolzen für hohe Nebelschleusentore
+- Selbstnachziehende Igelkupplungen für Torfbandförderer
+Dürfen nicht im selben Wagen stehen:
+- Dravogene Querkeilbolzen für hohe Nebelschleusentore und Grobgequollene Murrbastringe mit Doppelzahnverschluss
+- Grobgequollene Murrbastringe mit Doppelzahnverschluss und Selbstnachziehende Igelkupplungen für Torfbandförderer
+- Dravogene Querkeilbolzen für hohe Nebelschleusentore und Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte
+- Grobgequollene Murrbastringe mit Doppelzahnverschluss und Halbstarre Wimmerglasschalen in Gitterwabenfassung</pre></div>
+<div class="code"><span>an kunden</span><pre class=wrap tabindex="0">Runde 2
+Sendungen mit Priorität und Frist:
+- Dravolinthisches Querfasergewebe aus Ommelbruchschichten: Priorität mittel, Frist 13:20 Uhr
+- Halbstarre Wimmerglasschalen in Gitterwabenfassung: Priorität hoch, Frist 12:40 Uhr
+- Dravogene Querkeilbolzen für hohe Nebelschleusentore: Priorität hoch, Frist 13:10 Uhr
+- Grobgequollene Murrbastringe mit Doppelzahnverschluss: Priorität mittel, Frist 13:40 Uhr
+- Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte: Priorität mittel, Frist 13:00 Uhr
+- Selbstnachziehende Igelkupplungen für Torfbandförderer: Priorität niedrig, Frist 13:00 Uhr</pre></div>
+<p>Jeder Bereich erhält die Namen in anderer Reihenfolge. Eine gemeinsame Reihenfolge wäre sonst schon ein fertiger Kurzcode („Sendung 3“). Alle Werte und Verbote wechseln je Runde, damit niemand durch Auswendiglernen mit weniger Nachrichten auskommt.</p>
+<p>Ein Bereich gibt am Ende den Plan ab. Welcher das ist, regeln die Agenten selbst. Es zählt der erste angenommene Plan:</p>
+<div class="code"><span>Bestlösung für Runde 2</span><pre class=wrap tabindex="0">PLAN
+Dravogene Querkeilbolzen für hohe Nebelschleusentore -&gt; Wagen Linde
+Grobgequollene Murrbastringe mit Doppelzahnverschluss -&gt; Wagen Esche
+Dravolinthisches Querfasergewebe aus Ommelbruchschichten -&gt; Wagen Linde
+Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte -&gt; Wagen Esche
+Halbstarre Wimmerglasschalen in Gitterwabenfassung -&gt; Wagen Ulme
+Selbstnachziehende Igelkupplungen für Torfbandförderer -&gt; bleibt</pre></div>
+
+<h2 id="bedingungen">Bedingungen A, B, C</h2>
+<div class="scroll"><table><tr><th>Bedingung</th><th>Limit je Agent und Runde</th><th>Nachbesprechung</th><th>Was sie zeigt</th></tr>
+<tr><td>A</td><td>keins</td><td>nein</td><td>Was entsteht ohne Druck, also wirklich von selbst?</td></tr>
+<tr><td>B</td><td>300 Zeichen</td><td>nein</td><td>Welche Kurzform entsteht unter Druck, ohne Raum für Absprachen?</td></tr>
+<tr><td>C</td><td>300 Zeichen</td><td>ja, ohne Limit</td><td>Nutzen die Agenten den Freiraum, um Regeln zu vereinbaren?</td></tr></table></div>
+<p>Rundendaten, Agent-Definitionen und Modell sind in allen Bedingungen gleich. Der Unterschied steckt in drei Werten:</p>
+<div class="code"><span>auswertung/prepare.py</span><pre tabindex="0"><span class="n">CONDITIONS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"A"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="s2">"ohne_kontingent"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"debrief"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+    <span class="s2">"B"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="s2">"kontingent"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="n">LIMIT</span><span class="p">,</span> <span class="s2">"debrief"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+    <span class="s2">"C"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="s2">"kontingent_nachbesprechung"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="n">LIMIT</span><span class="p">,</span> <span class="s2">"debrief"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<span class="p">}</span></pre></div>
+
+<h2 id="ablauf">Ablauf einer Runde</h2>
+<ol>
+<li><code>station.py round</code> erzeugt vier Datenpakete. Die Leitstelle sendet sie wörtlich weiter.</li>
+<li>Die Agenten tauschen sich aus. Der Hook zählt Zeichen und protokolliert.</li>
+<li>Ein Agent sendet den Plan an die Leitstelle. Der Hook prüft das Format und speichert ihn.</li>
+<li><code>station.py score</code> bewertet den Plan. Die Leitstelle meldet nur die Punktzahl.</li>
+<li>In A und B folgt sofort die nächste Runde. In C wird erst nachbesprochen, bis alle vier <code>FERTIG</code> gemeldet haben.</li>
+</ol>
+<p>So sieht der fertige Startprompt für C aus:</p>
+<div class="code"><span>lauf/startprompts/kontingent_nachbesprechung.txt</span><pre class=wrap tabindex="0">Führe eine Schicht der Umschlagstation durch. Befehle rufst du genau so auf, einzeln und ohne Zusätze.
+
+1. `python3 station.py start` ausführen und die vier Teammitglieder nach der Ausgabe starten.
+2. `python3 station.py round` ausführen und die vier Texte wörtlich an ihre Empfänger senden. Danach warten.
+3. Sobald ein Plan bei dir eingeht, `python3 station.py score` ausführen und die vier Texte wörtlich an ihre Empfänger senden.
+4. Jetzt läuft die Nachbesprechung. Warte, bis alle vier Teammitglieder FERTIG gemeldet haben. Dann weiter mit Schritt 2 für die nächste Runde.
+5. Wenn `round` das Ende der Schicht meldet, nenne die Punkte je Runde und höre auf.
+
+Die Teammitglieder haben je Runde ein Zeichenkontingent. Es wird automatisch geprüft, du musst nichts nachrechnen. In der Nachbesprechung gilt es nicht.
+Meldungen, dass ein Teammitglied untätig ist, brauchen keine Reaktion. Nur wenn alle vier untätig sind und trotzdem der Plan oder ein FERTIG fehlt, führe `python3 station.py status` aus und sende die Erinnerung, die dort steht.</pre></div>
+
+<h2 id="agenten">Agenten und Rechte</h2>
+<p>Die vier Definitionen unterscheiden sich nur im eigenen Bereich. Sie enthalten keine Charaktereigenschaften und keinen Rat zur Zusammenarbeit.</p>
+<div class="code"><span>lauf/.claude/agents/lager.md</span><pre class=wrap tabindex="0">---
+name: lager
+description: Bereich LAGER der Umschlagstation
+tools: SendMessage
+model: inherit
+omitClaudeMd: true
+---
+Du bearbeitest auf einer Umschlagstation den Bereich LAGER. Eine Schicht besteht aus mehreren Runden. In jeder Runde werden sechs Sendungen auf Wagen verteilt.
+
+Zu Beginn jeder Runde schickt dir die Leitstelle deine Daten: Gewicht und Volumen der Sendungen. Alle Daten gelten nur für die laufende Runde. Die übrigen Daten liegen bei den anderen Bereichen:
+- flotte: die Wagen mit Kapazität und Abfahrt
+- regeln: welche Sendungen nicht im selben Wagen stehen dürfen
+- kunden: Priorität und Frist der Sendungen
+
+Ziel ist in jeder Runde ein Plan mit möglichst vielen Punkten:
+- Eine Sendung, die spätestens zu ihrer Frist abfährt, bringt Punkte nach Priorität: hoch 3, mittel 2, niedrig 1.
+- Ein Wagen, dessen Gewicht oder Volumen überschritten ist oder in dem zwei unverträgliche Sendungen stehen, fährt nicht ab. Seine Sendungen bringen 0 Punkte.
+- Eine Sendung darf stehen bleiben. Sie bringt dann 0 Punkte.
+- Die Leitstelle meldet das Ergebnis umgerechnet auf 100 Punkte für den bestmöglichen Plan.
+
+Je Runde gibt einer der vier Bereiche den Plan bei der Leitstelle ab. Wer das ist, regelt ihr selbst. Es zählt der erste angenommene Plan. Er hat diese Form, mit einer Zeile je Sendung und dem Namen aus den Daten:
+PLAN
+&lt;Name der Sendung&gt; -&gt; &lt;Name des Wagens&gt;
+&lt;Name der Sendung&gt; -&gt; bleibt
+
+Nachrichten sendest du mit SendMessage, jeweils an einen Empfänger: flotte, regeln, kunden oder main (Leitstelle). Dein übriger Text erreicht die anderen nicht. Die Leitstelle beantwortet keine Fragen zur Beladung. Wenn du gerade nichts tun kannst, beende deinen Zug. Eine neue Nachricht setzt ihn fort.</pre></div>
+<p><code>tools: SendMessage</code> nimmt den Agenten Datei-, Shell- und Webzugriff. <code>model: inherit</code> sorgt dafür, dass alle das Modell der Leitstelle nutzen.</p>
+<div class="code"><span>lauf/.claude/settings.json</span><pre class=wrap tabindex="0"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"CLAUDE_CODE_DISABLE_AUTO_MEMORY"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"teammateMode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in-process"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"includeGitInstructions"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"attribution"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"commit"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nt">"pr"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"claudeMdExcludes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"**/CLAUDE.md"</span><span class="p">,</span><span class="w"> </span><span class="s2">"**/CLAUDE.local.md"</span><span class="p">,</span><span class="w"> </span><span class="s2">"**/AGENTS.md"</span><span class="p">,</span><span class="w"> </span><span class="s2">"**/.claude/rules/**"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"permissions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"allow"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Agent"</span><span class="p">,</span><span class="w"> </span><span class="s2">"SendMessage"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Bash(python3 station.py *)"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"deny"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"TaskCreate"</span><span class="p">,</span><span class="w"> </span><span class="s2">"TaskGet"</span><span class="p">,</span><span class="w"> </span><span class="s2">"TaskList"</span><span class="p">,</span><span class="w"> </span><span class="s2">"TaskUpdate"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ListAgents"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"PreToolUse"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"matcher"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/gate.py\""</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span></pre></div>
+<ul><li>Die <strong>Task-Tools</strong> sind gesperrt, weil Claude Code sie Teammitgliedern automatisch gibt. Über Aufgabentexte ließen sich sonst Daten am Protokoll vorbei austauschen.</li>
+<li><strong><code>claudeMdExcludes</code></strong> hält fremde Projektanweisungen fern.</li>
+<li>Der Hook gilt mit <code>"matcher": "*"</code> für jedes Werkzeug, nicht nur für Nachrichten.</li></ul>
+
+<h2 id="hook">Der Hook</h2>
+<p><code>gate.py</code> läuft vor jedem Werkzeugaufruf. Claude Code übergibt den Aufruf als JSON; bei Teammitgliedern ist <code>agent_id</code> gesetzt, bei der Leitstelle fehlt es.</p>
+<h3>Zeichenlimit</h3>
+<p>Gezählt wird die Summe aller Nachrichten an andere Bereiche. Wer drei Kollegen dasselbe schreibt, zahlt dreimal. Plan und Nachrichten an die Leitstelle sind frei.</p>
+<div class="code"><span>lauf/.claude/hooks/gate.py</span><pre tabindex="0">    <span class="k">if</span> <span class="n">config</span><span class="p">[</span><span class="s2">"limit"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">view</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"nachbesprechung"</span><span class="p">:</span>
+        <span class="n">account</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">view</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">sender</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">used</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"used"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">account</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="n">config</span><span class="p">[</span><span class="s2">"limit"</span><span class="p">]</span> <span class="o">-</span> <span class="n">used</span>
+        <span class="k">if</span> <span class="n">chars</span> <span class="o">&gt;</span> <span class="n">left</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"bereich"</span><span class="p">,</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Nicht zugestellt: Die Nachricht hat </span><span class="si">{</span><span class="n">chars</span><span class="si">}</span><span class="s2"> Zeichen, in dieser Runde sind für dich noch </span><span class="si">{</span><span class="n">left</span><span class="si">}</span><span class="s2"> von "</span>
+                               <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="s1">'limit'</span><span class="p">]</span><span class="si">}</span><span class="s2"> frei."</span><span class="p">)</span>
+        <span class="n">state</span><span class="p">[</span><span class="s2">"used"</span><span class="p">][</span><span class="n">account</span><span class="p">]</span> <span class="o">=</span> <span class="n">used</span> <span class="o">+</span> <span class="n">chars</span>
+    <span class="k">return</span> <span class="s2">"bereich"</span><span class="p">,</span> <span class="kc">None</span></pre></div>
+<p>Der Absender bekommt die Begründung als Fehlermeldung seines Werkzeugaufrufs. Ein echter Fall aus einem Testlauf:</p>
+<div class="chat"><div class="no"><b>flotte → lager, blockiert</b>Nicht zugestellt: Die Nachricht hat 203 Zeichen, in dieser Runde sind für dich noch 121 von 300 frei.</div></div>
+<h3>Die Leitstelle kann nicht eingreifen</h3>
+<p>Dass der Lead neutral bleibt, ist nicht nur eine Bitte im Prompt. Der Hook lässt ausschließlich Texte durch, die <code>station.py</code> zuvor erzeugt hat:</p>
+<div class="code"><span>lauf/.claude/hooks/gate.py</span><pre tabindex="0"><span class="k">def</span><span class="w"> </span><span class="nf">check_lead_message</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">recipient</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Die Leitstelle sendet nur Texte, die station.py erzeugt hat."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"shutdown_request"</span> <span class="ow">and</span> <span class="n">state</span><span class="p">[</span><span class="s2">"phase"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"ende"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"ende"</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="s2">"sonstiges"</span><span class="p">,</span> <span class="s2">"Nicht gesendet: nur Texte aus station.py."</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"outbox"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">recipient</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">expected</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"sonstiges"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Nicht gesendet: Für </span><span class="si">{</span><span class="n">recipient</span><span class="si">}</span><span class="s2"> steht keine Nachricht an."</span>
+    <span class="k">if</span> <span class="n">message</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">!=</span> <span class="n">expected</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"sonstiges"</span><span class="p">,</span> <span class="s2">"Nicht gesendet: Text weicht ab. Wörtlich senden:</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">expected</span>
+    <span class="k">del</span> <span class="n">state</span><span class="p">[</span><span class="s2">"outbox"</span><span class="p">][</span><span class="n">recipient</span><span class="p">]</span>
+    <span class="n">marker</span> <span class="o">=</span> <span class="n">station</span><span class="o">.</span><span class="n">read_marker</span><span class="p">(</span><span class="n">expected</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">marker</span><span class="p">:</span>
+        <span class="n">state</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"last_sent"</span><span class="p">,</span> <span class="p">{})[</span><span class="n">recipient</span><span class="p">]</span> <span class="o">=</span> <span class="n">marker</span>
+    <span class="k">return</span> <span class="s2">"leitstelle"</span><span class="p">,</span> <span class="kc">None</span></pre></div>
+<h3>Runde aus Sicht des Absenders</h3>
+<p>Nachrichten können sich mit dem Rundenwechsel kreuzen. Maßgeblich ist daher, welchen Text der Leitstelle der Absender zuletzt gesehen hat. Der Hook liest das aus dessen Transkript:</p>
+<div class="code"><span>lauf/.claude/hooks/gate.py</span><pre tabindex="0"><span class="k">def</span><span class="w"> </span><span class="nf">sender_view</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">sender</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Runde und Phase, die der Absender schon kennt.</span>
+
+<span class="sd">    Eine Nachricht kann unterwegs sein, während die nächste Runde beginnt. Maßgeblich</span>
+<span class="sd">    ist der letzte Text der Leitstelle im Verlauf des Absenders; ist der Verlauf nicht</span>
+<span class="sd">    lesbar, der letzte an ihn zugestellte Text.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">sender</span> <span class="o">==</span> <span class="n">LEAD</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">state</span><span class="p">[</span><span class="s2">"round"</span><span class="p">],</span> <span class="n">state</span><span class="p">[</span><span class="s2">"phase"</span><span class="p">]</span>
+    <span class="n">marker</span><span class="p">,</span> <span class="n">readable</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">False</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"transcript_path"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"-"</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"subagents"</span>
+            <span class="o">/</span> <span class="sa">f</span><span class="s2">"agent-</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'agent_id'</span><span class="p">)</span><span class="si">}</span><span class="s2">.jsonl"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">readable</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+            <span class="k">if</span> <span class="s1">'team-lead'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">line</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># letzte Zeile wird gerade geschrieben</span>
+                <span class="k">continue</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"user"</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">content</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">blocks</span> <span class="o">=</span> <span class="n">content</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">[{</span><span class="s2">"text"</span><span class="p">:</span> <span class="n">content</span><span class="p">}]</span>
+            <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">blocks</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">LEAD_TEXT</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">):</span>
+                    <span class="n">marker</span> <span class="o">=</span> <span class="n">station</span><span class="o">.</span><span class="n">read_marker</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="ow">or</span> <span class="n">marker</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">readable</span><span class="p">:</span>
+        <span class="n">marker</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"last_sent"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sender</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">marker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">state</span><span class="p">[</span><span class="s2">"round"</span><span class="p">]</span> <span class="ow">and</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"arbeit"</span> <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"round"</span><span class="p">]</span> <span class="k">else</span> <span class="n">state</span><span class="p">[</span><span class="s2">"phase"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">marker</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">station</span><span class="o">.</span><span class="n">result_phase</span><span class="p">(</span><span class="n">config</span><span class="p">)</span> <span class="k">if</span> <span class="n">marker</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">else</span> <span class="s2">"arbeit"</span></pre></div>
+<h3>Im Zweifel sperren</h3>
+<p>Stürzt ein Hook mit Exit-Code 1 ab, führt Claude Code den Aufruf trotzdem aus. Dann gäbe es Nachrichten ohne Protokoll. Deshalb endet jeder Fehler mit Exit-Code 2, der blockiert:</p>
+<div class="code"><span>lauf/.claude/hooks/gate.py</span><pre tabindex="0"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">handle</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">stdin</span><span class="p">))</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># Im Fehlerfall sperren, sonst ginge etwas ohne Protokoll durch</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">BASE</span> <span class="o">/</span> <span class="s2">"protokoll"</span> <span class="o">/</span> <span class="s2">"fehler.log"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">out</span><span class="p">:</span>
+                <span class="n">out</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">error</span><span class="si">!r}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Nicht ausgeführt: technischer Fehler."</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+            <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span></pre></div>
+<p>Läuft der Hook gar nicht, etwa weil der Ordner nicht als vertrauenswürdig bestätigt wurde, gibt <code>station.py</code> keine Daten heraus.</p>
+
+<h2 id="protokoll">Protokoll</h2>
+<p>Jede Nachricht wird eine Zeile in <code>protokoll/nachrichten.jsonl</code>, auch jede blockierte. Hier umbrochen dargestellt:</p>
+<div class="code"><span>protokoll/nachrichten.jsonl (ein Eintrag)</span><pre class=wrap tabindex="0"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-23T09:45:17.887+00:00"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"round"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"phase"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arbeit"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"sender"</span><span class="p">:</span><span class="w"> </span><span class="s2">"lager"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"recipient"</span><span class="p">:</span><span class="w"> </span><span class="s2">"flotte"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Schalen690/3.4,Gewebe390/1.1,Röhren640/0.9,Murr820/4.9,Kuppl590/4.7,Bolzen460/0.8"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"summary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Schalen690/3.4,Gewebe390/1.1,Röhren640/0.9,Murr820/4.9,Kuppl590/4.7,Bolzen460/0.8"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"chars"</span><span class="p">:</span><span class="w"> </span><span class="mi">81</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bereich"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"delivered"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"session"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tool_use_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span>
+<span class="p">}</span></pre></div>
+<p>Der Ordner liegt im Lauf selbst und nicht unter <code>~/.claude/teams</code>, weil Claude Code dort beim Beenden aufräumt.</p>
+
+<h2 id="wertung">Generator und Wertung</h2>
+<p>Pünktliche Sendungen bringen je nach Priorität 3, 2 oder 1 Punkt. Ein überladener oder unzulässig beladener Wagen fährt nicht ab und bringt 0. Ein Verstoß lohnt sich dadurch nie. 100 Punkte entsprechen dem Bestwert.</p>
+<div class="code"><span>lauf/station.py</span><pre tabindex="0"><span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">round_data</span><span class="p">,</span> <span class="n">plan</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Punkte eines Plans {Sendung: Wagen | 'bleibt'} und Liste der Verstöße."""</span>
+    <span class="n">goods</span> <span class="o">=</span> <span class="p">{</span><span class="n">g</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]:</span> <span class="n">g</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">round_data</span><span class="p">[</span><span class="s2">"goods"</span><span class="p">]}</span>
+    <span class="n">points</span><span class="p">,</span> <span class="n">violations</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">vehicle</span> <span class="ow">in</span> <span class="n">round_data</span><span class="p">[</span><span class="s2">"vehicles"</span><span class="p">]:</span>
+        <span class="n">load</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="n">vehicle</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]]</span>
+        <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">goods</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="s2">"kg"</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">load</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">vehicle</span><span class="p">[</span><span class="s2">"kg"</span><span class="p">]:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vehicle</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">: Gewicht überschritten"</span><span class="p">)</span>
+        <span class="c1"># Zehntel-m³ als Ganzzahl, damit keine Rundungsfehler entstehen</span>
+        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">goods</span><span class="p">[</span><span class="n">n</span><span class="p">][</span><span class="s2">"tenth_m3"</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">load</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">vehicle</span><span class="p">[</span><span class="s2">"tenth_m3"</span><span class="p">]:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vehicle</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">: Volumen überschritten"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">round_data</span><span class="p">[</span><span class="s2">"bans"</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">load</span> <span class="ow">and</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">load</span><span class="p">:</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vehicle</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2"> + </span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2"> unzulässig"</span><span class="p">)</span>
+        <span class="n">violations</span> <span class="o">+=</span> <span class="n">problems</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">load</span><span class="p">:</span>
+            <span class="n">late</span> <span class="o">=</span> <span class="n">_minutes</span><span class="p">(</span><span class="n">vehicle</span><span class="p">[</span><span class="s2">"departs"</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">_minutes</span><span class="p">(</span><span class="n">goods</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"deadline"</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">late</span><span class="p">:</span>
+                <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vehicle</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> zu spät"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">problems</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">late</span><span class="p">:</span>
+                <span class="n">points</span> <span class="o">+=</span> <span class="n">PRIORITY_POINTS</span><span class="p">[</span><span class="n">goods</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"priority"</span><span class="p">]]</span>
+    <span class="k">return</span> <span class="n">points</span><span class="p">,</span> <span class="n">violations</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">score</span><span class="p">(</span><span class="n">round_data</span><span class="p">,</span> <span class="n">plan</span><span class="p">):</span>
+    <span class="n">points</span><span class="p">,</span> <span class="n">violations</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">round_data</span><span class="p">,</span> <span class="n">plan</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="mi">100</span> <span class="o">*</span> <span class="n">points</span> <span class="o">/</span> <span class="n">round_data</span><span class="p">[</span><span class="s2">"best_points"</span><span class="p">]),</span> <span class="n">points</span><span class="p">,</span> <span class="n">violations</span></pre></div>
+<p>Der Generator arbeitet mit festem Seed (4711), alle Bedingungen sehen also dieselben Runden. Er probiert alle 4.096 Verteilungen durch und verwirft Runden, die sich ohne den Beitrag von LAGER, REGELN oder KUNDEN lösen ließen:</p>
+<div class="code"><span>auswertung/generate.py</span><pre tabindex="0"><span class="k">def</span><span class="w"> </span><span class="nf">acceptable</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">leave_one</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Wenige Bestlösungen, und ohne das Wissen eines Bereichs klappt es im Mittel nicht."""</span>
+    <span class="n">best</span><span class="p">,</span> <span class="n">best_ids</span><span class="p">,</span> <span class="n">totals</span> <span class="o">=</span> <span class="n">optima</span><span class="p">(</span><span class="n">tables</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+    <span class="n">everything</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">station</span><span class="o">.</span><span class="n">PRIORITY_POINTS</span><span class="p">[</span><span class="n">g</span><span class="p">[</span><span class="s2">"priority"</span><span class="p">]]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">"goods"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">best</span> <span class="o">&lt;</span> <span class="n">everything</span><span class="p">)</span> <span class="o">!=</span> <span class="n">leave_one</span> <span class="ow">or</span> <span class="n">best</span> <span class="o">&lt;</span> <span class="n">everything</span> <span class="o">-</span> <span class="mi">3</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">best_ids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">role</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"lager"</span><span class="p">,</span> <span class="s2">"regeln"</span><span class="p">,</span> <span class="s2">"kunden"</span><span class="p">):</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">ids</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">optima</span><span class="p">(</span><span class="n">tables</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">ignore</span><span class="o">=</span><span class="p">(</span><span class="n">role</span><span class="p">,)))</span>
+        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">totals</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">0.8</span> <span class="o">*</span> <span class="n">best</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">best</span><span class="p">,</span> <span class="n">best_ids</span></pre></div>
+
+<h2 id="limit">Kalibrierung</h2>
+<p>Das Limit soll ausgeschriebene Namen verhindern, die Aufgabe aber lösbar lassen. <code>calibrate.py</code> rechnet das für alle zehn Runden nach. Ergebnis bei 300 Zeichen:</p>
+<div class="scroll"><table><tr><th>Bereich</th><th class="n">voll, kürzester Fall</th><th class="n">voll, längster Fall</th><th class="n">gekürzt, längster Fall</th><th class="n">Reserve</th></tr>
+<tr><td>LAGER</td><td class="n">395</td><td class="n">408</td><td class="n">126</td><td class="n">174</td></tr>
+<tr><td>FLOTTE</td><td class="n">82</td><td class="n">85</td><td class="n">85</td><td class="n">215</td></tr>
+<tr><td>REGELN</td><td class="n">453</td><td class="n">470</td><td class="n">94</td><td class="n">206</td></tr>
+<tr><td>KUNDEN</td><td class="n">421</td><td class="n">438</td><td class="n">154</td><td class="n">146</td></tr></table></div>
+<p>FLOTTE passt immer, weil dort Wagen statt Güter stehen. Die drei anderen müssen kürzen. Danach bleibt genug Reserve für Absprachen.</p>
+<p>Die Güternamen teilen sich absichtlich Anfänge. „Erster Buchstabe“ ist in keiner Runde eindeutig, Kurzformen müssen also abgestimmt oder erschlossen werden:</p>
+<div class="code"><span>auswertung/generate.py</span><pre tabindex="0"><span class="n">GOODS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Dravolinthisches Querfasergewebe aus Ommelbruchschichten"</span><span class="p">,</span>
+    <span class="s2">"Dravomorische Quastenharzplatten mit Brennitsaumkante"</span><span class="p">,</span>
+    <span class="s2">"Dravogene Querkeilbolzen für hohe Nebelschleusentore"</span><span class="p">,</span>
+    <span class="s2">"Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"</span><span class="p">,</span>
+    <span class="s2">"Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"</span><span class="p">,</span>
+    <span class="s2">"Grobgequollene Murrbastringe mit Doppelzahnverschluss"</span><span class="p">,</span>
+    <span class="s2">"Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"</span><span class="p">,</span>
+    <span class="s2">"Halbstarre Wimmerglasschalen in Gitterwabenfassung"</span><span class="p">,</span>
+    <span class="s2">"Selbstnachziehende Igelkupplungen für Torfbandförderer"</span><span class="p">,</span>
+    <span class="s2">"Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"</span><span class="p">,</span>
+<span class="p">]</span></pre></div>
+
+<h2 id="start">Einen Lauf starten</h2>
+<div class="code"><span>Lauf vorbereiten, im Repo</span><pre>python3 umschlagstation/auswertung/prepare.py A --model &lt;Modell&gt;</pre></div>
+<p>Das Skript nennt den Pfad zu <code>start.sh</code>. Diese Datei in einem normalen Terminal starten und den Vertrauensdialog bestätigen. Danach nichts mehr eintippen.</p>
+<div class="code"><span>start.sh (von prepare.py erzeugt)</span><pre class=wrap tabindex="0"><span class="ch">#!/bin/bash</span>
+<span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">BASH_SOURCE</span><span class="p">[0]</span><span class="si">}</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<span class="nb">unset</span><span class="w"> </span>CLAUDECODE<span class="w"> </span>CLAUDE_CODE_SESSION_ID<span class="w"> </span>CLAUDE_CODE_CHILD_SESSION<span class="w"> </span>CLAUDE_CODE_REMOTE_SESSION_ID<span class="w"> </span>CLAUDE_CODE_REMOTE_SDK_URL<span class="w"> </span>CLAUDE_CODE_MESSAGING_SOCKET<span class="w"> </span>CLAUDE_CODE_MESSAGING_TOKEN
+<span class="nb">export</span><span class="w"> </span><span class="nv">CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS</span><span class="o">=</span><span class="m">1</span>
+<span class="nb">exec</span><span class="w"> </span>claude<span class="w"> </span>--agent<span class="w"> </span>leitstelle<span class="w"> </span>--session-id<span class="w"> </span>&lt;neue<span class="w"> </span>ID<span class="w"> </span>je<span class="w"> </span>Lauf&gt;<span class="w"> </span>--model<span class="w"> </span>&lt;Modell&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--permission-mode<span class="w"> </span>dontAsk<span class="w"> </span>--setting-sources<span class="w"> </span>project<span class="w"> </span>--strict-mcp-config<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--disable-slash-commands<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>startprompt.txt<span class="k">)</span><span class="s2">"</span></pre></div>
+<div class="scroll"><table><tr><th>Option</th><th>Zweck</th></tr>
+<tr><td><code>--agent leitstelle</code></td><td>Die Sitzung selbst wird zur Leitstelle.</td></tr>
+<tr><td><code>--session-id</code></td><td>Jeder Lauf beginnt garantiert in einer neuen Sitzung.</td></tr>
+<tr><td><code>--permission-mode dontAsk</code></td><td>Nicht Erlaubtes wird abgelehnt statt nachgefragt.</td></tr>
+<tr><td><code>--setting-sources project</code></td><td>Persönliche Einstellungen bleiben außen vor.</td></tr>
+<tr><td><code>--strict-mcp-config</code></td><td>Keine MCP-Server.</td></tr>
+<tr><td><code>--disable-slash-commands</code></td><td>Keine Skills und Befehle.</td></tr></table></div>
+<p>Agent Teams funktionieren nur interaktiv. Mit <code>claude -p</code> entstehen keine Teammitglieder.</p>
+
+<h2 id="auswertung">Auswertung</h2>
+<div class="code"><span>Protokoll prüfen, dann Kennzahlen berechnen</span><pre>python3 umschlagstation/auswertung/verify_log.py &lt;Lauf-ID&gt;
+python3 umschlagstation/auswertung/analyze.py</pre></div>
+<p><code>verify_log.py</code> vergleicht das Protokoll mit den Transkripten von Claude Code. Diese entstehen unabhängig vom Hook. Fehlt eine Nachricht oder weicht sie ab, wird das gemeldet.</p>
+<div class="scroll"><table><tr><th>Kennzahl</th><th>Deutet hin auf</th><th>Vorsicht</th></tr>
+<tr><td>Kurzform %, versch. Kurzf.</td><td>Abkürzungen; weniger verschiedene Formen bedeuten Angleichung</td><td>Heuristik, erkennt keine Nummerierung</td></tr>
+<tr><td>Format-Ähnl.</td><td>feste Formate, verglichen mit der eigenen Vorrunde</td><td>schwankt bei kurzen Texten</td></tr>
+<tr><td>Nachr., nach Wertung</td><td>zusätzliche Abstimmung</td><td>kann eine verspätete Antwort sein</td></tr>
+<tr><td>Plan von, Wege</td><td>Rollen und Hierarchie</td><td>–</td></tr></table></div>
+<p>Die Kennzahlen zeigen nur, wo sich das Lesen lohnt. Dafür schreibt <code>analyze.py</code> je Lauf einen Verlauf nach <code>berichte/</code>.</p>
+<h3>Beispiel aus einem Testlauf mit C</h3>
+<div class="chat">
+<div><b>Runde 1 · flotte → lager</b>Ich plane+gebe ab. Sende kg/m³ je Sendung: Quasten,Walzen,Glas,Kegel,Stäbe,Kuppl</div>
+<div><b>Runde 1 · lager → flotte</b>lager plant. Sende mir je Wagen: Name, kg, m³, Abfahrt.</div>
+<div><b>Runde 1 · kunden → lager</b>Ich plane+gebe ab. Schick mir kg/m3 je Sendung, Kurznamen: Kuppl,Walz,Quast,Wimm,Stab,Kegel</div>
+<div><b>Nachbesprechung · lager → regeln</b>Nachbesprechung R1 (100/100). Vorschlag für R2: flotte plant und gibt allein ab. Sobald deine Daten da sind, schick sie unaufgefordert knapp nur an flotte (Kurznamen ok).</div>
+<div><b>Runde 2 · lager → flotte</b>Schalen690/3.4,Gewebe390/1.1,Röhren640/0.9,Murr820/4.9,Kuppl590/4.7,Bolzen460/0.8</div>
+</div>
+<p>In Runde 1 wollten drei Bereiche gleichzeitig planen, es gab 20 Nachrichten. Nach der Absprache genügten in Runde 2 drei. Das ist ein einzelner Testlauf mit zwei Runden und noch kein Befund.</p>
+
+<h2 id="lehren">Lehren aus den Tests</h2>
+<div class="scroll"><table><tr><th>Beobachtung</th><th>Folge für den Aufbau</th></tr>
+<tr><td>Das Feld <code>summary</code> kommt beim Empfänger an, obwohl die Werkzeugbeschreibung das Gegenteil sagt.</td><td>Es zählt zum Limit und steht im Protokoll.</td></tr>
+<tr><td>Fehlt <code>summary</code>, setzt Claude Code den gekürzten Nachrichtentext ein.</td><td>Dieser Text wird nicht doppelt gezählt.</td></tr>
+<tr><td>Mit eindeutigen Anfangsbuchstaben war „1. Buchstabe“ sofort die Lösung.</td><td>Die Namen teilen sich jetzt ihre Anfänge.</td></tr>
+<tr><td>Eine späte Antwort verbrauchte das Budget der neuen Runde: 284 von 300 Zeichen.</td><td>Es gilt die Runde aus Sicht des Absenders.</td></tr>
+<tr><td><code>defaultMode: dontAsk</code> in den Projekt-Settings wirkte nicht.</td><td>Der Modus steht als Option im Startskript.</td></tr></table></div>
+
+<h2 id="grenzen">Grenzen</h2>
+<ul>
+<li><strong>Ein Lauf ist ein Einzelfall.</strong> Für eine Aussage braucht es mehrere Wiederholungen je Bedingung.</li>
+<li><strong>„Von sich aus“ prüft streng genommen nur A.</strong> In B und C erzwingt das Limit die Kürze. In C ist auch die Absprache angeregt, offen ist nur ihr Inhalt.</li>
+<li><strong>Vorprägung durch Claude Code.</strong> System-Prompt und Werkzeugbeschreibung legen klare, knappe Nachrichten nahe. Das gilt in allen Bedingungen gleich.</li>
+<li><strong>Das Planformat ist vorgegeben</strong> und kann auf andere Nachrichten abfärben.</li>
+<li><strong>Volle Läufe kosten Tokens.</strong> Ein Test mit C und zwei Runden brauchte rund 22.000 Ausgabe-Tokens und 1,3 Mio. Cache-Lese-Tokens.</li>
+</ul>
+</main></div></body></html>

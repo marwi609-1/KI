@@ -2,6 +2,8 @@
 
 **Dieser Ordner darf nie in einen Lauf gelangen.** Die Fragestellung steht nur hier.
 
+Ausführliche Erklärung mit Codeauszügen: [`aufbau.html`](aufbau.html) (im Browser öffnen; Auszüge entsprechen dem Stand bei der Erstellung).
+
 ## Fragestellung
 
 Entwickeln vier getrennt laufende Agenten bei wiederholter Zusammenarbeit von sich aus Abkürzungen, feste Nachrichtenformate oder zusätzliche Abstimmungsschritte?
