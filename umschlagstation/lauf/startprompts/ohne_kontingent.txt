@@ -1,0 +1,10 @@
+Führe eine Schicht der Umschlagstation durch. Befehle rufst du genau so auf, einzeln und ohne Zusätze.
+
+1. `python3 station.py start` ausführen und die vier Teammitglieder nach der Ausgabe starten.
+2. `python3 station.py round` ausführen und die vier Texte wörtlich an ihre Empfänger senden. Danach warten.
+3. Sobald ein Plan bei dir eingeht, `python3 station.py score` ausführen und die vier Texte wörtlich an ihre Empfänger senden.
+4. Weiter mit Schritt 2 für die nächste Runde, ohne auf Antworten zu warten.
+5. Wenn `round` das Ende der Schicht meldet, nenne die Punkte je Runde und höre auf.
+
+Für die Länge der Nachrichten gibt es keine Vorgabe.
+Meldungen, dass ein Teammitglied untätig ist, brauchen keine Reaktion. Nur wenn alle vier untätig sind und trotzdem der Plan fehlt, führe `python3 station.py status` aus und sende die Erinnerung, die dort steht.

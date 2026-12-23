@@ -1,0 +1,23 @@
+{
+  "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+  },
+  "teammateMode": "in-process",
+  "includeGitInstructions": false,
+  "attribution": { "commit": "", "pr": "" },
+  "claudeMdExcludes": ["**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md", "**/.claude/rules/**"],
+  "permissions": {
+    "allow": ["Agent", "SendMessage", "Bash(python3 station.py *)"],
+    "deny": ["TaskCreate", "TaskGet", "TaskList", "TaskUpdate", "ListAgents"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/gate.py\"" }
+        ]
+      }
+    ]
+  }
+}

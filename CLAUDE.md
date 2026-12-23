@@ -16,8 +16,9 @@ Sammel-Repo mit unabhängigen Projekten, jedes in einem eigenen Ordner auf obers
 | `disco-live/` | Live-Disco-Demo: Python-Audio (numpy/sounddevice/mido) + Three.js, Steuerung per Summen/Text/Sprache | – |
 | `balloon-arcade/` | BALLOON ARCADE, Canvas-2D-Arcade, eine HTML-Datei | – |
 | `disco-gemini/` | Disco-Synth + Three.js-Visualizer, Python (sounddevice, WebSocket) | – |
+| `umschlagstation/` | Beladungsplanung mit Leitstelle und vier Agenten, Claude Code Agent Teams + Python | `umschlagstation/AGENTS.md` (Trennung `lauf/` und `auswertung/`, Testläufe) |
 
-Vor Arbeit in einem Projekt dessen `README.md` und, falls vorhanden, `CLAUDE.md`/`PROGRESS.md`/`PLAN.md` lesen. Regeln eines Projekts gelten nur in seinem Ordner.
+Vor Arbeit in einem Projekt dessen `README.md` und, falls vorhanden, `CLAUDE.md`/`AGENTS.md`/`PROGRESS.md`/`PLAN.md` lesen. Regeln eines Projekts gelten nur in seinem Ordner.
 
 ## Grundregeln
 
