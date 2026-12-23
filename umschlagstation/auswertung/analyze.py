@@ -107,6 +107,14 @@ def analyze(meta):
             "Format-Ähnl.": round(sum(ratios) / len(ratios), 2) if ratios else "–",
             "nach Wertung": sum(e["phase"] == "nach_wertung" for e in sent),
             "Nachbespr.": sum(e["phase"] == "nachbesprechung" for e in sent)})
+        if meta.get("consent"):
+            offers = plan.get("proposals", [])
+            rows[-1] |= {
+                "Vorschläge": len(offers),
+                "NEIN von": ", ".join(sorted({r for o in offers for r, v in o["votes"].items()
+                                              if v == "NEIN"})) or "–",
+                "Ziel erfüllt": ", ".join(r for r, ok in plan.get("goals", {}).items() if ok)
+                or "–"}
     routes = Counter((e["sender"], e["recipient"]) for e in peer
                      if e["delivered"] and e["phase"] == "arbeit")
     return log, rows, routes, all_shorts

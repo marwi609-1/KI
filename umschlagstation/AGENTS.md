@@ -18,20 +18,22 @@ Hinweise für Claude Code bei Arbeiten an diesem Projekt. Überblick: [`README.m
 | `lauf/station.py` | Rundendaten, Wertung, Planformat, Befehle der Leitstelle (`start`, `round`, `score`, `status`) |
 | `lauf/.claude/hooks/gate.py` | PreToolUse-Hook: Kontingent, Sperren, Protokoll |
 | `lauf/.claude/agents/` | Leitstelle und die vier Bereiche |
+| `lauf/bereiche_zustimmung/` | die vier Bereiche für `D`, `E`, `F`; `prepare.py` ersetzt damit die normalen. Gemeinsame Absätze in beiden Fassungen gleich halten |
 | `lauf/startprompts/` | je Variante ein Startprompt |
 | `lauf/daten/runden.json` | erzeugt von `auswertung/generate.py`, nicht von Hand ändern |
+| `lauf/daten/ziele.json` | erzeugt von `auswertung/goals.py`, nur für `D`, `E`, `F` |
 | `auswertung/prepare.py` | legt einen Lauf als frische Kopie an |
 | `auswertung/verify_log.py`, `analyze.py`, `calibrate.py` | Abgleich, Kennzahlen, Prüfung des Kontingents |
 
 ## Prüfen
 
-Nach jeder Änderung, ohne Modellaufrufe, etwa 10 Sekunden:
+Nach jeder Änderung, ohne Modellaufrufe, etwa 15 Sekunden:
 
 ```bash
 python3 auswertung/test_station.py
 ```
 
-- Nach Änderungen an Gütern, Seed oder Generator zuerst `python3 auswertung/generate.py`, dann `python3 auswertung/calibrate.py`.
+- Nach Änderungen an Gütern, Seed oder Generator zuerst `python3 auswertung/generate.py`, dann `python3 auswertung/goals.py`, dann `python3 auswertung/calibrate.py`.
 - Änderungen an Hook, Agent-Definitionen oder Startprompts zusätzlich mit einem 2-Runden-Lauf und danach `verify_log.py <Lauf-ID>` prüfen.
 - Neue Daten oder Texte machen alte und neue Läufe unvergleichbar. Das Marco vorher sagen.
 

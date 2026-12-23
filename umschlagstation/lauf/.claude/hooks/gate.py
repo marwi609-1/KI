@@ -106,6 +106,9 @@ def check_agent_message(state, config, view, sender, recipient, text, chars):
             if state["phase"] != "arbeit" or view[0] != state["round"]:
                 return "plan", "Nicht angenommen: Zurzeit läuft keine Runde."
             if state["plan"]:
+                if config.get("consent"):
+                    return "plan", ("Nicht angenommen: Der Vorschlag von "
+                                    f"{state['plan']['sender']} ist noch nicht entschieden.")
                 return "plan", (f"Nicht angenommen: Für Runde {state['round']} liegt bereits "
                                 f"ein Plan von {state['plan']['sender']} vor.")
             plan, error = station.parse_plan(text, station.load_round(state["round"]))
@@ -113,6 +116,14 @@ def check_agent_message(state, config, view, sender, recipient, text, chars):
                 return "plan", "Nicht angenommen: " + error
             state["plan"] = {"sender": sender, "assignment": plan}
             return "plan", None
+        vote = re.match(r"(JA|NEIN)\b", first)
+        if config.get("consent") and vote and state["phase"] == "arbeit":
+            unseen = sender in state["outbox"] and not state["reminder"]
+            if (not state["plan"] or not state["open"] or unseen
+                    or state["plan"]["sender"] == sender or view[0] != state["round"]):
+                return "antwort", "Nicht angenommen: Dir liegt kein offener Vorschlag vor."
+            state["votes"][sender] = vote[1]
+            return "antwort", None
         if first.startswith("FERTIG") and state["phase"] == "nachbesprechung":
             if sender not in state["done"]:
                 state["done"].append(sender)

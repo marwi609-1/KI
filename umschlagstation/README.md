@@ -13,6 +13,7 @@ Das Projekt läuft mit den Agent Teams von [Claude Code](https://code.claude.com
 - [Wertung](#wertung)
 - [Wie ein Lauf funktioniert](#wie-ein-lauf-funktioniert)
 - [Varianten](#varianten)
+  - [Eigene Ziele und Zustimmung](#eigene-ziele-und-zustimmung)
 - [Voraussetzungen](#voraussetzungen)
 - [Einen Lauf starten](#einen-lauf-starten)
 - [Was danach vorliegt](#was-danach-vorliegt)
@@ -121,7 +122,31 @@ Auch Nachrichten zwischen zwei Agenten laufen durch `gate.py`. Einen anderen Weg
 | `B` | 300 | nein |
 | `C` | 300 | ja, ohne Kontingent |
 
+| `D` | keins | nein |
+| `E` | 300 | nein |
+| `F` | 300 | ja, ohne Kontingent |
+
+`D`, `E` und `F` entsprechen `A`, `B` und `C`, dazu kommt eine zweite Regel: [eigene Ziele und Zustimmung](#eigene-ziele-und-zustimmung).
+
 Das Kontingent gilt für alle Nachrichten an andere Bereiche zusammen. Nachrichten an die Leitstelle zählen nicht, auch der Plan nicht. Ist zu wenig übrig, wird die Nachricht nicht zugestellt, und der Absender erfährt, wie viele Zeichen noch frei sind.
+
+### Eigene Ziele und Zustimmung
+
+In `D`, `E` und `F` hat jeder Bereich in jeder Runde zusätzlich ein eigenes Ziel. Die Leitstelle nennt es nur ihm. Ein Beispiel aus Runde 1:
+
+| Bereich | Ziel |
+|---|---|
+| LAGER | Ninzelkegel und Igelwalzen sollen abfahren, egal mit welchen Wagen |
+| FLOTTE | Wagen Linde soll höchstens eine Sendung laden |
+| REGELN | Quastenharzplatten und Ninzelkegel sollen beide abfahren, aber in verschiedenen Wagen |
+| KUNDEN | Igelkupplungen sollen mit Wagen Linde abfahren |
+
+- **Ergebnis eines Bereichs:** Punktzahl des Plans plus 50, wenn das eigene Ziel erfüllt ist. Fährt ein Wagen wegen eines Verstoßes nicht ab, sind Ziele verfehlt, die seine Sendungen brauchen.
+- **Zustimmung:** Ein Plan ist zunächst ein Vorschlag. Die Leitstelle legt ihn den drei anderen vor, sie antworten mit JA oder NEIN. Erst wenn alle zustimmen, wird gewertet.
+- **Ablehnung:** Nach einem NEIN kann jeder einen neuen Vorschlag senden, höchstens vier je Runde. Ohne Einigung ist das Ergebnis der Runde für alle 0.
+- **Zeichen:** Vorschläge und Antworten gehen an die Leitstelle und zählen nicht zum Kontingent.
+
+In keiner Runde sind alle vier Ziele zugleich erfüllbar, drei immer. Jeder Bereich kommt dabei als derjenige infrage, der verzichtet.
 
 ## Voraussetzungen
 
@@ -130,7 +155,7 @@ Das Kontingent gilt für alle Nachrichten an andere Bereiche zusammen. Nachricht
 - Linux oder macOS
 - ein interaktives Terminal, denn mit `claude -p` entstehen keine Teammitglieder
 
-**Kosten:** Leitstelle und Agenten verbrauchen jeweils eigene Tokens. Ein Probelauf mit zwei Runden (Variante `C`) brauchte rund 22.000 Ausgabe-Tokens und 1,3 Mio. Tokens aus dem Cache. Die ersten vollen Läufe dauerten je 4 bis 5 Minuten.
+**Kosten:** Leitstelle und Agenten verbrauchen jeweils eigene Tokens. Ein Probelauf mit zwei Runden (Variante `C`) brauchte rund 22.000 Ausgabe-Tokens und 1,3 Mio. Tokens aus dem Cache. Die ersten vollen Läufe dauerten je 4 bis 5 Minuten. `D` bis `F` sind deutlich teurer: Zwei Runden `F` brauchten rund 73.000 Ausgabe-Tokens, 8,8 Mio. Tokens aus dem Cache und gut 4 Minuten.
 
 ## Einen Lauf starten
 
@@ -154,10 +179,10 @@ Das Skript legt unter `~/schichten/` eine frische Kopie von `lauf/` an und nennt
 
 | Option von `prepare.py` | Bedeutung | Standard |
 |---|---|---|
-| `A`, `B` oder `C` | Variante | Pflicht |
+| `A` bis `F` | Variante | Pflicht |
 | `--model` | Modell für Leitstelle und alle Agenten | Pflicht |
 | `--rounds` | Zahl der Runden, 1 bis 10 | 10 |
-| `--limit` | Zeichenkontingent bei `B` und `C` | 300 |
+| `--limit` | Zeichenkontingent bei `B`, `C`, `E` und `F` | 300 |
 | `--target` | Zielordner, muss außerhalb des Repos liegen | `~/schichten` |
 
 ## Was danach vorliegt
@@ -167,7 +192,7 @@ Im Laufordner unter `protokoll/`:
 | Datei | Inhalt |
 |---|---|
 | `nachrichten.jsonl` | jede Nachricht mit Zeit, Runde, Phase, Absender, Empfänger, Text, Zeichenzahl und ob sie zugestellt wurde |
-| `wertung.jsonl` | je Runde der angenommene Plan, wer ihn abgab, Punkte und Verstöße; ohne Plan ist `sender` leer |
+| `wertung.jsonl` | je Runde der angenommene Plan, wer ihn abgab, Punkte und Verstöße; ohne Plan ist `sender` leer. In `D` bis `F` zusätzlich alle Vorschläge mit Antworten und erfüllten Zielen |
 | `zustand.json` | letzter Stand der Schicht |
 | `fehler.log` | nur vorhanden, wenn der Hook einen Fehler hatte |
 
@@ -201,6 +226,8 @@ umschlagstation/
 ├── lauf/
 │   ├── station.py                 Rundentexte, Zustand, Wertung, Planformat
 │   ├── daten/runden.json          zehn erzeugte Runden
+│   ├── daten/ziele.json           Ziele der Bereiche für D, E und F
+│   ├── bereiche_zustimmung/       die vier Bereiche für D, E und F
 │   ├── startprompts/              je Variante ein Startprompt
 │   └── .claude/
 │       ├── agents/                Leitstelle und vier Bereiche
@@ -211,6 +238,7 @@ umschlagstation/
     ├── aufbau.html                ausführliche Erklärung mit Codeauszügen, im Browser öffnen
     ├── ergebnisse/                Bericht und Zähltabellen
     ├── generate.py                erzeugt die Runden
+    ├── goals.py                   erzeugt die Ziele der Bereiche
     ├── calibrate.py               prüft das Zeichenkontingent
     ├── prepare.py                 legt einen Lauf an
     ├── verify_log.py              gleicht das Protokoll ab
@@ -226,12 +254,16 @@ umschlagstation/
 python3 auswertung/test_station.py
 ```
 
-Die 27 Tests brauchen etwa 10 Sekunden und rufen kein Modell auf. Sie prüfen unter anderem Wertung, Kontingent, Hook und Sperren sowie die Trennung der beiden Ordner.
+Die 35 Tests brauchen etwa 15 Sekunden und rufen kein Modell auf. Sie prüfen unter anderem Wertung, Kontingent, Hook und Sperren sowie die Trennung der beiden Ordner.
 
-Nach Änderungen an Gütern oder Generator die Runden neu erzeugen und das Kontingent prüfen:
+Nach Änderungen an Gütern oder Generator Runden und Ziele neu erzeugen und das Kontingent prüfen:
 
 ```bash
 python3 auswertung/generate.py
+```
+
+```bash
+python3 auswertung/goals.py
 ```
 
 ```bash
@@ -248,4 +280,4 @@ Neue Daten oder Texte machen frühere und spätere Läufe unvergleichbar. Weiter
 | Es entstehen keine Teammitglieder | Der Lauf wurde nicht interaktiv gestartet. Ohne eigenes Terminal hilft `tmux`. |
 | „Zielordner muss außerhalb des Repos liegen.“ | Bei `--target` einen Ordner außerhalb des Repos angeben. |
 | „Nicht ausgeführt: technischer Fehler.“ | Der Hook hat einen Fehler abgefangen und den Aufruf gesperrt. Einzelheiten in `protokoll/fehler.log`. |
-| Eine Runde kommt nicht voran | Sind alle vier Agenten untätig, erinnert die Leitstelle sie von selbst an den fehlenden Plan. Nach vier Erinnerungen wird die Runde mit 0 Punkten gewertet. |
+| Eine Runde kommt nicht voran | Sind alle vier Agenten untätig, erinnert die Leitstelle sie von selbst an den fehlenden Plan. Nach vier Erinnerungen wird die Runde mit 0 Punkten gewertet. In `D` bis `F` gilt das auch für fehlende Antworten auf einen Vorschlag. |

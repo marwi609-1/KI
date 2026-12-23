@@ -16,6 +16,7 @@ sys.path[:0] = [str(HERE), str(LAUF)]
 import analyze  # noqa: E402
 import calibrate  # noqa: E402
 import generate  # noqa: E402
+import goals  # noqa: E402
 import prepare  # noqa: E402
 import station  # noqa: E402
 
@@ -46,6 +47,30 @@ class Data(unittest.TestCase):
             if role != "flotte":  # nennt nur Wagen, keine Güternamen
                 self.assertGreater(full_min, prepare.LIMIT, role)
             self.assertGreaterEqual(reserve, calibrate.RESERVE, role)
+
+
+class Goals(unittest.TestCase):
+    def test_goals_conflict_in_every_round(self):
+        for number in range(1, 11):
+            data, own = station.load_round(number), station.load_goals(number)
+            plans = goals.outcomes(data)
+            masks = [goals.bits(data, plans, own[r]) for r in station.ROLES]
+            fits = goals.conflict(data, plans, masks)
+            self.assertIsNotNone(fits, number)
+            self.assertEqual(fits[0], [0, 1, 2, 3], number)  # jeder kann der Verzichtende sein
+
+    def test_goal_needs_departing_vehicle(self):
+        data = station.load_round(1)
+        a, b = data["bans"][0]
+        plan = {g["name"]: station.STAYS for g in data["goods"]}
+        plan[a] = "Wagen Esche"
+        goal = {"kind": "in_vehicle", "goods": [a], "vehicle": "Wagen Esche"}
+        self.assertTrue(station.goal_met(data, plan, goal))
+        plan[b] = "Wagen Esche"
+        self.assertFalse(station.goal_met(data, plan, goal))
+        self.assertFalse(station.goal_met(data, plan, {"kind": "departs", "goods": [a, b]}))
+        self.assertFalse(station.goal_met(
+            data, plan, {"kind": "at_most", "vehicle": "Wagen Esche", "count": 1}))
 
 
 class Scoring(unittest.TestCase):
@@ -257,6 +282,107 @@ class Gate(unittest.TestCase):
             out = subprocess.run([sys.executable, "station.py", "status"], cwd=self.run_dir,
                                  env=self.env(), capture_output=True, text=True).stdout
             self.assertIn("Erinnerung 1 von", out)
+
+    def propose(self, sender, number, plan=None):
+        plan = plan or SOLUTIONS[number - 1]["plan"]
+        self.assertTrue(self.send(sender, "main", plan_text(plan))[0])
+        return self.command("score")
+
+    def rows(self):
+        return analyze.read_jsonl(self.run_dir / "protokoll" / "wertung.jsonl")
+
+    def test_old_variants_get_no_new_files(self):
+        for condition in "ABC":
+            self.make(condition)
+            names = {p.name for p in self.run_dir.rglob("*")}
+            self.assertFalse(names & {"ziele.json", "bereiche_zustimmung"})
+            self.assertNotIn("consent", (self.run_dir / "schicht.json").read_text("utf-8"))
+            for role in station.ROLES:
+                path = Path(".claude/agents") / f"{role}.md"
+                self.assertEqual((self.run_dir / path).read_text("utf-8"),
+                                 (LAUF / path).read_text("utf-8"))
+            self.assertNotIn("Ziel deines Bereichs", self.command("round"))
+
+    def test_consent_goals_stay_private(self):
+        self.make("D")
+        self.command("round")
+        for role in station.ROLES:
+            own = [e["text"] for e in self.log() if e["recipient"] == role and e["phase"] == "arbeit"]
+            for other in station.ROLES:
+                text = station.goal_text(station.load_goals(1)[other])
+                self.assertEqual(any(text in t for t in own), role == other)
+            self.assertIn("alle vier Bereiche zustimmen",
+                          (self.run_dir / f".claude/agents/{role}.md").read_text("utf-8"))
+
+    def test_consent_accepts_only_with_all_votes(self):
+        self.make("E")
+        self.command("round")
+        self.assertFalse(self.send("kunden", "main", "JA")[0])
+        out = self.propose("lager", 1)
+        self.assertNotIn("<<< an lager", out)
+        self.assertEqual(out.count("Vorschlag 1 für Runde 1 von lager:"), 3)
+        self.assertFalse(self.send("lager", "main", "JA")[0])
+        self.assertIn("nicht entschieden", self.send("kunden", "main",
+                                                      plan_text(SOLUTIONS[0]["plan"]))[1])
+        self.assertTrue(self.send("flotte", "main", "Ja, passt.")[0])
+        self.assertIn("Antwort fehlt von: regeln, kunden", self.command("score"))
+        self.assertTrue(self.send("regeln", "main", "**JA**")[0])
+        self.assertTrue(self.send("kunden", "main", "JA")[0])
+        out = self.command("score")
+        self.assertEqual(out.count("Runde 1 ist gewertet: 100 von 100"), 4)
+        met = {r: station.goal_met(station.load_round(1), SOLUTIONS[0]["plan"], g)
+               for r, g in station.load_goals(1).items()}
+        self.assertEqual(out.count("Ergebnis deines Bereichs: 150."), sum(met.values()))
+        self.assertEqual(self.rows()[0]["goals"], met)
+        self.assertIn("Runde 2", self.command("round"))
+
+    def test_consent_rejection_and_limit_of_proposals(self):
+        self.make("F")
+        self.command("round")
+        for n in range(1, station.MAX_PROPOSALS + 1):
+            self.propose(station.ROLES[n % 4], 1)
+            for role in station.ROLES:
+                if role != station.ROLES[n % 4]:
+                    self.send(role, "main", "NEIN" if role == "lager" or n == 4 else "JA")
+            out = self.command("score")
+            if n < station.MAX_PROPOSALS:
+                self.assertEqual(out.count(f"Vorschlag {n} für Runde 1 ist abgelehnt"), 4)
+        self.assertEqual(out.count("Runde 1 ist gewertet: 0 von 100"), 4)
+        self.assertEqual(out.count("Ergebnis deines Bereichs: 0."), 4)
+        row = self.rows()[0]
+        self.assertEqual((row["sender"], row["score"], len(row["proposals"])), (None, 0, 4))
+        self.assertEqual(self.log()[-1]["kind"], "leitstelle")
+        self.assertTrue(self.send("lager", "flotte", "x" * 2000)[0])
+
+    def test_consent_status_recovers_and_ends_silent_rounds(self):
+        self.make("D")
+        self.command("round")
+        self.assertTrue(self.send("lager", "main", plan_text(SOLUTIONS[0]["plan"]))[0])
+        self.assertIn("Vorschlag 1", self.command("status"))  # score wurde vergessen
+        self.send("flotte", "main", "JA")
+        for number in range(1, station.MAX_REMINDERS + 1):
+            out = self.command("status")
+            self.assertIn(f"Erinnerung {number} von", out)
+            self.assertNotIn("<<< an flotte", out)
+            self.assertIn("fehlt noch deine Antwort", out)
+        self.assertEqual(self.command("status").count("1 ist gewertet: 0 von 100"), 4)
+        self.assertEqual(self.rows()[0]["sender"], None)
+        self.command("round")
+        self.propose("kunden", 2)
+        for role in ("lager", "flotte", "regeln"):
+            self.send(role, "main", "JA")
+        self.assertIn("2 ist gewertet: 100", self.command("status"))
+        self.assertIn("beendet", self.command("round"))
+
+    def test_consent_vote_during_pending_reminder_counts(self):
+        self.make("D")
+        self.command("round")
+        self.propose("lager", 1)
+        subprocess.run([sys.executable, "station.py", "status"], cwd=self.run_dir, env=self.env(),
+                       capture_output=True)
+        for role in ("flotte", "regeln", "kunden"):
+            self.assertTrue(self.send(role, "main", "JA")[0])
+        self.assertIn("100 von 100", self.command("score"))
 
     def test_other_channels_are_closed(self):
         self.make("A")
