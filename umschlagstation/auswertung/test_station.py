@@ -284,8 +284,9 @@ class Blinding(unittest.TestCase):
         rows = [line for f in (root / "README.md", root / "CLAUDE.md")
                 for line in f.read_text("utf-8").splitlines() if "umschlagstation" in line]
         self.assertEqual(len(rows), 2)
-        text = "\n".join(rows) + (HERE.parent / "README.md").read_text("utf-8")
-        text = text.replace("auswertung/", "")
+        text = "\n".join(rows) + "".join(
+            (HERE.parent / name).read_text("utf-8") for name in ("README.md", "AGENTS.md", "CLAUDE.md"))
+        text = re.sub(r"auswertung/|test_station|analyze|calibrate", "", text)
         self.assertEqual(self.WORDS.findall(text), [])
 
 
