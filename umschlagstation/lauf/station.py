@@ -16,6 +16,9 @@ ROLES = ("lager", "flotte", "regeln", "kunden")
 PRIORITY_POINTS = {"hoch": 3, "mittel": 2, "niedrig": 1}
 STAYS = "bleibt"
 MAX_REMINDERS = 4  # danach wird die Runde ohne Plan gewertet
+# Nur wenn ein Plan die Zustimmung aller Bereiche braucht (schicht.json: "consent")
+GOAL_BONUS = 50
+MAX_PROPOSALS = 4
 
 
 # ---------------------------------------------------------------- Zustand
@@ -120,13 +123,49 @@ def parse_plan(text, round_data):
     return plan, None
 
 
+# ---------------------------------------------------------------- Eigene Ziele (mit Zustimmung)
+
+def load_goals(number):
+    goals = json.loads((BASE / "daten" / "ziele.json").read_text("utf-8"))
+    return goals[number - 1]["goals"]
+
+
+def blocked_vehicles(round_data, plan):
+    """Wagen, die überladen oder unzulässig beladen sind und nicht abfahren."""
+    names = [v["name"] for v in round_data["vehicles"]]
+    return {v.split(":")[0] for v in evaluate(round_data, plan)[1]
+            if not v.endswith(" zu spät") and v.split(":")[0] in names}
+
+
+def goal_met(round_data, plan, goal):
+    if goal["kind"] == "at_most":
+        return list(plan.values()).count(goal["vehicle"]) <= goal["count"]
+    blocked = blocked_vehicles(round_data, plan) | {STAYS}
+    targets = [plan[name] for name in goal["goods"]]
+    if any(t in blocked for t in targets):
+        return False
+    if goal["kind"] == "in_vehicle":
+        return targets[0] == goal["vehicle"]
+    return len(set(targets)) == len(targets)
+
+
+def goal_text(goal):
+    names = " und ".join(goal.get("goods", [])).replace(
+        " und ", ", ", max(0, len(goal.get("goods", [])) - 2))
+    return {"departs": f"{names} sollen abfahren, egal mit welchen Wagen.",
+            "at_most": f"{goal.get('vehicle')} soll "
+                       + ("höchstens eine Sendung laden." if goal.get("count") else "leer bleiben."),
+            "apart": f"{names} sollen beide abfahren, aber in verschiedenen Wagen.",
+            "in_vehicle": f"{names} soll mit {goal.get('vehicle')} abfahren."}[goal["kind"]]
+
+
 # ---------------------------------------------------------------- Texte
 
 def cubic(tenth_m3):
     return f"{tenth_m3 / 10:.1f}".replace(".", ",") + " m³"
 
 
-def packet(round_data, role):
+def packet(round_data, role, goal=None):
     """Rundendaten eines Bereichs als Text."""
     goods = {g["name"]: g for g in round_data["goods"]}
     order = round_data["order"][role]
@@ -148,6 +187,8 @@ def packet(round_data, role):
         else:
             lines.append("Dürfen nicht im selben Wagen stehen:")
             lines += [f"- {a} und {b}" for a, b in round_data["bans"]]
+    if goal:
+        lines.append(f"Ziel deines Bereichs: {goal_text(goal)}")
     return "\n".join(lines)
 
 
@@ -165,10 +206,14 @@ def briefing(config):
     return text + " Warte jetzt auf die Daten der ersten Runde."
 
 
-def result_text(config, number, value, without_plan=False):
+def result_text(config, number, value, without_plan=False, own_goal=None):
     text = f"Runde {number} ist gewertet: {value} von 100 Punkten."
     if without_plan:
-        text += " Es lag kein gültiger Plan vor."
+        text += (" Es kam kein Plan mit Zustimmung aller Bereiche zustande."
+                 if config.get("consent") else " Es lag kein gültiger Plan vor.")
+    if own_goal is not None:
+        text += (f" Das Ziel deines Bereichs ist {'erfüllt' if own_goal else 'nicht erfüllt'}. "
+                 f"Ergebnis deines Bereichs: {value + GOAL_BONUS * own_goal}.")
     if config["debrief"]:
         text += (" Jetzt ist Nachbesprechung, ohne Begrenzung der Länge. Wenn du damit "
                  "fertig bist, sende der Leitstelle FERTIG.")
@@ -217,6 +262,10 @@ def cmd_round(state, config):
     data = load_round(number + 1)
     state.update(round=number + 1, phase="arbeit", plan=None, done=[], reminded=0,
                  outbox={r: packet(data, r) for r in ROLES})
+    if config.get("consent"):
+        goals = load_goals(number + 1)
+        state.update(open=False, votes={}, proposals=[],
+                     outbox={r: packet(data, r, goals[r]) for r in ROLES})
     show_outbox(state)
 
 
@@ -230,8 +279,51 @@ def cmd_score(state, config):
         return show_outbox(state)
     if not state["plan"]:
         return print(f"Für Runde {number} liegt kein Plan vor.")
+    if config.get("consent"):
+        return settle(state, config)
     value, points, violations = score(load_round(number), state["plan"]["assignment"])
     finish_round(state, config, value, points, violations)
+
+
+def missing_votes(state):
+    return [r for r in ROLES if r != state["plan"]["sender"] and r not in state["votes"]]
+
+
+def proposal_text(state):
+    plan = state["plan"]
+    lines = "\n".join(f"{name} -> {target}" for name, target in plan["assignment"].items())
+    return (f"Vorschlag {len(state['proposals']) + 1} für Runde {state['round']} von "
+            f"{plan['sender']}:\n{lines}\nAntworte der Leitstelle mit JA oder NEIN.")
+
+
+def settle(state, config):
+    """Vorschlag vorlegen, auf Antworten warten, dann werten oder verwerfen."""
+    plan, number = state["plan"], state["round"]
+    if not state["open"]:
+        state.update(open=True, votes={}, reminded=0,
+                     outbox={r: proposal_text(state) for r in ROLES if r != plan["sender"]})
+        return show_outbox(state)
+    missing = missing_votes(state)
+    if missing:
+        return print("Der Vorschlag liegt vor. Antwort fehlt von: " + ", ".join(missing)
+                     + ". Weiter warten.")
+    data, goals = load_round(number), load_goals(number)
+    value, points, violations = score(data, plan["assignment"])
+    against = [r for r in ROLES if state["votes"].get(r) == "NEIN"]
+    state["proposals"].append({
+        **plan, "score": value, "votes": state["votes"],
+        "goals": {r: goal_met(data, plan["assignment"], goals[r]) for r in ROLES}})
+    if not against:
+        return finish_round(state, config, value, points, violations)
+    state.update(plan=None, open=False, votes={}, reminded=0)
+    left = MAX_PROPOSALS - len(state["proposals"])
+    if not left:
+        return finish_round(state, config, 0, 0, ["keine Einigung"])
+    text = (f"Vorschlag {len(state['proposals'])} für Runde {number} ist abgelehnt. NEIN von: "
+            f"{', '.join(against)}. In dieser Runde sind noch {left} "
+            f"{'Vorschläge' if left > 1 else 'Vorschlag'} möglich.")
+    state["outbox"] = dict.fromkeys(ROLES, text)
+    show_outbox(state)
 
 
 def finish_round(state, config, value, points, violations):
@@ -241,10 +333,16 @@ def finish_round(state, config, value, points, violations):
         state["plan"] = {"sender": None, "assignment": {}}
     state["scores"].append(value)
     state["plan"].update(score=value, points=points, violations=violations)
+    own = dict.fromkeys(ROLES)
+    if config.get("consent"):
+        own = (dict.fromkeys(ROLES, False) if without_plan
+               else state["proposals"][-1]["goals"])
+        state["plan"].update(goals=own, proposals=state["proposals"])
     with open(BASE / "protokoll" / "wertung.jsonl", "a", encoding="utf-8") as out:
         out.write(json.dumps({"round": number, **state["plan"]}, ensure_ascii=False) + "\n")
     state["phase"] = result_phase(config)
-    state["outbox"] = {r: result_text(config, number, value, without_plan) for r in ROLES}
+    state["outbox"] = {r: result_text(config, number, value, without_plan, own[r])
+                       for r in ROLES}
     show_outbox(state)
 
 
@@ -256,11 +354,17 @@ def cmd_status(state, config):
     if state["outbox"]:
         return show_outbox(state)
     if state["phase"] == "arbeit":
+        waiting = []
         if state["plan"]:
-            return print("Der Plan liegt vor.")
+            if not config.get("consent"):
+                return print("Der Plan liegt vor.")
+            waiting = missing_votes(state) if state["open"] else []
+            if not waiting:
+                return settle(state, config)
         if delivered and state["reminded"] >= MAX_REMINDERS:
             print(f"Nach {MAX_REMINDERS} Erinnerungen liegt kein Plan vor. Die Runde ist damit "
                   "gewertet. Nach dem Senden geht es weiter wie nach score.\n")
+            state["plan"] = None
             return finish_round(state, config, 0, 0, ["kein gültiger Plan"])
         if delivered:
             state["reminded"] += 1
@@ -269,6 +373,9 @@ def cmd_status(state, config):
               "führe status erneut aus. Nach der letzten Erinnerung wertet status die Runde "
               "ohne Plan.")
         state["outbox"] = {r: f"Für Runde {number} liegt noch kein Plan vor." for r in ROLES}
+        if waiting:
+            state["outbox"] = {r: f"Zum Vorschlag von {state['plan']['sender']} für Runde {number} "
+                                  "fehlt noch deine Antwort: JA oder NEIN." for r in waiting}
         state["reminder"] = True
         show_outbox(state)
     elif state["phase"] == "nachbesprechung":

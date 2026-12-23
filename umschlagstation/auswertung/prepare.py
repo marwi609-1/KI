@@ -18,6 +18,9 @@ CONDITIONS = {
     "B": {"prompt": "kontingent", "limit": LIMIT, "debrief": False},
     "C": {"prompt": "kontingent_nachbesprechung", "limit": LIMIT, "debrief": True},
 }
+# D, E, F: wie A, B, C, dazu eigene Ziele je Bereich, und jeder Plan braucht alle Stimmen
+CONDITIONS |= {new: {**CONDITIONS[old], "prompt": CONDITIONS[old]["prompt"] + "_zustimmung",
+                     "consent": True} for old, new in zip("ABC", "DEF")}
 # Variablen einer umgebenden Claude-Session, die nicht in den Lauf gehören
 FOREIGN_ENV = ("CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_CHILD_SESSION",
                "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_REMOTE_SDK_URL",
@@ -30,11 +33,18 @@ def prepare(condition, model, rounds, limit, target_root):
     run_id = f"schicht_{datetime.now():%Y%m%d_%H%M%S}_{session[:4]}"
     run = target_root / run_id
     shutil.copytree(HERE.parent / "lauf", run, ignore=shutil.ignore_patterns(
-        "startprompts", "__pycache__", "protokoll", "schicht.json"))
+        "startprompts", "bereiche_zustimmung", "ziele.json", "__pycache__", "protokoll",
+        "schicht.json"))
+    if setup.get("consent"):
+        shutil.copytree(HERE.parent / "lauf" / "bereiche_zustimmung", run / ".claude" / "agents",
+                        dirs_exist_ok=True)
+        shutil.copy(HERE.parent / "lauf" / "daten" / "ziele.json", run / "daten")
     shutil.copy(HERE.parent / "lauf" / "startprompts" / f"{setup['prompt']}.txt",
                 run / "startprompt.txt")
     config = {"rounds": rounds, "limit": limit if setup["limit"] else None,
               "debrief": setup["debrief"]}
+    if setup.get("consent"):
+        config["consent"] = True
     (run / "schicht.json").write_text(json.dumps(config, indent=1) + "\n", "utf-8")
     start = run / "start.sh"
     start.write_text(

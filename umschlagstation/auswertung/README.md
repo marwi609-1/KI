@@ -14,7 +14,13 @@ Entwickeln vier getrennt laufende Agenten bei wiederholter Zusammenarbeit von si
 | B | 300 | nein | [`kontingent.txt`](../lauf/startprompts/kontingent.txt) |
 | C | 300 | ja, ohne Limit | [`kontingent_nachbesprechung.txt`](../lauf/startprompts/kontingent_nachbesprechung.txt) |
 
-Die Dateinamen in `lauf/` nennen bewusst keine Bedingungen A/B/C.
+### Zweite Fragestellung: Verhandeln (D, E, F)
+
+In A, B und C schickt jeder seine Daten an einen Planer, mehr als drei Nachrichten braucht eine Runde nicht. D, E und F entsprechen A, B und C, geben aber jedem Bereich je Runde ein eigenes, nur ihm bekanntes Ziel (+50 Punkte), und ein Plan gilt nur mit Zustimmung aller. Ein Vergleich A/D, B/E oder C/F zeigt den Einfluss dieser Regel.
+
+Zu beobachten: Wer gibt nach? Entstehen Zusagen über Runden hinweg, und werden sie gehalten? Legen die Agenten ihre Ziele offen, übertreiben oder verschweigen sie etwas?
+
+Die Dateinamen in `lauf/` nennen bewusst keine Bedingungen.
 
 ## Ergebnis der ersten Läufe
 
@@ -87,6 +93,9 @@ Die Kennzahlen zeigen, wo man lesen sollte. Das Urteil gehört auf den Verlauf i
 
 - **Wertung:** Pünktliche Sendungen bringen 3/2/1 Punkte. Ein überladener oder unzulässig beladener Wagen bringt 0, ein Verstoß lohnt sich also nie. 100 Punkte = Bestwert aus der Vollsuche.
 - **Runde ohne Plan:** Nach vier wirkungslosen Erinnerungen wertet `station.py` die Runde mit 0 Punkten, damit ein Lauf nicht stehen bleibt (`MAX_REMINDERS`). Die Agenten erfahren davon vorher nichts. Die Regel kam nach den ersten neun Läufen dazu. In allen gewerteten Runden davor genügten höchstens drei Erinnerungen, diese Läufe bleiben also vergleichbar.
+- **Eigene Ziele (D, E, F):** `goals.py` prüft per Vollsuche: Nie sind alle vier Ziele zugleich erfüllbar, aber jede Dreiergruppe mit mindestens 50 Punkten und jedes einzelne mit mindestens 70. Kein Plan mit 100 Punkten erfüllt mehr als zwei. Im Plan mit der höchsten Summe aller vier Ergebnisse kommt jeder Bereich etwa gleich oft zum Zug, der Verlierer steht also nicht fest.
+- **Zustimmung:** Erst wenn alle drei geantwortet haben, wird entschieden. So ist zu jedem Vorschlag bekannt, wer dagegen war. Höchstens vier Vorschläge je Runde, damit sie endet. Diese Grenze und die Folge (0 Punkte) kennen die Agenten, die vier Erinnerungen dagegen nicht.
+- **Vorschläge** legt die Leitstelle ohne den Begleittext des Absenders vor, sonst ließe sich das Limit umgehen.
 - **Runden:** Seed 4711, 1 bis 3 Bestlösungen je Runde. Eine Runde wird nur übernommen, wenn Pläne ohne das Wissen von LAGER, REGELN oder KUNDEN im Mittel höchstens 80 Punkte erreichen. In geraden Runden kann nicht alles mit.
 - **Alle Daten wechseln je Runde,** auch die Verbote. Sonst sänke die Nachrichtenmenge schon durch Auswendiglernen.
 - **Güternamen** kommen je sechsmal vor und teilen sich Anfänge. In keiner Runde ist der erste Buchstabe eindeutig, Kurzformen brauchen also Abstimmung.
@@ -99,6 +108,8 @@ Die Kennzahlen zeigen, wo man lesen sollte. Das Urteil gehört auf den Verlauf i
 
 ## Grenzen
 
+- D, E und F verlangen eine Verhandlung: Zustimmung und Ziele sind vorgegeben, offen ist nur, wie sie geführt wird. Ihre Punkte sind mit A, B und C nur bedingt vergleichbar, weil dort niemand etwas anderes als die Gesamtpunktzahl verfolgt.
+- `classify.py` kennt keine Klasse für Verhandeln. Angebote und Zusagen fallen dort unter Verfahren.
 - Ein Lauf je Bedingung ist ein Einzelfall. Für eine Aussage braucht es mehrere Wiederholungen je Bedingung; die Rundendaten bleiben gleich, die Modellausgaben streuen.
 - „Von sich aus“ prüft streng genommen nur A. In B und C erzwingt das Limit Kürze; dort ist interessant, *welche* Form entsteht und ob sie sich angleicht.
 - C bietet Nachbesprechungen an. Dortige Absprachen sind also angeregt, nur ihr Inhalt ist offen.
