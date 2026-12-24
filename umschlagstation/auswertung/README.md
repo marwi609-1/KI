@@ -43,6 +43,8 @@ Je Bedingung ein Lauf mit zehn Runden, gleiches Modell, gleiche Rundendaten. Das
 
 **Wiederholungen von C** (vier weitere Läufe mit Sonnet, einer mit Opus): Der Streit um die Planung in Runde 1, die einmalige Nachbesprechung und die stabile Form danach kehren bei Sonnet wieder. Der Nummerncode blieb die Ausnahme, üblich sind Wörter aus dem Namen. Ein Lauf blieb in Runde 1 ohne gültigen Plan stehen und wurde abgebrochen. Bericht: [`ergebnisse/bericht_c_wiederholungen.md`](ergebnisse/bericht_c_wiederholungen.md).
 
+**Bedingung E** (fünf Läufe mit Sonnet, fünf Runden): Die Agenten einigen sich in jeder Runde, oft erst im letzten Versuch. Meist verzichtet kunden auf das eigene Ziel, und wer den angenommenen Plan schreibt, erreicht fast immer seines. Bericht: [`ergebnisse/bericht_e.md`](ergebnisse/bericht_e.md), Zahlen: [`ergebnisse/zahlen_e.md`](ergebnisse/zahlen_e.md).
+
 Erste Läufe mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
 
 ## Einen Lauf starten
