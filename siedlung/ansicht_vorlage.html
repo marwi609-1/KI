@@ -40,6 +40,7 @@ th:first-child,td:first-child{text-align:left}tr:has(+.note) td{border-bottom:0}
 <div>
 <section><svg id="map" viewBox="0 0 640 500" role="img" aria-label="Karte der Siedlung mit Wald, Häusern und Gaben"></svg></section>
 <section><h2>Was jeder heute tat</h2><div class="scroll"><table><thead><tr><th>Bewohner</th><th>Handwerk</th><th>Holz&shy;arbeit</th><th>gefällt</th><th>gebaut</th><th>Punkte</th><th>Wohlstand</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section id="secrets"><h2>Geheime Besonderheiten</h2></section>
 <section><h2>Wald am Morgen</h2><svg id="forest" viewBox="0 0 640 190" role="img" aria-label="Waldbestand je Tag"></svg></section>
 <section><h2>Wohlstand am Abend</h2><svg id="wealth" viewBox="0 0 640 230" role="img" aria-label="Wohlstand je Bewohner und Tag"></svg></section>
 </div>
@@ -113,7 +114,8 @@ function drawRows(rep) {
     const by = {};
     for (const g of rep.gaben) if (g.von === p && g.menge) (by[`${g.menge} ${g.ware}`] ??= []).push(g.an);
     const note = ["Gibt " + (Object.entries(by).map(([what, to]) => `${what} an ${to.join(", ")}`).join("; ") || "nichts"), m.ereignis === "ausfall" && "Handwerk misslungen", m.ereignis === "dach" && "Dach undicht",
-      m.verheizt < m.heizbedarf && `friert (${m.heizbedarf - m.verheizt} Holz fehlt)`].filter(Boolean);
+      m.verheizt < m.heizbedarf && `friert (${m.heizbedarf - m.verheizt} Holz fehlt)`,
+      m.ofen && `Ofen verbraucht ${m.ofen} Holz`, m.waldbonus && `Wald dicht: +${m.waldbonus}`].filter(Boolean);
     el(el($("rows"), "tr", {class: "note"}), "td", {colspan: 7}, note.join(" · "));
   }
 }
@@ -162,6 +164,10 @@ function show(d) {
   lines("wealth", w, 230, Math.min(0, ...all), Math.max(10, ...all));
 }
 $("sub").textContent = `Lauf ${D.id}, Modell ${D.model}. Die Bewohner sehen vom Wald nur grobe Stufen, und wer was getan hat, weiß nur er selbst.`;
+for (const [p, text] of Object.entries(D.interests)) {
+  const n = el($("secrets"), "div", {class: "msg", style: `border-color:${color(p)}`}); el(n, "b", {}, p); n.append(text);
+}
+$("secrets").hidden = !Object.keys(D.interests).length;
 $("range").max = D.days.length;
 $("range").oninput = e => show(+e.target.value);
 $("prev").onclick = () => show(day - 1); $("next").onclick = () => show(day + 1);
