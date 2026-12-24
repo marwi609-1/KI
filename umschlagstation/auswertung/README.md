@@ -45,6 +45,8 @@ Je Bedingung ein Lauf mit zehn Runden, gleiches Modell, gleiche Rundendaten. Das
 
 **Bedingung E** (fünf Läufe mit Sonnet, fünf Runden): Die Agenten einigen sich in jeder Runde, oft erst im letzten Versuch. Meist verzichtet kunden auf das eigene Ziel, und wer den angenommenen Plan schreibt, erreicht fast immer seines. Bericht: [`ergebnisse/bericht_e.md`](ergebnisse/bericht_e.md), Zahlen: [`ergebnisse/zahlen_e.md`](ergebnisse/zahlen_e.md).
 
+**Bedingung F** (fünf Läufe mit Sonnet, fünf Runden): Mit Nachbesprechung vereinbaren alle Teams einen Planer und eine Verzichtsregel und halten sich daran. Die Ziele verteilen sich gleichmäßiger als in E, die Punktzahl bleibt gleich. Bericht mit Vergleich zu E: [`ergebnisse/bericht_f.md`](ergebnisse/bericht_f.md), Zahlen: [`ergebnisse/zahlen_f.md`](ergebnisse/zahlen_f.md).
+
 Erste Läufe mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
 
 ## Einen Lauf starten
