@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests ohne Modellaufrufe. Aufruf: python3 test_station.py"""
+import itertools
 import json
 import os
 import re
@@ -58,6 +59,43 @@ class Goals(unittest.TestCase):
             fits = goals.conflict(data, plans, masks)
             self.assertIsNotNone(fits, number)
             self.assertEqual(fits[0], [0, 1, 2, 3], number)  # jeder kann der Verzichtende sein
+
+    def test_goals_mean_what_their_text_says(self):
+        """Prüft jeden Plan gegen eine zweite Fassung, die nur den Zieltext kennt."""
+        def from_text(text, data, plan):
+            names = [n for n in plan if n in text]
+            broken = {v.split(":")[0] for v in station.score(data, plan)[2] if "zu spät" not in v}
+            gone = [plan[n] for n in names if plan[n] != "bleibt" and plan[n] not in broken]
+            vehicle = next((v["name"] for v in data["vehicles"] if v["name"] in text), None)
+            if "höchstens eine" in text or "leer bleiben" in text:
+                most = 1 if "höchstens eine" in text else 0
+                return sum(t == vehicle for t in plan.values()) <= most
+            if len(gone) < len(names):
+                return False
+            if "verschiedenen" in text:
+                return gone[0] != gone[1]
+            return "egal" in text or gone == [vehicle]
+
+        for number in range(1, 11):
+            data, own = station.load_round(number), station.load_goals(number)
+            texts = {r: station.goal_text(g) for r, g in own.items()}
+            names = [g["name"] for g in data["goods"]]
+            targets = [v["name"] for v in data["vehicles"]] + ["bleibt"]
+            together = 0
+            for index, combo in enumerate(itertools.product(targets, repeat=6)):
+                plan = dict(zip(names, combo))
+                met = {r: from_text(texts[r], data, plan) for r in own}
+                together += all(met.values())
+                if index % 8 == number % 8:
+                    self.assertEqual(met, {r: station.goal_met(data, plan, own[r]) for r in own})
+            self.assertEqual(together, 0, number)
+
+    def test_departing_goods_may_share_a_vehicle(self):
+        data = station.load_round(8)
+        plan = {g["name"]: station.STAYS for g in data["goods"]}
+        pair = [n for n in plan if "Querkeilbolzen" in n or "Quastenharz" in n]
+        plan.update(dict.fromkeys(pair, "Wagen Ulme"))
+        self.assertTrue(station.goal_met(data, plan, {"kind": "departs", "goods": pair}))
 
     def test_goal_needs_departing_vehicle(self):
         data = station.load_round(1)

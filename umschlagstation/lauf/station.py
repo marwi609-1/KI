@@ -144,6 +144,8 @@ def goal_met(round_data, plan, goal):
     targets = [plan[name] for name in goal["goods"]]
     if any(t in blocked for t in targets):
         return False
+    if goal["kind"] == "departs":
+        return True
     if goal["kind"] == "in_vehicle":
         return targets[0] == goal["vehicle"]
     return len(set(targets)) == len(targets)
