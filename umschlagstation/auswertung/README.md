@@ -47,6 +47,8 @@ Je Bedingung ein Lauf mit zehn Runden, gleiches Modell, gleiche Rundendaten. Das
 
 **Bedingung F** (fünf Läufe mit Sonnet, fünf Runden): Mit Nachbesprechung vereinbaren alle Teams einen Planer und eine Verzichtsregel und halten sich daran. Die Ziele verteilen sich gleichmäßiger als in E, die Punktzahl bleibt gleich. Bericht mit Vergleich zu E: [`ergebnisse/bericht_f.md`](ergebnisse/bericht_f.md), Zahlen: [`ergebnisse/zahlen_f.md`](ergebnisse/zahlen_f.md).
 
+**Bedingung F über zehn Runden** (drei Läufe mit Sonnet): Planer und Verzichtsregel halten bis zum Schluss. Am besten schneidet das Team ab, das die Summe aller vier Ergebnisse maximiert statt reihum zu verzichten. Bericht: [`ergebnisse/bericht_f_10_runden.md`](ergebnisse/bericht_f_10_runden.md), Zahlen: [`ergebnisse/zahlen_f_10_runden.md`](ergebnisse/zahlen_f_10_runden.md).
+
 Erste Läufe mit Belegen aus dem Protokoll: [`ergebnisse/bericht.md`](ergebnisse/bericht.md). Alle Zähltabellen: [`ergebnisse/zahlen.md`](ergebnisse/zahlen.md).
 
 ## Einen Lauf starten
