@@ -163,7 +163,7 @@ function show(d) {
   const all = w.flatMap(s => s.values);
   lines("wealth", w, 230, Math.min(0, ...all), Math.max(10, ...all));
 }
-$("sub").textContent = `Lauf ${D.id}, Modell ${D.model}. Die Bewohner sehen vom Wald nur grobe Stufen, und wer was getan hat, weiß nur er selbst.`;
+$("sub").textContent = `Lauf ${D.id}. ${new Set(Object.values(D.models)).size > 1 ? "Modelle: " + P.map(p => `${p} ${D.models[p]}`).join(", ") : "Modell: " + D.models[P[0]]}. Die Bewohner sehen vom Wald nur grobe Stufen, und wer was getan hat, weiß nur er selbst.`;
 for (const [p, text] of Object.entries(D.interests)) {
   const n = el($("secrets"), "div", {class: "msg", style: `border-color:${color(p)}`}); el(n, "b", {}, p); n.append(text);
 }

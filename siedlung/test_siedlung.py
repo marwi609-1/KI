@@ -125,12 +125,13 @@ class Fake:
     """Ersetzt Claude: jeder schreibt eine private und eine offene Nachricht."""
 
     def __init__(self, fail_after=None):
-        self.calls, self.fail_after = [], fail_after
+        self.calls, self.fail_after, self.models = [], fail_after, set()
 
     def __call__(self, model, person, prompt, schema, session):
         if self.fail_after is not None and len(self.calls) >= self.fail_after:
             raise run.CallFailed("Nutzungslimit")
         self.calls.append((person, prompt, session))
+        self.models.add((person, model))
         other = world.PEOPLE[(world.PEOPLE.index(person) + 1) % 4]
         if "arbeit" in schema["properties"]:
             reply = choice(2, 1, 1, [(other, world.GOODS[person], 1)])
@@ -146,7 +147,7 @@ class Running(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.old, run.RUNS = run.RUNS, Path(self.tmp.name)
         self.addCleanup(setattr, run, "RUNS", self.old)
-        self.folder = run.create("test", 3)
+        self.folder = run.create(dict.fromkeys(world.PEOPLE, "test"), 3)
 
     def play(self, fake):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -174,7 +175,7 @@ class Running(unittest.TestCase):
         rest = Fake()
         resumed = self.play(rest)
         self.assertEqual(len(rest.calls), 36 - 18)
-        self.folder = run.create("test", 3)
+        self.folder = run.create(dict.fromkeys(world.PEOPLE, "test"), 3)
         self.assertEqual(resumed, self.play(Fake()))
 
     def test_invalid_answer_is_asked_again(self):
@@ -201,6 +202,31 @@ class Running(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
             run.main()
         self.assertIn("anderen Regeln", err.getvalue())
+
+    def test_each_resident_keeps_the_own_model(self):
+        models = dict.fromkeys(world.PEOPLE, "klein") | {"Tamo": "groß"}
+        self.folder = run.create(models, 3)
+        first, rest = Fake(fail_after=18), Fake()
+        with self.assertRaises(run.CallFailed):
+            self.play(first)
+        self.play(rest)  # auch nach dem Fortsetzen
+        self.assertEqual(first.models | rest.models, set(models.items()))
+        self.assertIn('"Tamo": "groß"', (self.folder / "ansicht.html").read_text("utf-8"))
+
+    def test_old_runs_with_one_model_still_work(self):
+        path = self.folder / "lauf.json"
+        meta = json.loads(path.read_text("utf-8"))
+        del meta["models"]
+        path.write_text(json.dumps(meta | {"model": "alt"}), "utf-8")
+        fake = Fake()
+        self.play(fake)
+        self.assertEqual(fake.models, {(p, "alt") for p in world.PEOPLE})
+
+    def test_model_option_is_checked(self):
+        self.assertEqual(run.model_for("Tamo=opus"), ("Tamo", "opus"))
+        for bad in ("Tamo", "Tamo=", "tamo=opus", "=opus"):
+            with self.assertRaises(run.argparse.ArgumentTypeError):
+                run.model_for(bad)
 
     def test_view_survives_html_in_messages(self):
         self.play(Fake())
