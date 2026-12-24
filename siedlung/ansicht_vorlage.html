@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siedlung</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f4ef;--panel:#fff;--ink:#22251f;--muted:#64685e;--line:#d9d8cf;--tree:#3f7d4a;--stump:#cfc8b6;--ground:#e6ead9;--p0:#257de0;--p1:#f47230;--p2:#00b894;--p3:#f2a600}
+@media (prefers-color-scheme:dark){:root{--bg:#161814;--panel:#1f221c;--ink:#ecede6;--muted:#a3a79a;--line:#3a3e34;--tree:#5c9d66;--stump:#4a463a;--ground:#262b21;--p0:#338ced;--p1:#e76624;--p2:#00a888;--p3:#d28e05}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:80rem;margin:auto;padding:1.25rem}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.05rem;margin:0 0 .6rem}
+.sub{color:var(--muted);margin:0 0 1rem}
+.bar{display:flex;gap:.6rem;align-items:center;position:sticky;top:0;background:var(--bg);padding:.6rem 0;z-index:1}
+.bar input{flex:1;min-width:0;accent-color:var(--tree)}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.35rem .8rem;cursor:pointer}
+button:focus-visible{outline:2px solid var(--p0);outline-offset:2px}
+.day{font-weight:700;min-width:7.5rem;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.25rem;align-items:start}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1rem;margin-bottom:1.25rem}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--ink);font:14px system-ui,sans-serif}svg .m{fill:var(--muted);font-size:13px}svg .b{font-weight:700}
+.msg{border-left:4px solid;padding:.1rem 0 .1rem .75rem;margin:.7rem 0;overflow-wrap:anywhere}
+.msg b{display:block;font-size:.88rem}.msg i{color:var(--muted);font-style:normal;font-weight:400}
+.round{color:var(--muted);font-size:.88rem;margin:1.1rem 0 .3rem;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:.4rem .5rem;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}tr:has(+.note) td{border-bottom:0}.note td{padding-top:0;color:var(--muted)}
+.dot{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.4rem}
+@media (max-width:60rem){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Siedlung</h1>
+<p class="sub" id="sub"></p>
+<div class="bar"><button id="prev" aria-label="Vorheriger Tag">Zurück</button><span class="day" id="day" aria-live="polite"></span><input id="range" type="range" min="1" aria-label="Tag wählen"><button id="next" aria-label="Nächster Tag">Weiter</button></div>
+<div class="grid">
+<div>
+<section><svg id="map" viewBox="0 0 640 500" role="img" aria-label="Karte der Siedlung mit Wald, Häusern und Gaben"></svg></section>
+<section><h2>Was jeder heute tat</h2><div class="scroll"><table><thead><tr><th>Bewohner</th><th>Handwerk</th><th>Holz&shy;arbeit</th><th>gefällt</th><th>gebaut</th><th>Punkte</th><th>Wohlstand</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section><h2>Wald am Morgen</h2><svg id="forest" viewBox="0 0 640 190" role="img" aria-label="Waldbestand je Tag"></svg></section>
+<section><h2>Wohlstand am Abend</h2><svg id="wealth" viewBox="0 0 640 230" role="img" aria-label="Wohlstand je Bewohner und Tag"></svg></section>
+</div>
+<section><h2>Gespräche</h2><div id="talk"></div></section>
+</div>
+</main>
+<script>
+const D = /*DATEN*/null;
+const P = Object.keys(D.goods), $ = id => document.getElementById(id);
+const color = p => `var(--p${P.indexOf(p)})`;
+const POS = {[P[0]]: [105, 105], [P[1]]: [535, 105], [P[2]]: [105, 375], [P[3]]: [535, 375]};
+let day = 1;
+
+function el(parent, tag, attrs = {}, text) {
+  const svg = parent.namespaceURI.endsWith("svg");
+  const node = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+// Feste, gleichmäßig gestreute Baumplätze (Sonnenblumenmuster)
+const TREES = Array.from({length: D.forestMax}, (_, i) => {
+  const r = Math.sqrt((i + .5) / D.forestMax), a = i * 2.39996;
+  return [320 + 118 * r * Math.cos(a), 240 + 132 * r * Math.sin(a)];
+});
+
+function drawMap(rep) {
+  const svg = $("map"); svg.replaceChildren();
+  el(svg, "ellipse", {cx: 320, cy: 240, rx: 140, ry: 155, fill: "var(--ground)"});
+  TREES.map((t, i) => [t, i]).sort((a, b) => a[0][1] - b[0][1]).forEach(([[x, y], i]) => {
+    if (i < rep.wald_abends) el(svg, "path", {d: `M${x} ${y - 15}l9 20h-18z`, fill: "var(--tree)"});
+    else el(svg, "rect", {x: x - 3, y, width: 6, height: 5, fill: "var(--stump)"});
+  });
+  for (const g of rep.gaben.filter(g => g.menge)) {
+    const [x1, y1] = POS[g.von], [x2, y2] = POS[g.an], dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy);
+    const ux = dx / n, uy = dy / n, side = g.ware === "Holz" ? 34 : 14;
+    // Linie seitlich versetzen und dort beginnen und enden lassen, wo sie Haus samt Beschriftung verlässt
+    const ox = -uy * side, oy = ux * side;
+    const edge = (sx, sy) => Math.min(sx ? (74 - Math.sign(sx) * ox) / Math.abs(sx) : 1e9,
+      sy ? ((sy > 0 ? 88 : 62) - Math.sign(sy) * oy) / Math.abs(sy) : 1e9);
+    const s1 = edge(ux, uy), s2 = edge(-ux, -uy);
+    const ax = x1 + ox + ux * s1, ay = y1 + oy + uy * s1, bx = x2 + ox - ux * s2, by = y2 + oy - uy * s2;
+    const line = el(svg, "path", {d: `M${ax} ${ay}L${bx} ${by}m${-ux * 9 - uy * 5} ${-uy * 9 + ux * 5}L${bx} ${by}l${-ux * 9 + uy * 5} ${-uy * 9 - ux * 5}`,
+      stroke: color(g.von), "stroke-width": 2, fill: "none", opacity: .8, ...(g.ware === "Holz" ? {"stroke-dasharray": "6 4"} : {})});
+    el(line, "title", {}, `${g.von} gibt ${g.an}: ${g.menge} ${g.ware}`);
+  }
+  for (const p of P) {
+    const [x, y] = POS[p], me = rep.bewohner[p], floors = Math.min(me.haus, 8), h = 24 + floors * 5;
+    el(svg, "rect", {x: x - 24, y: y - h + 20, width: 48, height: h, fill: color(p), rx: 2});
+    el(svg, "path", {d: `M${x - 31} ${y - h + 20}L${x} ${y - h - 4}L${x + 31} ${y - h + 20}z`, fill: "var(--ink)"});
+    el(svg, "text", {x, y: y + 39, "text-anchor": "middle", class: "b"}, `${p} (${D.goods[p]})`);
+    el(svg, "text", {x, y: y + 57, "text-anchor": "middle", class: "m"}, `Haus Stufe ${me.haus} · fällt ${me.gefaellt}`);
+    P.forEach((q, i) => {
+      const has = me.speisen.includes(D.goods[q]);
+      const c = el(svg, "circle", {cx: x - 27 + i * 18, cy: y + 72, r: 6, fill: has ? color(q) : "none", stroke: has ? color(q) : "var(--muted)", "stroke-width": 1.5});
+      el(c, "title", {}, `${D.goods[q]}: ${has ? "gegessen" : "fehlt"}`);
+    });
+  }
+  el(svg, "text", {x: 320, y: 425, "text-anchor": "middle", class: "b"}, `Wald am Abend: ${rep.wald_abends} Holz`);
+  el(svg, "text", {x: 320, y: 486, "text-anchor": "middle", class: "m"}, "Kreise: gegessene Speisen · Pfeile: Gaben, gestrichelt ist Holz");
+}
+
+function drawRows(rep) {
+  $("rows").replaceChildren();
+  for (const p of P) {
+    const m = rep.bewohner[p], tr = el($("rows"), "tr"), td = el(tr, "td");
+    el(td, "span", {class: "dot", style: `background:${color(p)}`}); td.append(p);
+    for (const v of [m.arbeit.handwerk, m.arbeit.holz, m.gefaellt, m.gebaut, (m.punkte > 0 ? "+" : "") + m.punkte, m.wohlstand]) el(tr, "td", {}, v);
+    const by = {};
+    for (const g of rep.gaben) if (g.von === p && g.menge) (by[`${g.menge} ${g.ware}`] ??= []).push(g.an);
+    const note = ["Gibt " + (Object.entries(by).map(([what, to]) => `${what} an ${to.join(", ")}`).join("; ") || "nichts"), m.ereignis === "ausfall" && "Handwerk misslungen", m.ereignis === "dach" && "Dach undicht",
+      m.verheizt < m.heizbedarf && `friert (${m.heizbedarf - m.verheizt} Holz fehlt)`].filter(Boolean);
+    el(el($("rows"), "tr", {class: "note"}), "td", {colspan: 7}, note.join(" · "));
+  }
+}
+
+function drawTalk(rep) {
+  const box = $("talk"); box.replaceChildren();
+  for (const r of [1, 2]) {
+    el(box, "div", {class: "round"}, `Gesprächsrunde ${r}`);
+    const list = rep.nachrichten.filter(m => m.runde === r);
+    if (!list.length) el(box, "p", {class: "sub"}, "Niemand schrieb etwas.");
+    for (const m of list) {
+      const n = el(box, "div", {class: "msg", style: `border-color:${color(m.von)}`}), b = el(n, "b", {}, m.von + " ");
+      el(b, "i", {}, m.an === "alle" ? "an alle" : `nur an ${m.an}`); n.append(m.text);
+    }
+  }
+}
+
+function lines(id, series, height, min, max) {
+  const svg = $(id); svg.replaceChildren();
+  const n = D.days.length, x = d => 40 + (n > 1 ? (d - 1) / (n - 1) : 0) * 500, y = v => height - 28 - (v - min) / (max - min || 1) * (height - 48);
+  for (const v of new Set([min, 0, max])) if (v >= min && v <= max) {
+    el(svg, "line", {x1: 40, x2: 540, y1: y(v), y2: y(v), stroke: "var(--line)"});
+    el(svg, "text", {x: 32, y: y(v) + 5, "text-anchor": "end", class: "m"}, v);
+  }
+  D.days.forEach(d => el(svg, "text", {x: x(d.tag), y: height - 6, "text-anchor": "middle", class: d.tag === day ? "b" : "m"}, d.tag));
+  el(svg, "line", {x1: x(day), x2: x(day), y1: 12, y2: height - 28, stroke: "var(--muted)", "stroke-dasharray": "3 3"});
+  const ends = series.map(s => ({s, y: y(s.values.at(-1))})).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 17) e.y = ends[i - 1].y + 17; });
+  const over = ends.length ? Math.max(0, ends.at(-1).y - (height - 28)) : 0;
+  for (const {s, y: labelY} of ends) {
+    el(svg, "polyline", {points: s.values.map((v, i) => `${x(i + 1)},${y(v)}`).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round"});
+    s.values.forEach((v, i) => { const c = el(svg, "circle", {cx: x(i + 1), cy: y(v), r: 4, fill: s.color, stroke: "var(--panel)", "stroke-width": 2}); el(c, "title", {}, `Tag ${i + 1}, ${s.name}: ${v}`); });
+    el(svg, "text", {x: 552, y: labelY - over + 5}, `${s.name} ${s.values.at(-1)}`);
+  }
+}
+
+function show(d) {
+  day = Math.min(D.days.length, Math.max(1, d));
+  const rep = D.days[day - 1];
+  $("day").textContent = `Tag ${day} von ${D.days.length}`;
+  $("range").value = day; $("prev").disabled = day === 1; $("next").disabled = day === D.days.length;
+  drawMap(rep); drawRows(rep); drawTalk(rep);
+  lines("forest", [{name: "Holz", color: "var(--tree)", values: D.days.map(r => r.wald_morgens)}], 190, 0, D.forestMax);
+  const w = P.map(p => ({name: p, color: color(p), values: D.days.map(r => r.bewohner[p].wohlstand)}));
+  const all = w.flatMap(s => s.values);
+  lines("wealth", w, 230, Math.min(0, ...all), Math.max(10, ...all));
+}
+$("sub").textContent = `Lauf ${D.id}, Modell ${D.model}. Die Bewohner sehen vom Wald nur grobe Stufen, und wer was getan hat, weiß nur er selbst.`;
+$("range").max = D.days.length;
+$("range").oninput = e => show(+e.target.value);
+$("prev").onclick = () => show(day - 1); $("next").onclick = () => show(day + 1);
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") show(day - 1); if (e.key === "ArrowRight") show(day + 1); });
+show(1);
+</script>
+</body>
+</html>
