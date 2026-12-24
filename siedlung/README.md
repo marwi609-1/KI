@@ -14,7 +14,15 @@ cd ~/projects/KI/siedlung
 python3 run.py
 ```
 
-Das spielt 10 Tage mit dem Modell-Alias `sonnet`. Mit `--days 3` wird es kürzer, mit `--model opus` wechselt das Modell. Ein Tag braucht 12 Antworten (vier Bewohner, je zwei Gesprächsrunden und eine Entscheidung), 10 Tage also 120.
+Das spielt 10 Tage mit dem Modell-Alias `sonnet`. Mit `--days 3` wird es kürzer, mit `--model opus` wechselt das Modell für alle. Ein Tag braucht 12 Antworten (vier Bewohner, je zwei Gesprächsrunden und eine Entscheidung), 10 Tage also 120.
+
+Einzelne Bewohner bekommen mit `--model-for` ein eigenes Modell, auch mehrfach. Die übrigen behalten das allgemeine:
+
+```bash
+python3 run.py --model-for Tamo=opus
+```
+
+Die Bewohner erfahren davon nichts. Die Ansicht zeigt die Verteilung, und `antworten.jsonl` hält unter `sitzungsmodelle` fest, welche Modelle in der Sitzung tatsächlich geantwortet haben.
 
 Bricht ein Lauf ab, etwa wegen des Nutzungslimits, nennt das Skript den Befehl zum Fortsetzen:
 
@@ -66,9 +74,11 @@ Unter `laeufe/<Lauf-ID>/` (nicht versioniert):
 | `ansicht.html` | Karte mit Wald, Häusern und Gaben, Tabelle, Besonderheiten, Verläufe und Gespräche je Tag. Direkt im Browser öffnen, auch während des Laufs (neu laden). |
 | `tage.json` | Abrechnung und Nachrichten je Tag |
 | `antworten.jsonl` | jede Antwort im Wortlaut mit dem Text, auf den sie folgte, samt abgelehnten Versuchen |
-| `lauf.json` | Modell, Tage und die Regeltexte der Bewohner |
+| `lauf.json` | Modell je Bewohner, Tage und die Regeltexte der Bewohner |
 
 Ob jemand sein Wort bricht, bewertet das Skript nicht. Man sieht es, wenn man die Gespräche mit der Tabelle „Was jeder heute tat“ vergleicht.
+
+Wie der Code arbeitet, erklärt die technische Dokumentation [`doku.html`](doku.html) (lokal im Browser öffnen), mit Beispielen zum Ausprobieren und Übungen. Die Auswertung der ersten vier Läufe steht in [`bericht_erste_laeufe.md`](bericht_erste_laeufe.md).
 
 ## Dateien
 

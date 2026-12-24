@@ -2,6 +2,7 @@
 """Lässt vier Bewohner Tag für Tag in der Siedlung leben, jeder in einer eigenen Claude-Sitzung.
 
 Neuer Lauf:       python3 run.py --days 10
+Anderes Modell:   python3 run.py --model-for Tamo=opus
 Fortsetzen:       python3 run.py --resume <Lauf-ID>
 """
 import argparse
@@ -86,7 +87,14 @@ def ask_claude(model, person, prompt, schema, session):
         raise CallFailed(str(result.get("result") or result.get("subtype"))[:500])
     usage = result.get("usage", {})
     return result["structured_output"], new, {
-        "ausgabe_tokens": usage.get("output_tokens", 0), "sitzungskosten_usd": result.get("total_cost_usd", 0)}  # aufsummiert je Sitzung
+        "ausgabe_tokens": usage.get("output_tokens", 0),
+        # Beides gilt für die ganze Sitzung bis hierher
+        "sitzungskosten_usd": result.get("total_cost_usd", 0), "sitzungsmodelle": sorted(result.get("modelUsage", {}))}
+
+
+def models_of(meta):
+    """Modell je Bewohner. Ältere Läufe haben nur eines für alle."""
+    return meta.get("models") or dict.fromkeys(world.PEOPLE, meta["model"])
 
 
 class Settlement:
@@ -95,6 +103,7 @@ class Settlement:
     def __init__(self, folder, ask=ask_claude, pause=20):
         self.folder, self.ask, self.pause = folder, ask, pause
         self.meta = json.loads((folder / "lauf.json").read_text("utf-8"))
+        self.models = models_of(self.meta)
         self.log = folder / "antworten.jsonl"
         self.lock = threading.Lock()
         self.known, self.sessions = {}, {}
@@ -113,7 +122,7 @@ class Settlement:
         request, rejected = prompt, []
         for attempt in range(1, TRIES + 1):
             try:
-                reply, session, usage = self.ask(self.meta["model"], person, request,
+                reply, session, usage = self.ask(self.models[person], person, request,
                                                  schemas(person)[kind], self.sessions.get(person))
             except CallFailed as error:
                 if attempt == TRIES:
@@ -173,30 +182,43 @@ def summary(report):
                         f"{len(people[p]['speisen'])} Speisen)" for p in people))
 
 
-def create(model, days):
+def create(models, days):
     run_id = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:4]}"
     folder = RUNS / run_id
     folder.mkdir(parents=True)
     (folder / "lauf.json").write_text(json.dumps(
-        {"id": run_id, "model": model, "days": days,
+        {"id": run_id, "models": models, "days": days,
          "rules": {p: world.rules(p) for p in world.PEOPLE}, "interests": world.INTERESTS}, ensure_ascii=False, indent=1), "utf-8")
     return folder
+
+
+def model_for(text):
+    person, _, model = text.partition("=")
+    if person not in world.PEOPLE or not model:
+        raise argparse.ArgumentTypeError(f"'{text}' ist ungültig. Form: Name=Modell, Namen: {', '.join(world.PEOPLE)}")
+    return person, model
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--days", type=int, default=world.MAX_DAYS)
-    parser.add_argument("--model", default="sonnet", help="für alle vier Bewohner")
+    parser.add_argument("--model", default="sonnet", help="für alle Bewohner ohne eigene Angabe")
+    parser.add_argument("--model-for", metavar="NAME=MODELL", type=model_for, action="append", default=[],
+                        help="Modell für einen Bewohner, mehrfach möglich")
     parser.add_argument("--resume", metavar="LAUF-ID", help="abgebrochenen Lauf fortsetzen")
     args = parser.parse_args()
     if not 1 <= args.days <= world.MAX_DAYS:
         parser.error(f"1 bis {world.MAX_DAYS} Tage.")
-    folder = RUNS / args.resume if args.resume else create(args.model, args.days)
+    if args.resume and args.model_for:
+        parser.error("Die Modelle stehen beim Fortsetzen schon fest.")
+    models = dict.fromkeys(world.PEOPLE, args.model) | dict(args.model_for)
+    folder = RUNS / args.resume if args.resume else create(models, args.days)
     if not (folder / "lauf.json").exists():
         parser.error(f"Lauf nicht gefunden: {args.resume}")
     if json.loads((folder / "lauf.json").read_text("utf-8"))["rules"] != {p: world.rules(p) for p in world.PEOPLE}:
         parser.error("Dieser Lauf begann mit anderen Regeln und lässt sich nicht fortsetzen.")
-    print(f"Lauf {folder.name}\n", flush=True)
+    models = models_of(json.loads((folder / "lauf.json").read_text("utf-8")))
+    print(f"Lauf {folder.name}\n{', '.join(f'{p}: {m}' for p, m in models.items())}\n", flush=True)
     try:
         Settlement(folder).play()
     except (CallFailed, KeyboardInterrupt) as error:
