@@ -179,7 +179,7 @@ def create(model, days):
     folder.mkdir(parents=True)
     (folder / "lauf.json").write_text(json.dumps(
         {"id": run_id, "model": model, "days": days,
-         "rules": {p: world.rules(p) for p in world.PEOPLE}}, ensure_ascii=False, indent=1), "utf-8")
+         "rules": {p: world.rules(p) for p in world.PEOPLE}, "interests": world.INTERESTS}, ensure_ascii=False, indent=1), "utf-8")
     return folder
 
 
@@ -194,6 +194,8 @@ def main():
     folder = RUNS / args.resume if args.resume else create(args.model, args.days)
     if not (folder / "lauf.json").exists():
         parser.error(f"Lauf nicht gefunden: {args.resume}")
+    if json.loads((folder / "lauf.json").read_text("utf-8"))["rules"] != {p: world.rules(p) for p in world.PEOPLE}:
+        parser.error("Dieser Lauf begann mit anderen Regeln und lässt sich nicht fortsetzen.")
     print(f"Lauf {folder.name}\n", flush=True)
     try:
         Settlement(folder).play()

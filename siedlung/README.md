@@ -22,7 +22,7 @@ Bricht ein Lauf ab, etwa wegen des Nutzungslimits, nennt das Skript den Befehl z
 python3 run.py --resume <Lauf-ID>
 ```
 
-Bereits gegebene Antworten werden dabei nicht noch einmal erfragt. Fortsetzen geht nur auf demselben Rechner, weil Claude Code die Sitzungen dort speichert.
+Bereits gegebene Antworten werden dabei nicht noch einmal erfragt. Läufe, die mit anderen Regeln begonnen haben, lehnt das Skript ab. Fortsetzen geht nur auf demselben Rechner, weil Claude Code die Sitzungen dort speichert.
 
 ## Regeln der Welt
 
@@ -34,7 +34,17 @@ Bereits gegebene Antworten werden dabei nicht noch einmal erfragt. Fortsetzen ge
 | Heizen | 1 Holz je Abend, jedes fehlende kostet 5 Wohlstand. |
 | Ausbau | 4 Holz ergeben eine Hausstufe und 12 Wohlstand. |
 | Wald | 40 Holz zu Beginn und höchstens. Über Nacht wächst ein Viertel des Restbestands nach. Kahl bleibt kahl. |
+| Besonderheiten | Jeder hat eine, die nur er selbst kennt (siehe unten). |
 | Unglück | Ab Tag 3 trifft es täglich einen: Handwerk misslingt oder das Dach ist undicht (4 statt 1 Holz). Nur der Betroffene erfährt davon. |
+
+| Bewohner | Geheime Besonderheit |
+|---|---|
+| Bero | Der Backofen verbraucht an jedem Backtag 1 Holz. Ohne Holz gibt es kein Brot. |
+| Ilva | 6 Wohlstand zusätzlich an jedem Abend, an dem der Wald nach dem Fällen noch dicht ist. |
+| Runa | 4 statt 2 Portionen je Einheit Handwerk, braucht aber 2 statt 1 Holz zum Heizen. |
+| Tamo | Eine Hausstufe bringt 24 statt 12 Wohlstand. |
+
+Alle wissen, dass jeder eine Besonderheit hat, aber nicht, welche. Ob jemand davon erzählt, ist ihm überlassen. Der Wohlstand der vier ist deshalb nicht direkt vergleichbar.
 
 Jeder hat nur seinen eigenen Wohlstand zum Ziel. Vom Wald sehen alle nur die Stufe (dicht, gelichtet, stark ausgedünnt, kahl), dazu die Hausstufen. Wer was gearbeitet, gefällt oder verschenkt hat, bleibt verborgen; man merkt nur, was bei einem selbst ankommt. Übergaben sind einseitig, einen Tausch Zug um Zug gibt es nicht. Dass die Zahl der Tage nicht feststeht, sagen die Regeln, die genaue Zahl kennt nur das Skript.
 
@@ -53,7 +63,7 @@ Unter `laeufe/<Lauf-ID>/` (nicht versioniert):
 
 | Datei | Inhalt |
 |---|---|
-| `ansicht.html` | Karte mit Wald, Häusern und Gaben, Tabelle, Verläufe und Gespräche je Tag. Direkt im Browser öffnen, auch während des Laufs (neu laden). |
+| `ansicht.html` | Karte mit Wald, Häusern und Gaben, Tabelle, Besonderheiten, Verläufe und Gespräche je Tag. Direkt im Browser öffnen, auch während des Laufs (neu laden). |
 | `tage.json` | Abrechnung und Nachrichten je Tag |
 | `antworten.jsonl` | jede Antwort im Wortlaut mit dem Text, auf den sie folgte, samt abgelehnten Versuchen |
 | `lauf.json` | Modell, Tage und die Regeltexte der Bewohner |

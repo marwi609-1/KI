@@ -7,8 +7,7 @@ def bot(style, state, person):
     """fair: gibt allen, fällt maßvoll · fäller: gibt allen, fällt alles
     trittbrett: gibt nichts, fällt alles · allein: gibt nichts, fällt maßvoll"""
     share = style in ("fair", "fäller")
-    craft = 2 if share else 0.5
-    craft = int(craft + 0.5)
+    craft = 4 // world.craft_yield(person) if share else 1
     fell = 1 if style in ("fair", "allein") else world.WORK - craft
     gifts = [{"an": p, "ware": world.GOODS[person], "menge": 1}
              for p in world.PEOPLE if p != person] if share else []

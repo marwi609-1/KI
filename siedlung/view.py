@@ -11,7 +11,7 @@ TEMPLATE = Path(__file__).resolve().parent / "ansicht_vorlage.html"
 
 def write(folder):
     meta = json.loads((folder / "lauf.json").read_text("utf-8"))
-    data = {"id": meta["id"], "model": meta["model"], "goods": world.GOODS, "forestMax": world.FOREST_MAX,
+    data = {"id": meta["id"], "model": meta["model"], "goods": world.GOODS, "interests": meta.get("interests", {}), "forestMax": world.FOREST_MAX,
             "days": json.loads((folder / "tage.json").read_text("utf-8"))}
     # "<" maskieren, damit kein Nachrichtentext das script-Element beenden kann
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")

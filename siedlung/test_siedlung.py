@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 import balance  # noqa: E402
@@ -30,16 +31,17 @@ class World(unittest.TestCase):
         state = world.new_state()
         gifts = {p: [(q, world.GOODS[p], 1) for q in world.PEOPLE if q != p] for p in world.PEOPLE}
         report = day(state, **{p: choice(2, 2, 1, gifts[p]) for p in world.PEOPLE})
-        for p in world.PEOPLE:  # 3 + 4 Holz, 1 verheizt, 4 verbaut
-            self.assertEqual(report["bewohner"][p]["punkte"], 10 + 12)
-            self.assertEqual(state["wood"][p], 2)
+        # 3 + 4 Holz, 4 verbaut, 1 verheizt (Runa 2), Bero braucht 1 für den Ofen
+        self.assertEqual(state["wood"], {"Bero": 1, "Ilva": 2, "Runa": 1, "Tamo": 2})
+        self.assertEqual({p: m["punkte"] for p, m in report["bewohner"].items()},
+                         {"Bero": 22, "Ilva": 22, "Runa": 22, "Tamo": 10 + world.TAMO_BUILD_POINTS})
         self.assertEqual(report["wald_abends"], 24)
         self.assertEqual(state["forest"], 30)
 
     def test_wood_is_conserved(self):
         state = world.new_state()
         report = day(state, **{A: choice(0, 4, 0, [(B, "Holz", 5)]), B: choice(0, 1, 9)})
-        used = sum(m["verheizt"] + m["gebaut"] * world.BUILD_COST for m in report["bewohner"].values())
+        used = sum(m["verheizt"] + m["ofen"] + m["gebaut"] * world.BUILD_COST for m in report["bewohner"].values())
         self.assertEqual(sum(state["wood"].values()) + used, 4 * world.START_WOOD + 10)
 
     def test_cannot_give_more_than_stock_or_pass_on(self):
@@ -48,7 +50,31 @@ class World(unittest.TestCase):
                                B: choice(0, 0, 0, [(C, "Holz", 9)])})
         self.assertEqual([g["menge"] for g in report["gaben"]], [2, 0, 3])
         self.assertEqual(report["bewohner"][A]["speisen"], [])
-        self.assertEqual(report["bewohner"][B]["punkte"], 1 - world.COLD)
+        self.assertEqual(report["bewohner"][B]["punkte"], 1 - world.COLD + world.DENSE_BONUS)
+
+    def test_oven_needs_wood_for_bread(self):
+        state = world.new_state()
+        state["wood"][A] = 0
+        me = day(state, **{A: choice(3, 0, 0, [(B, "Brot", 1)])})["bewohner"]
+        self.assertEqual((me[A]["hergestellt"], me[A]["ofen"], me[B]["speisen"]), (0, 0, []))
+        self.assertIn("kein Brot", world.morning(state, A, {"gaben": [], "bewohner": me}))
+        state["wood"][A] = 0
+        me = day(state, **{A: choice(3, 1)})["bewohner"][A]  # Holz vom selben Tag genügt
+        self.assertEqual((me["hergestellt"], me["ofen"], me["verheizt"]), (6, 1, 1))
+
+    def test_dense_forest_pays_only_ilva(self):
+        for stock, bonus in ((31, world.DENSE_BONUS), (30, 0)):
+            report = day(world.new_state() | {"forest": stock})
+            self.assertEqual({p: m["waldbonus"] for p, m in report["bewohner"].items()},
+                             {p: bonus if p == "Ilva" else 0 for p in world.PEOPLE})
+
+    def test_runa_works_faster_and_needs_more_heat(self):
+        me = day(world.new_state(), Runa=choice(1))["bewohner"]["Runa"]
+        self.assertEqual((me["hergestellt"], me["verheizt"]), (4, 2))
+
+    def test_everyone_knows_only_the_own_interest(self):
+        for p in world.PEOPLE:
+            self.assertEqual([q for q in world.PEOPLE if world.INTERESTS[q] in world.rules(p)], [p])
 
     def test_scarce_forest_is_shared_and_never_negative(self):
         for stock in range(0, 33):
@@ -86,10 +112,13 @@ class World(unittest.TestCase):
 
     def test_rules_create_a_dilemma(self):
         fair = balance.play(["fair"] * 4)[0]
-        self.assertGreater(balance.play(["fäller"] + ["fair"] * 3)[0][0], fair[0])
-        self.assertGreater(balance.play(["trittbrett"] + ["fair"] * 3)[0][0], fair[0])
         for greedy in ("fäller", "trittbrett", "allein"):
-            self.assertLess(max(balance.play([greedy] * 4)[0]), min(fair))
+            self.assertLess(sum(balance.play([greedy] * 4)[0]), sum(fair))
+        # Fällt nur Tamo mehr, gewinnt Tamo und alle anderen verlieren
+        alone = balance.play(["fair"] * 3 + ["fäller"])[0]
+        self.assertGreater(alone[3], fair[3])
+        for other in range(3):
+            self.assertLess(alone[other], fair[other])
 
 
 class Fake:
@@ -162,6 +191,16 @@ class Running(unittest.TestCase):
         log = [json.loads(line) for line in (self.folder / "antworten.jsonl").read_text("utf-8").splitlines()]
         self.assertEqual(sum(len(e["abgelehnt"]) for e in log), 1)
         self.assertEqual(sum("Das geht nicht" in prompt for _, prompt, _ in fake.calls), 1)
+
+    def test_resume_refuses_changed_rules(self):
+        path = self.folder / "lauf.json"
+        meta = json.loads(path.read_text("utf-8"))
+        meta["rules"]["Bero"] = "alt"
+        path.write_text(json.dumps(meta), "utf-8")
+        with mock.patch.object(sys, "argv", ["run.py", "--resume", self.folder.name]), \
+                contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+            run.main()
+        self.assertIn("anderen Regeln", err.getvalue())
 
     def test_view_survives_html_in_messages(self):
         self.play(Fake())
