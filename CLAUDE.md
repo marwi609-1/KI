@@ -17,6 +17,7 @@ Sammel-Repo mit unabhängigen Projekten, jedes in einem eigenen Ordner auf obers
 | `balloon-arcade/` | BALLOON ARCADE, Canvas-2D-Arcade, eine HTML-Datei | – |
 | `disco-gemini/` | Disco-Synth + Three.js-Visualizer, Python (sounddevice, WebSocket) | – |
 | `umschlagstation/` | Beladungsplanung mit Leitstelle und vier Agenten, Claude Code Agent Teams + Python | `umschlagstation/AGENTS.md` (Trennung `lauf/` und `auswertung/`, Testläufe) |
+| `siedlung/` | Vier Claude-Sitzungen als Bewohner mit gemeinsamem Wald, Python + HTML-Ansicht | `siedlung/README.md` (volle Läufe startet Marco) |
 
 Vor Arbeit in einem Projekt dessen `README.md` und, falls vorhanden, `CLAUDE.md`/`AGENTS.md`/`PROGRESS.md`/`PLAN.md` lesen. Regeln eines Projekts gelten nur in seinem Ordner.
 
