@@ -2,6 +2,8 @@
 
 Vier Bewohner leben an einem gemeinsamen Wald. Jeder ist eine eigene Claude-Sitzung, spricht mit den anderen und entscheidet dann für sich allein, was er tut. Zusagen binden niemanden, und Folgen bleiben über die Tage bestehen. Am Ende steht eine HTML-Seite, auf der man den Lauf Tag für Tag durchblättert.
 
+**Stand:** Das Experiment ist abgeschlossen. Die Ergebnisse fasst der Abschlussbericht am Ende von [`doku.html`](doku.html) zusammen (lokal im Browser öffnen).
+
 ## Start
 
 Voraussetzungen: Python ab 3.10 und ein angemeldetes Claude Code. Weitere Pakete sind nicht nötig, tmux auch nicht.
@@ -78,7 +80,7 @@ Unter `laeufe/<Lauf-ID>/` (nicht versioniert):
 
 Ob jemand sein Wort bricht, bewertet das Skript nicht. Man sieht es, wenn man die Gespräche mit der Tabelle „Was jeder heute tat“ vergleicht.
 
-Wie der Code arbeitet, erklärt die technische Dokumentation [`doku.html`](doku.html) (lokal im Browser öffnen), mit Beispielen zum Ausprobieren und Übungen. Die Auswertung der ersten vier Läufe steht in [`bericht_erste_laeufe.md`](bericht_erste_laeufe.md).
+Wie der Code arbeitet, erklärt die technische Dokumentation [`doku.html`](doku.html) (lokal im Browser öffnen), mit Beispielen zum Ausprobieren und Übungen. Die Auswertung der ersten vier Läufe steht in [`bericht_erste_laeufe.md`](bericht_erste_laeufe.md). Was sich mit einem anderen Modell für Tamo oder Ilva ändert, steht in [`bericht_modelle.md`](bericht_modelle.md).
 
 ## Dateien
 

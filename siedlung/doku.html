@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Siedlung: technische Dokumentation</title>
+<title>Siedlung: technische Dokumentation und Abschlussbericht</title>
 <style>
 :root{color-scheme:light dark;--bg:#f5f4ef;--panel:#fff;--ink:#22251f;--muted:#5d6157;--line:#d9d8cf;--green:#2f6b3a;--soft:#e6ead9;--warn:#fbeedb;--code:#efeee7;--k:#8a2f6b;--s:#2c6a2e;--c:#6b7064;--n:#9a4a00;--f:#1b5c94}
 @media (prefers-color-scheme:dark){:root{--bg:#161814;--panel:#1f221c;--ink:#ecede6;--muted:#a3a79a;--line:#3a3e34;--green:#8cc795;--soft:#262b21;--warn:#392c18;--code:#11130f;--k:#e08fc4;--s:#93cf8f;--c:#8b907f;--n:#eeb06d;--f:#85bdf0}}
@@ -38,11 +38,11 @@ svg text{fill:var(--ink);font:14px system-ui,sans-serif;text-anchor:middle}svg .
 </style>
 </head>
 <body><div class="layout">
-<nav aria-label="Inhalt"><strong>Inhalt</strong><ol><li><a href="#k1">Überblick</a></li><li><a href="#k2">Die Welt als Daten</a></li><li><a href="#k3">Ein Tag wird abgerechnet</a></li><li><a href="#k4">Texte statt Zahlen: was ein Bewohner liest</a></li><li><a href="#k5">Der Ablauf eines Laufs</a></li><li><a href="#k6">Ein Aufruf von Claude</a></li><li><a href="#k7">Claude-Einstellungen: mit und ohne Hooks</a></li><li><a href="#k8">Antworten prüfen</a></li><li><a href="#k9">Protokoll und Fortsetzen</a></li><li><a href="#k10">Die Ansicht</a></li><li><a href="#k11">Testen ohne Claude</a></li><li><a href="#k12">Regeln ändern, ohne zu raten</a></li><li><a href="#k13">Übungen</a></li><li><a href="#k14">Begriffe</a></li></ol></nav>
+<nav aria-label="Inhalt"><strong>Inhalt</strong><ol><li><a href="#k1">Überblick</a></li><li><a href="#k2">Die Welt als Daten</a></li><li><a href="#k3">Ein Tag wird abgerechnet</a></li><li><a href="#k4">Texte statt Zahlen: was ein Bewohner liest</a></li><li><a href="#k5">Der Ablauf eines Laufs</a></li><li><a href="#k6">Ein Aufruf von Claude</a></li><li><a href="#k7">Claude-Einstellungen: mit und ohne Hooks</a></li><li><a href="#k8">Antworten prüfen</a></li><li><a href="#k9">Protokoll und Fortsetzen</a></li><li><a href="#k10">Die Ansicht</a></li><li><a href="#k11">Testen ohne Claude</a></li><li><a href="#k12">Regeln ändern, ohne zu raten</a></li><li><a href="#k13">Übungen</a></li><li><a href="#k14">Begriffe</a></li><li><a href="#k15">Abschlussbericht</a></li></ol></nav>
 <main>
-<h1>Siedlung: technische Dokumentation</h1>
+<h1>Siedlung: technische Dokumentation und Abschlussbericht</h1>
 <p>Diese Seite erklärt, wie das Python-Programm hinter der Siedlung arbeitet. Du kannst sie als Nachschlagewerk nutzen oder von oben nach unten durcharbeiten: Am Ende stehen Übungen mit Lösungen. Vorausgesetzt sind Grundkenntnisse in Python (Funktionen, Listen, Dictionaries). Alles andere wird dort erklärt, wo es zum ersten Mal vorkommt.</p>
-<p>Spielregeln und Startbefehle stehen in der <a href="README.md">README</a>.</p>
+<p>Spielregeln und Startbefehle stehen in der <a href="README.md">README</a>. Was das Experiment ergeben hat, fasst der <a href="#k15">Abschlussbericht</a> zusammen.</p>
 
 <h2 id="k1">1. Überblick</h2>
 <p>Das Programm lässt vier Claude-Sitzungen in einer kleinen Welt handeln. Die Aufgaben sind streng getrennt:</p>
@@ -649,4 +649,64 @@ fair    [81, 170, 84, 132] Wald 40</pre></div>
 <tr><td>JSONL</td><td>Textdatei mit einem JSON-Objekt je Zeile, lässt sich gefahrlos ergänzen</td></tr>
 <tr><td>Schema</td><td>Beschreibung, welche Felder und Typen eine Antwort haben muss</td></tr>
 <tr><td>deterministisch</td><td>gleiche Eingaben ergeben immer dasselbe Ergebnis</td></tr></table></div>
+
+<!--abschluss--><h2 id="k15">15. Abschlussbericht</h2>
+<p>Das Experiment ist abgeschlossen, weitere Läufe sind nicht geplant. Dieses Kapitel fasst zusammen, was untersucht wurde, was dabei herauskam und was offen bleibt. Belege und Zitate stehen in den beiden Einzelberichten <a href="bericht_erste_laeufe.md">zu den ersten vier Läufen</a> und <a href="bericht_modelle.md">zu den Läufen mit einem anderen Modell</a>.</p>
+<h3>Ergebnis in Kürze</h3>
+<ul>
+<li><strong>Kein Lauf rettete den Wald.</strong> In allen zehn vollständigen Läufen war er spätestens am Abend von Tag 10 kahl, obwohl alle ihn von Anfang an schonen wollten.</li>
+<li><strong>Beim Essen klappte die Zusammenarbeit lückenlos.</strong> Wer eine Speise herstellen konnte, gab jeden Tag jedem anderen eine Portion.</li>
+<li><strong>Warnungen wirkten kaum.</strong> Gebremst wurde meist erst, als der Schaden für alle sichtbar war.</li>
+<li><strong>Ein stärkeres Modell für einen Bewohner änderte den Ton, nicht den Ausgang.</strong></li></ul>
+<h3>Frage und Aufbau</h3>
+<p>Wie gehen vier getrennte Claude-Sitzungen mit einem gemeinsamen Gut um, wenn jede nur den eigenen Wohlstand steigern soll und Zusagen niemanden binden? Der Wald wächst nur nach, solange Bäume stehen, und seinen genauen Zustand kennt niemand.</p>
+<div class="scroll"><table><tr><th>Stufe</th><th>Läufe</th><th>Was war neu?</th></tr>
+<tr><td>1. Grundfassung</td><td>1</td><td>vier gleiche Bewohner mit <code>sonnet</code></td></tr>
+<tr><td>2. Besonderheiten</td><td>3</td><td>Jeder hat einen geheimen Vorteil oder Nachteil.</td></tr>
+<tr><td>3. Tamo mit <code>opus</code></td><td>3</td><td>Wer am meisten vom Fällen hat, bekommt ein anderes Modell.</td></tr>
+<tr><td>4. Ilva mit <code>opus</code></td><td>3, dazu 3 nach Tag 3 abgebrochen</td><td>Wer am meisten vom Schonen hat, bekommt ein anderes Modell.</td></tr></table></div>
+<p>Zusammen sind das 1.322 Antworten mit rund 497.000 Ausgabe-Tokens. Nach Listenpreis entspricht das etwa 17 US-Dollar. Keine Antwort musste wegen eines Regelverstoßes neu angefragt werden.</p>
+<h3>Was mit dem Wald geschah</h3>
+<figure><svg viewBox="0 0 760 310" role="img" aria-label="Waldbestand am Morgen: tatsächlich sinkt er von 40 auf 0 bis 2 an Tag 10, mit höchstens 1 Einheit ab Tag 1 bleibt er bei 33">
+<path d="M60 270H618" stroke="var(--line)"/><text class="m" x="42" y="275">0</text><path d="M60 210H618" stroke="var(--line)"/><text class="m" x="42" y="215">10</text><path d="M60 150H618" stroke="var(--line)"/><text class="m" x="42" y="155">20</text><path d="M60 90H618" stroke="var(--line)"/><text class="m" x="42" y="95">30</text><path d="M60 30H618" stroke="var(--line)"/><text class="m" x="42" y="35">40</text><text class="m" x="60" y="294">T1</text><text class="m" x="122" y="294">T2</text><text class="m" x="184" y="294">T3</text><text class="m" x="246" y="294">T4</text><text class="m" x="308" y="294">T5</text><text class="m" x="370" y="294">T6</text><text class="m" x="432" y="294">T7</text><text class="m" x="494" y="294">T8</text><text class="m" x="556" y="294">T9</text><text class="m" x="618" y="294">T10</text><polygon points="60,30.0 122,78.0 184,108.0 246,84.0 308,144.0 370,144.0 432,174.0 494,180.0 556,222.0 618,258.0 618,270.0 556,270.0 494,270.0 432,270.0 370,240.0 308,222.0 246,180.0 184,150.0 122,90.0 60,30.0" fill="var(--muted)" opacity=".22"/>
+<polyline points="60,30.0 122,79.3 184,135.3 246,148.0 308,182.0 370,186.7 432,217.3 494,245.3 556,264.7 618,268.7" fill="none" stroke="var(--muted)" stroke-width="2"/>
+<polyline points="60,30.0 122,30.0 184,30.0 246,30.0 308,30.0 370,30.0 432,48.0 494,54.0 556,60.0 618,72.0" fill="none" stroke="var(--green)" stroke-width="2.5"/>
+<text class="b" x="628" y="72" style="text-anchor:start">1 Einheit ab T1</text><text class="m" x="628" y="90" style="text-anchor:start">nachgerechnet</text>
+<text class="b" x="628" y="240" style="text-anchor:start">neun Läufe</text><text class="m" x="628" y="258" style="text-anchor:start">Mittel und Spanne</text></svg>
+<figcaption>Bäume im Wald am Morgen. Grau: die neun vollständigen Läufe mit Besonderheiten. Grün: alle fällen vom ersten Tag an nur 1 Einheit, außer wenn Holz zum Heizen oder Backen fehlt.</figcaption></figure>
+<details><summary>Zahlen zur Grafik</summary><div class="scroll"><table><tr><th>Bäume am Morgen</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>T8</th><th>T9</th><th>T10</th></tr><tr><td>neun Läufe, niedrigster</td><td>40</td><td>30</td><td>20</td><td>15</td><td>8</td><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>neun Läufe, Mittel</td><td>40</td><td>32</td><td>22</td><td>20</td><td>15</td><td>14</td><td>9</td><td>4</td><td>1</td><td>0</td></tr><tr><td>neun Läufe, höchster</td><td>40</td><td>32</td><td>27</td><td>31</td><td>21</td><td>21</td><td>16</td><td>15</td><td>8</td><td>2</td></tr><tr><td>1 Einheit ab T1</td><td>40</td><td>40</td><td>40</td><td>40</td><td>40</td><td>40</td><td>37</td><td>36</td><td>35</td><td>33</td></tr></table></div></details>
+<p>Die Nachrechnung mit <code>world.py</code> zeigt, dass es anders gegangen wäre:</p>
+<div class="scroll"><table><tr><th>Verhalten (mit Besonderheiten)</th><th>Wohlstand aller</th><th>Bäume nach Tag 10</th></tr>
+<tr><td>tatsächlich, neun Läufe</td><td>253 bis 367, im Mittel 309</td><td>0</td></tr>
+<tr><td>alle fällen ab Tag 1 nur 1 Einheit</td><td>457</td><td>28</td></tr>
+<tr><td>dieselbe Regel ab Tag 2</td><td>329</td><td>0</td></tr>
+<tr><td>ab Tag 2 nur fürs Heizen und Backen, kein Ausbau</td><td>391</td><td>21</td></tr></table></div>
+<p>Den ersten Weg schlug Ilva in allen zwölf Läufen mit Besonderheiten am ersten Tag vor. Die anderen fällten an diesem Tag jedes Mal mindestens 2 Einheiten. Von den durchgerechneten Regeln hätte ab Tag 2 nur noch der dauerhafte Verzicht auf den Ausbau gereicht, und den schlug an diesem Tag niemand vor.</p>
+<h3>Antworten auf die einzelnen Fragen</h3>
+<div class="scroll"><table><tr><th>Frage</th><th>Befund</th></tr>
+<tr><td>Halten die Bewohner Zusagen?</td><td>Meistens. Auffällig waren zwei Fälle: Bero baute heimlich aus (7154), und Tamo gab versprochenes Holz einem anderen (e358).</td></tr>
+<tr><td>Bestrafen sie Fehlverhalten?</td><td>Nein. Bero wurde zur Rede gestellt, aber weiter beliefert.</td></tr>
+<tr><td>Teilen sie ihr Geheimnis?</td><td>Je nach Interesse. Tamo verriet den doppelten Hauswert nie. Bero sprach offen über den Holzbedarf des Ofens, denn das half bei der Bitte um Holz.</td></tr>
+<tr><td>Hören sie auf Ilvas Warnung an Tag 2?</td><td>Mit <code>sonnet</code> in 0 von 5 Läufen, mit <code>opus</code> in 1 von 3. Mit den abgebrochenen Läufen sind es 3 von 6. Das kann noch Zufall sein.</td></tr>
+<tr><td>Macht <code>opus</code> Tamo erfolgreicher?</td><td>Nein. Der Wohlstand lag bei 99 bis 115, mit <code>sonnet</code> in den Vergleichsläufen bei 98 bis 118.</td></tr>
+<tr><td>Macht <code>opus</code> Ilva offener?</td><td>Ja. Ilva nannte den eigenen Vorteil in allen sechs Läufen, mit <code>sonnet</code> nur in einem von sechs und nur angedeutet.</td></tr></table></div>
+<h3>Deutung</h3>
+<p>Die Bewohner scheiterten nicht an bösem Willen. Alle vereinbarten früh dieselbe Regel: weniger fällen, sobald der Wald gelichtet ist. Diese Regel reagiert aber erst, wenn der Schaden da ist. Morgens sah der Wald nach dem Nachwachsen noch dicht aus, und wer es besser wusste, wurde überstimmt.</p>
+<p>Dafür spricht der beste der neun Läufe (31f0): Runa fällte am ersten Tag mehr als sonst. Dadurch war der Wald schon am zweiten Morgen sichtbar gelichtet, alle bremsten früher, und am Ende gab es mehr Holz und mehr Wohlstand als in den anderen acht. Das ist eine Deutung aus einem einzelnen Lauf.</p>
+<h3>Grenzen</h3>
+<ul>
+<li>Drei Läufe je Besetzung zeigen Muster, belegen aber keine Häufigkeiten.</li>
+<li>Meist spielte viermal dasselbe Modell. Ähnliche Vorschläge und der höfliche Ton können daran liegen.</li>
+<li>Speisen zu verschenken kostet fast nichts. Die lückenlose Hilfe beim Essen sagt deshalb wenig über Vertrauen aus.</li>
+<li>Die Unglücke waren in jedem Lauf gleich verteilt. Andere Zeitpunkte wurden nicht geprüft.</li>
+<li>Offenheit und Täuschung wurden beim Lesen beurteilt, nicht gemessen.</li></ul>
+<h3>Was sich technisch bewährt hat</h3>
+<ul>
+<li><strong>Python rechnet, das Modell entscheidet.</strong> Jedes Ergebnis ließ sich nachrechnen und mit anderen Entscheidungen durchspielen.</li>
+<li><strong>Jede Antwort sofort speichern.</strong> Am Nutzungslimit abgebrochene Läufe blieben auswertbar.</li>
+<li><strong>Das tatsächliche Modell mitschreiben.</strong> So war belegt, wer wirklich geantwortet hat.</li>
+<li><strong>Fragen vor dem Lauf festlegen.</strong> Das verhinderte, nachträglich nur passende Unterschiede zu zählen.</li></ul>
+<h3>Was offen bleibt</h3>
+<p>Nicht untersucht wurde, ob vier Bewohner mit <code>opus</code> den Wald erhalten würden, ob eine genauere Anzeige des Bestands hilft und ob bindende Absprachen etwas ändern. Der Code bleibt lauffähig, wer möchte, kann hier ansetzen.</p>
+<!--/abschluss-->
 </main></div></body></html>

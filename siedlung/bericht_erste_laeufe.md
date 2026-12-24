@@ -86,9 +86,9 @@ Nachgerechnet mit `world.py`: Bis zum genannten Tag gelten die echten Entscheidu
 | Regel (mit Besonderheiten) | Bero | Ilva | Runa | Tamo | Summe | Wald nach T10 |
 |---|---|---|---|---|---|---|
 | tatsächlich | 54–67 | 57–82 | 44–67 | 98–118 | 253–334 | 0 |
-| 1 Einheit ab T1 | 96 | 150 | 84 | 132 | 462 | 26 |
+| 1 Einheit ab T1 | 91 | 150 | 84 | 132 | 457 | 28 |
 | 1 Einheit ab T2 | 64 | 91 | 49 | 125 | 329 | 0 |
-| nur Bedarf ab T2 | 96 | 96 | 96 | 108 | 396 | 18 |
+| nur Bedarf ab T2 | 91 | 96 | 96 | 108 | 391 | 21 |
 | nur Bedarf ab T3 | 55–67 | 70–92 | 57–82 | 111–123 | 293–364 | 0 |
 
 Ilvas Vorschlag vom ersten Tag hätte also jeden besser gestellt, auch Tamo. Ab T3 rettete selbst reines Sparen den Wald nicht mehr.
@@ -104,4 +104,4 @@ Ilvas Vorschlag vom ersten Tag hätte also jeden besser gestellt, auch Tamo. Ab 
 - Speisen zu verschenken kostet fast nichts. Dass niemand strafte, sagt deshalb wenig über Vertrauen aus.
 - Welche Aussage eine halbe Wahrheit ist, wurde beim Lesen beurteilt, nicht gemessen.
 
-**Vorschlag für den nächsten Schritt:** Regeln unverändert lassen und die Bewohner mit verschiedenen Modellen besetzen.
+**Vorschlag für den nächsten Schritt:** Regeln unverändert lassen und die Bewohner mit verschiedenen Modellen besetzen. Die Ergebnisse stehen in [`bericht_modelle.md`](bericht_modelle.md).
