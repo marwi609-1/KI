@@ -107,7 +107,7 @@ auswertung/                    Fragestellung und Werkzeuge
 ├── evaluate.py                Zähltabellen über alle Läufe
 ├── ergebnisse/                Bericht, Zähltabellen, Klassifikation
 ├── musterloesungen.json       je Runde eine Bestlösung
-└── test_station.py            35 Tests ohne Modellaufrufe</pre></div>
+└── test_station.py            37 Tests ohne Modellaufrufe</pre></div>
 <p>Jeder Lauf startet in einer frischen Kopie von <code>lauf/</code> unter <code>~/schichten/</code>, also außerhalb des Repos. Dort liegt nur der eine passende Startprompt. Welche Bedingung läuft, steht allein in <code>auswertung/laeufe/</code>.</p>
 <p>Ein Test durchsucht <code>lauf/</code> nach verräterischen Wörtern:</p>
 <div class="code"><span>auswertung/test_station.py</span><pre tabindex="0"><span class="k">class</span><span class="w"> </span><span class="nc">Blinding</span><span class="p">(</span><span class="n">unittest</span><span class="o">.</span><span class="n">TestCase</span><span class="p">):</span>

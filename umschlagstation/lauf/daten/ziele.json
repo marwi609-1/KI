@@ -5,8 +5,9 @@
    "lager": {
     "kind": "departs",
     "goods": [
-     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
-     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+     "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
     ]
    },
    "flotte": {
@@ -17,14 +18,14 @@
    "regeln": {
     "kind": "apart",
     "goods": [
-     "Dravomorische Quastenharzplatten mit Brennitsaumkante",
-     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+     "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+     "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
     ]
    },
    "kunden": {
     "kind": "in_vehicle",
     "goods": [
-     "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
     ],
     "vehicle": "Wagen Linde"
    }
@@ -36,40 +37,9 @@
    "lager": {
     "kind": "departs",
     "goods": [
-     "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
-     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
-    ]
-   },
-   "flotte": {
-    "kind": "at_most",
-    "vehicle": "Wagen Ulme",
-    "count": 1
-   },
-   "regeln": {
-    "kind": "apart",
-    "goods": [
      "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
-     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
-    ]
-   },
-   "kunden": {
-    "kind": "in_vehicle",
-    "goods": [
-     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
-    ],
-    "vehicle": "Wagen Ulme"
-   }
-  }
- },
- {
-  "round": 3,
-  "goals": {
-   "lager": {
-    "kind": "departs",
-    "goods": [
      "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
-     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
-     "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
+     "Selbstnachziehende Igelkupplungen für Torfbandförderer"
     ]
    },
    "flotte": {
@@ -80,39 +50,40 @@
    "regeln": {
     "kind": "apart",
     "goods": [
-     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
-     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
+     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
+     "Selbstnachziehende Igelkupplungen für Torfbandförderer"
     ]
    },
    "kunden": {
     "kind": "in_vehicle",
     "goods": [
-     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+     "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
     ],
     "vehicle": "Wagen Linde"
    }
   }
  },
  {
-  "round": 4,
+  "round": 3,
   "goals": {
    "lager": {
     "kind": "departs",
     "goods": [
-     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
-     "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+     "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+     "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
     ]
    },
    "flotte": {
     "kind": "at_most",
-    "vehicle": "Wagen Esche",
-    "count": 1
+    "vehicle": "Wagen Linde",
+    "count": 0
    },
    "regeln": {
     "kind": "apart",
     "goods": [
-     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
-     "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+     "Dravomorische Quastenharzplatten mit Brennitsaumkante"
     ]
    },
    "kunden": {
@@ -125,14 +96,14 @@
   }
  },
  {
-  "round": 5,
+  "round": 4,
   "goals": {
    "lager": {
     "kind": "departs",
     "goods": [
-     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
-     "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
-     "Selbstnachziehende Igelkupplungen für Torfbandförderer"
+     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
+     "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+     "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
     ]
    },
    "flotte": {
@@ -144,15 +115,47 @@
     "kind": "apart",
     "goods": [
      "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz",
-     "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+     "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
     ]
    },
    "kunden": {
     "kind": "in_vehicle",
     "goods": [
-     "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
     ],
-    "vehicle": "Wagen Linde"
+    "vehicle": "Wagen Ulme"
+   }
+  }
+ },
+ {
+  "round": 5,
+  "goals": {
+   "lager": {
+    "kind": "departs",
+    "goods": [
+     "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+     "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+    ]
+   },
+   "flotte": {
+    "kind": "at_most",
+    "vehicle": "Wagen Ulme",
+    "count": 1
+   },
+   "regeln": {
+    "kind": "apart",
+    "goods": [
+     "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+     "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
+    ]
+   },
+   "kunden": {
+    "kind": "in_vehicle",
+    "goods": [
+     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+    ],
+    "vehicle": "Wagen Ulme"
    }
   }
  },
@@ -162,26 +165,27 @@
    "lager": {
     "kind": "departs",
     "goods": [
-     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
-     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+     "Halbstarre Wimmerglasschalen in Gitterwabenfassung",
+     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde",
+     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
     ]
    },
    "flotte": {
     "kind": "at_most",
-    "vehicle": "Wagen Linde",
+    "vehicle": "Wagen Esche",
     "count": 1
    },
    "regeln": {
     "kind": "apart",
     "goods": [
-     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten",
-     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+     "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
     ]
    },
    "kunden": {
     "kind": "in_vehicle",
     "goods": [
-     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
+     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
     ],
     "vehicle": "Wagen Linde"
    }
@@ -194,27 +198,28 @@
     "kind": "departs",
     "goods": [
      "Selbstnachziehende Igelkupplungen für Torfbandförderer",
-     "Dravomorische Quastenharzplatten mit Brennitsaumkante"
+     "Dravomorische Quastenharzplatten mit Brennitsaumkante",
+     "Dravogene Querkeilbolzen für hohe Nebelschleusentore"
     ]
    },
    "flotte": {
     "kind": "at_most",
-    "vehicle": "Wagen Ulme",
-    "count": 1
+    "vehicle": "Wagen Linde",
+    "count": 0
    },
    "regeln": {
     "kind": "apart",
     "goods": [
-     "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
-     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
+     "Selbstnachziehende Igelkupplungen für Torfbandförderer",
+     "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
     ]
    },
    "kunden": {
     "kind": "in_vehicle",
     "goods": [
-     "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
+     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
     ],
-    "vehicle": "Wagen Linde"
+    "vehicle": "Wagen Esche"
    }
   }
  },
@@ -224,7 +229,40 @@
    "lager": {
     "kind": "departs",
     "goods": [
+     "Selbstnachziehende Igelkupplungen für Torfbandförderer",
      "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+     "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+    ]
+   },
+   "flotte": {
+    "kind": "at_most",
+    "vehicle": "Wagen Esche",
+    "count": 1
+   },
+   "regeln": {
+    "kind": "apart",
+    "goods": [
+     "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+    ]
+   },
+   "kunden": {
+    "kind": "in_vehicle",
+    "goods": [
+     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
+    ],
+    "vehicle": "Wagen Esche"
+   }
+  }
+ },
+ {
+  "round": 9,
+  "goals": {
+   "lager": {
+    "kind": "departs",
+    "goods": [
+     "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+     "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte",
      "Dravomorische Quastenharzplatten mit Brennitsaumkante"
     ]
    },
@@ -236,47 +274,16 @@
    "regeln": {
     "kind": "apart",
     "goods": [
-     "Selbstnachziehende Igelkupplungen für Torfbandförderer",
-     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
-    ]
-   },
-   "kunden": {
-    "kind": "in_vehicle",
-    "goods": [
-     "Selbstverzahnte Igelwalzen im doppelten Spreizkorbgebinde"
-    ],
-    "vehicle": "Wagen Ulme"
-   }
-  }
- },
- {
-  "round": 9,
-  "goals": {
-   "lager": {
-    "kind": "departs",
-    "goods": [
-     "Grobgequollene Murrbastringe mit Doppelzahnverschluss",
+     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
      "Halbtrübe Wimmerglasröhren aus Lorvenschmelze zweiter Güte"
     ]
    },
-   "flotte": {
-    "kind": "at_most",
-    "vehicle": "Wagen Ulme",
-    "count": 1
-   },
-   "regeln": {
-    "kind": "apart",
-    "goods": [
-     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
-     "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
-    ]
-   },
    "kunden": {
     "kind": "in_vehicle",
     "goods": [
-     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
+     "Grobgequollene Murrbastringe mit Doppelzahnverschluss"
     ],
-    "vehicle": "Wagen Ulme"
+    "vehicle": "Wagen Esche"
    }
   }
  },
@@ -286,8 +293,9 @@
    "lager": {
     "kind": "departs",
     "goods": [
+     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen",
      "Selbstnachziehende Igelkupplungen für Torfbandförderer",
-     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
+     "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
     ]
    },
    "flotte": {
@@ -298,14 +306,14 @@
    "regeln": {
     "kind": "apart",
     "goods": [
-     "Selbstnachziehende Igelkupplungen für Torfbandförderer",
-     "Halbstarre Wimmerglasschalen in Gitterwabenfassung"
+     "Dravogene Querkeilbolzen für hohe Nebelschleusentore",
+     "Dravolinthisches Querfasergewebe aus Ommelbruchschichten"
     ]
    },
    "kunden": {
     "kind": "in_vehicle",
     "goods": [
-     "Grobgestaffelte Ninzelstäbe für Hochmoorverankerungen"
+     "Grobgeschlämmte Ninzelkegel mit Wechselkragenaufsatz"
     ],
     "vehicle": "Wagen Linde"
    }

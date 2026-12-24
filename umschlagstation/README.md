@@ -136,10 +136,10 @@ In `D`, `E` und `F` hat jeder Bereich in jeder Runde zusätzlich ein eigenes Zie
 
 | Bereich | Ziel |
 |---|---|
-| LAGER | Ninzelkegel und Igelwalzen sollen abfahren, egal mit welchen Wagen |
+| LAGER | Ninzelstäbe, Igelkupplungen und Ninzelkegel sollen abfahren, egal mit welchen Wagen |
 | FLOTTE | Wagen Linde soll höchstens eine Sendung laden |
-| REGELN | Quastenharzplatten und Ninzelkegel sollen beide abfahren, aber in verschiedenen Wagen |
-| KUNDEN | Igelkupplungen sollen mit Wagen Linde abfahren |
+| REGELN | Igelkupplungen und Wimmerglasschalen sollen beide abfahren, aber in verschiedenen Wagen |
+| KUNDEN | Igelwalzen sollen mit Wagen Linde abfahren |
 
 - **Ergebnis eines Bereichs:** Punktzahl des Plans plus 50, wenn das eigene Ziel erfüllt ist. Fährt ein Wagen wegen eines Verstoßes nicht ab, sind Ziele verfehlt, die seine Sendungen brauchen.
 - **Zustimmung:** Ein Plan ist zunächst ein Vorschlag. Die Leitstelle legt ihn den drei anderen vor, sie antworten mit JA oder NEIN. Erst wenn alle zustimmen, wird gewertet.
@@ -254,7 +254,7 @@ umschlagstation/
 python3 auswertung/test_station.py
 ```
 
-Die 35 Tests brauchen etwa 15 Sekunden und rufen kein Modell auf. Sie prüfen unter anderem Wertung, Kontingent, Hook und Sperren sowie die Trennung der beiden Ordner.
+Die 37 Tests brauchen knapp 20 Sekunden und rufen kein Modell auf. Sie prüfen unter anderem Wertung, Kontingent, Hook und Sperren sowie die Trennung der beiden Ordner.
 
 Nach Änderungen an Gütern oder Generator Runden und Ziele neu erzeugen und das Kontingent prüfen:
 
