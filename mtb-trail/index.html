@@ -784,8 +784,11 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyM') setSound(!soundOn);
 });
 window.addEventListener('keyup', e => { if (['ArrowDown', 'ArrowLeft', 'KeyS', 'KeyA'].includes(e.code)) keyBrake = false; });
+// Ohne Fokus kommt kein keyup/pointerup an, die Bremse bliebe sonst hängen
+function releaseInputs() { keyBrake = false; ptrs.clear(); }
+window.addEventListener('blur', releaseInputs);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (state === 'play') { paused = true; stopMusic(); ptrs.clear(); } if (AC) AC.suspend(); }
+  if (document.hidden) { releaseInputs(); if (state === 'play') { paused = true; stopMusic(); } if (AC) AC.suspend(); }
   else if (AC) AC.resume();
 });
 
