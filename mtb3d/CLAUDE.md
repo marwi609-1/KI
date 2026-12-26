@@ -23,6 +23,7 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 
 - Meter, Sekunden, Kilogramm, Newton. Tempo intern in m/s, Anzeige in km/h.
 - Y nach oben, Norden = −Z, Osten = +X. Bike-Vorwärts = lokales −Z.
+- Trail: `s` = waagerechter Weg vom Start, `u` = Abstand nach rechts. Blender (X Ost, Y Nord, Z oben) wird im Export umgerechnet.
 - Lenkung, Lenkwinkel und Schräglage: positiv = rechts. Quaternionen als `[x, y, z, w]`.
 - Anzeigename nur in `game/src/main.rs` und `web/index.html`, sonst überall `mtb3d`.
 - Schrift: Fira Sans SemiBold (OFL), auf Latin-1 reduziert. Bevys eingebaute Schrift hat keine Umlaute und bleibt aus.
@@ -46,6 +47,8 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 |---|---|
 | Tests | `cargo test --release` |
 | Lint | `cargo clippy --all-targets -- -D warnings` und `cargo clippy -p game --target wasm32-unknown-unknown --features dev -- -D warnings` |
+| Trail | `cargo run --release -p sim --example pruefen content/tracks/<id>.json` |
+| Blender-Add-on | siehe `tools/blender/README.md` |
 | Browser und Größe | siehe `README.md` |
 
 - `game` nur für `wasm32-unknown-unknown` bauen, für nativ fehlen auf dem Homeserver `pkg-config` und `libudev-dev`.

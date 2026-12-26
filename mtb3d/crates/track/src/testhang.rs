@@ -111,7 +111,7 @@ mod tests {
     #[test]
     fn geometrie_ist_vollstaendig() {
         let c = build();
-        for mesh in [&c.trail, &c.hill] {
+        for mesh in [&c.trail[0], &c.hill[0]] {
             assert_eq!(mesh.positions.len(), mesh.normals.len());
             assert_eq!(mesh.positions.len(), mesh.colors.len());
             assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
@@ -119,17 +119,21 @@ mod tests {
             assert!(max < mesh.positions.len());
         }
         // Oberseite zeigt nach oben.
-        assert!(c.trail.normals.iter().all(|n| n[1] > -0.01));
-        assert!(c.hill.normals.iter().all(|n| n[1] > 0.3));
+        assert!(c.trail[0].normals.iter().all(|n| n[1] > -0.01));
+        assert!(c.hill[0].normals.iter().all(|n| n[1] > 0.3));
         assert_eq!(c.checkpoints.len(), 8);
-        assert!(c.trail.indices.len() < 200_000, "{}", c.trail.indices.len());
+        assert!(
+            c.trail[0].indices.len() < 200_000,
+            "{}",
+            c.trail[0].indices.len()
+        );
     }
 
     #[test]
     fn hang_liegt_unter_dem_trail() {
         let c = build();
         let hill = |x: f32, z: f32| {
-            c.hill
+            c.hill[0]
                 .positions
                 .iter()
                 .filter(|p| (p[0] - x).abs() < 5.0 && (p[2] - z).abs() < 5.0)

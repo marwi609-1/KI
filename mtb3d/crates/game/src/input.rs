@@ -76,9 +76,13 @@ fn read_input(
     c.reset |= reset;
 }
 
-/// Tasten 1 bis 8 springen zu den Abschnitten des Testhangs, mit etwas Anlauftempo.
+/// Tasten 1 bis 8 springen zu den Checkpoints, F4 zum nächsten, mit etwas Anlauftempo.
 #[cfg(feature = "dev")]
-fn jump_to_section(keys: Res<ButtonInput<KeyCode>>, mut jump: ResMut<JumpTo>) {
+fn jump_to_section(
+    keys: Res<ButtonInput<KeyCode>>,
+    sim: Res<crate::sim_bridge::SimState>,
+    mut jump: ResMut<JumpTo>,
+) {
     const KEYS: [KeyCode; 8] = [
         KeyCode::Digit1,
         KeyCode::Digit2,
@@ -89,7 +93,13 @@ fn jump_to_section(keys: Res<ButtonInput<KeyCode>>, mut jump: ResMut<JumpTo>) {
         KeyCode::Digit7,
         KeyCode::Digit8,
     ];
-    if let Some(i) = KEYS.iter().position(|k| keys.just_pressed(*k)) {
+    let next = (sim.0.checkpoint() + 1) % sim.0.course().checkpoints.len();
+    let target = if keys.just_pressed(KeyCode::F4) {
+        Some(next)
+    } else {
+        KEYS.iter().position(|k| keys.just_pressed(*k))
+    };
+    if let Some(i) = target {
         jump.0 = Some((i, if i == 0 { 0.0 } else { 10.0 }));
     }
 }

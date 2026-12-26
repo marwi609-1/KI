@@ -1,7 +1,7 @@
-//! Szene: Testhang mit Bodentextur, Bäume, Himmel, Sonne, Nebel und der Ladevorgang.
+//! Szene: Strecke mit Bodentextur, Bäume, Himmel, Sonne, Nebel und der Ladevorgang.
 //!
 //! Noch schlicht: eine Bodentextur, Vertexfarben zur Orientierung, Bäume aus Grundkörpern. In
-//! Phase 2 und 3 kommen echtes Gelände und Modelle, deshalb stehen hier noch Zahlen im Code.
+//! Phase 3 kommen Untergründe und Modelle, deshalb stehen hier noch Zahlen im Code.
 
 use bevy::asset::{LoadState, RenderAssetUsages};
 use bevy::image::{
@@ -22,6 +22,7 @@ use sim::track::course::SurfaceMesh;
 
 use crate::look::{TrailMaterial, trail_material};
 use crate::sim_bridge::SimState;
+use crate::tracks::CourseRevision;
 use crate::{gpu_wait, mips};
 
 pub struct ScenePlugin;
@@ -41,6 +42,8 @@ impl Plugin for ScenePlugin {
                         matches!(*s, LoadStage::WarmUp { .. } | LoadStage::WaitForGpu { .. })
                     }),
                     apply_variant.run_if(resource_changed::<Variant>),
+                    spawn_ground.run_if(resource_changed::<CourseRevision>),
+                    spawn_trees.run_if(trees_outdated),
                 ),
             );
     }
@@ -161,6 +164,7 @@ impl LoadInfo {
 struct SceneAssets {
     /// Bodentexturen: Farbe, Normalen, AO/Rauheit/Metall.
     ground: [Handle<Image>; 3],
+    ground_material: Handle<TrailMaterial>,
     sky: Handle<Image>,
     diffuse: Handle<Image>,
     specular: Handle<Image>,
@@ -171,11 +175,13 @@ struct SceneAssets {
 #[derive(Component)]
 struct SceneTree;
 
+/// Trailband und Gelände der laufenden Strecke.
+#[derive(Component)]
+struct SceneGround;
+
 fn setup(
     mut commands: Commands,
-    sim: Res<SimState>,
     assets: Res<AssetServer>,
-    mut meshes: ResMut<Assets<Mesh>>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<TrailMaterial>>,
 ) {
@@ -212,14 +218,6 @@ fn setup(
         reflectance: 0.2,
         ..default()
     }));
-    let course = sim.0.course();
-    for surface in [&course.trail, &course.hill] {
-        commands.spawn((
-            Mesh3d(meshes.add(surface_mesh(surface))),
-            MeshMaterial3d(ground_material.clone()),
-        ));
-    }
-
     commands.spawn((
         DirectionalLight {
             color: Color::srgb(1.0, 0.86, 0.68),
@@ -241,6 +239,7 @@ fn setup(
     mips::generate(&mut leaf_image);
     commands.insert_resource(SceneAssets {
         ground,
+        ground_material,
         sky: assets.load("env/sky.jpg"),
         diffuse: assets.load("env/diffuse.ktx2"),
         specular: assets.load("env/specular.ktx2"),
@@ -269,13 +268,15 @@ fn finish_loading(
     mut info: ResMut<LoadInfo>,
     mut stage: ResMut<LoadStage>,
     mut meshes: ResMut<Assets<Mesh>>,
+    course: Res<CourseRevision>,
     mut cameras: Query<(Entity, &mut Camera), With<Camera3d>>,
 ) {
     let all = scene
         .ground
         .iter()
         .chain([&scene.sky, &scene.diffuse, &scene.specular]);
-    let mut waiting = false;
+    // Der Trail muss stehen, damit auch er hinter dem Ladebildschirm einmal gezeichnet wird.
+    let mut waiting = course.0 == 0;
     for handle in all {
         match server.load_state(handle) {
             LoadState::Loaded => {}
@@ -403,14 +404,9 @@ fn since_page_start_ms() -> f64 {
     0.0
 }
 
-#[allow(clippy::too_many_arguments)]
 fn apply_variant(
     mut commands: Commands,
     variant: Res<Variant>,
-    sim: Res<SimState>,
-    scene: Res<SceneAssets>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    trees: Query<Entity, With<SceneTree>>,
     cameras: Query<Entity, With<Camera3d>>,
     mut suns: Query<&mut DirectionalLight>,
 ) {
@@ -431,7 +427,45 @@ fn apply_variant(
             camera.remove::<Bloom>();
         }
     }
+}
 
+/// Zeichnet die Strecke neu, sobald eine andere läuft.
+fn spawn_ground(
+    mut commands: Commands,
+    revision: Res<CourseRevision>,
+    sim: Res<SimState>,
+    scene: Res<SceneAssets>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    old: Query<Entity, With<SceneGround>>,
+) {
+    if revision.0 == 0 {
+        return;
+    }
+    for entity in &old {
+        commands.entity(entity).despawn();
+    }
+    let course = sim.0.course();
+    for surface in course.trail.iter().chain(&course.hill) {
+        commands.spawn((
+            SceneGround,
+            Mesh3d(meshes.add(surface_mesh(surface))),
+            MeshMaterial3d(scene.ground_material.clone()),
+        ));
+    }
+}
+
+fn trees_outdated(variant: Res<Variant>, revision: Res<CourseRevision>) -> bool {
+    revision.0 > 0 && (variant.is_changed() || revision.is_changed())
+}
+
+fn spawn_trees(
+    mut commands: Commands,
+    variant: Res<Variant>,
+    sim: Res<SimState>,
+    scene: Res<SceneAssets>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    trees: Query<Entity, With<SceneTree>>,
+) {
     for tree in &trees {
         commands.entity(tree).despawn();
     }

@@ -3,7 +3,8 @@
 // Bildraten wertlos.
 //
 // Aufruf aus mtb3d/:  node e2e/smoke.mjs [dist-Verzeichnis] [--dev] [--bench]
-//   --dev    Dev-Build: zusätzlich Regler (F2) und jeden Abschnitt des Testhangs fotografieren
+//   --dev    Dev-Build: zusätzlich Regler (F2), Checkpoints und Testhang fotografieren und
+//            einen Trail per Ziehen übergeben (einmal gültig, einmal fehlerhaft)
 //   --gpu    echte GPU benutzen (Homeserver: integrierte AMD-Grafik), 1920 × 1080,
 //            ohne Begrenzung auf die Bildwiederholrate, also mit sichtbarer Reserve
 //   --bench  Dev-Build: Messfahrt (F6) komplett durchlaufen lassen
@@ -91,12 +92,37 @@ try {
     await shot("03-panel");
     await page.keyboard.press("F2");
     await page.keyboard.press("KeyR");
-    // Jeder Abschnitt des Testhangs kurz nach dem Anlauf.
-    for (let i = 2; i <= 8; i++) {
+    // Jeder Checkpoint kurz nach dem Anlauf.
+    for (let i = 2; i <= 6; i++) {
       await page.keyboard.press(`Digit${i}`);
       await page.waitForTimeout(1_600);
-      await shot(`04-abschnitt-${i}`);
+      await shot(`04-checkpoint-${i}`);
     }
+    await page.keyboard.press("Digit9");
+    await page.waitForTimeout(1_500);
+    await shot("04-testhang");
+
+    // Dateien ins Fenster ziehen, wie nach einem Export aus Blender.
+    const dropTrail = async (breakIt) => {
+      const result = waitLog(breakIt ? "Trail abgelehnt" : "Trail übernommen", 30_000);
+      await page.evaluate(async (broken) => {
+        const get = (end) => fetch(`assets/tracks/abschnitt1.${end}`);
+        const trail = await (await get("json")).json();
+        trail.display_name = "Gezogener Trail";
+        trail.features.find((f) => f.name === "Table").shape.top = 9;
+        if (broken) trail.points[100].pos[1] += 6;
+        const data = new DataTransfer();
+        data.items.add(new File([JSON.stringify(trail)], "abschnitt1.json"));
+        data.items.add(new File([await (await get("png")).blob()], "abschnitt1.png"));
+        window.dispatchEvent(new DragEvent("drop", { dataTransfer: data, cancelable: true }));
+      }, breakIt);
+      await result;
+      await page.waitForTimeout(1_500);
+    };
+    await dropTrail(true);
+    await shot("05-trail-abgelehnt");
+    await dropTrail(false);
+    await shot("05-trail-uebernommen");
     await page.keyboard.press("Enter");
   }
   if (bench) {
@@ -104,7 +130,7 @@ try {
     await page.keyboard.press("F6");
     await done;
     await page.waitForTimeout(1_000);
-    await shot("05-messung");
+    await shot("06-messung");
   }
 } catch (err) {
   failed = true;

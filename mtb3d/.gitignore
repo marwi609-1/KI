@@ -8,3 +8,4 @@
 *.blend
 *.blend1
 /dist-quick/
+__pycache__/

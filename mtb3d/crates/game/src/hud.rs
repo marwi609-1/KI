@@ -46,13 +46,15 @@ const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
      R letzter Checkpoint · Enter Neustart";
-const HELP_DEV: &str = "\n1–8 zu einem Abschnitt springen · F2 Regler · F6 Messfahrt";
+const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 9 Testhang oder Trail\n\
+     F2 Regler · F6 Messfahrt\n\
+     Trail aus Blender: JSON und PNG zusammen ins Fenster ziehen";
 
 /// Zeit bis zum schwarzen Bild nach dem Sturz und zurück in Sekunden.
 const FADE_OUT: f32 = 0.45;
 const FADE_IN: f32 = 0.35;
 
-fn crash_text(reason: CrashReason) -> &'static str {
+pub fn crash_text(reason: CrashReason) -> &'static str {
     match reason {
         CrashReason::HardLanding => "Zu hart gelandet",
         CrashReason::LeanLanding => "Schief gelandet",
@@ -204,7 +206,7 @@ fn fade(
     }
 }
 
-/// Bildrate als Mittel über eine halbe Sekunde und der Abschnitt des Testhangs.
+/// Bildrate als Mittel über eine halbe Sekunde und die Stelle auf dem Trail.
 fn update_status(
     time: Res<Time<Real>>,
     load: Res<LoadInfo>,
@@ -219,8 +221,10 @@ fn update_status(
         frames.2 = frames.0 as f32 / frames.1;
         (frames.0, frames.1) = (0, 0.0);
     }
+    let course = sim.0.course();
     let checkpoint = sim.0.checkpoint();
-    let name = sim.0.course().checkpoints[checkpoint].name;
+    let name = &course.checkpoints[checkpoint].name;
+    let along = sim.0.progress().0;
     let pad = if gamepads.is_empty() {
         ""
     } else {
@@ -228,9 +232,10 @@ fn update_status(
     };
     for mut t in &mut text {
         t.0 = format!(
-            "{:.0} FPS · {}{pad}\nAbschnitt {}: {name}",
+            "{:.0} FPS · {}{pad}\n{} · {along:.0} m · Checkpoint {}: {name}",
             frames.2,
             load.summary(),
+            course.name,
             checkpoint + 1
         );
     }

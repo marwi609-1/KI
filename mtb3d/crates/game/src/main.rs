@@ -15,8 +15,11 @@ mod look;
 mod mips;
 mod scene;
 mod sim_bridge;
+mod tracks;
 #[cfg(feature = "dev")]
 mod tuning;
+#[cfg(feature = "dev")]
+mod workshop;
 
 use bevy::asset::AssetMetaCheck;
 use bevy::prelude::*;
@@ -50,6 +53,7 @@ fn main() {
         sim_bridge::SimBridgePlugin,
         input::InputPlugin,
         look::LookPlugin,
+        tracks::TracksPlugin,
         scene::ScenePlugin,
         cockpit::CockpitPlugin,
         camera::EgoCameraPlugin,
@@ -57,7 +61,11 @@ fn main() {
     ));
 
     #[cfg(feature = "dev")]
-    app.add_plugins((tuning::TuningPlugin, bench::BenchPlugin));
+    app.add_plugins((
+        tuning::TuningPlugin,
+        bench::BenchPlugin,
+        workshop::WorkshopPlugin,
+    ));
 
     app.run();
 }

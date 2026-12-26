@@ -2,16 +2,17 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 1 (Fahrgefühl). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über einen Testhang von rund 690 m. Lenker, Arme, Bäume und Boden sind noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 2 (Trail aus Blender). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über einen ersten Trailabschnitt von 650 m, dazu gibt es den Testhang aus Phase 1. Lenker, Arme, Bäume und Boden sind noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
 | Pfad | Zweck |
 |---|---|
-| `crates/track` | Traildaten: Strecke aus Abschnitten, Testhang, Validierung (ohne Bevy) |
-| `crates/sim` | Simulation mit Rapier: Bike, Sturz, Checkpoints, Autopilot (ohne Bevy, läuft headless) |
+| `crates/track` | Traildaten: Dateiformat, Prüfung, Trailband, Gelände, Testhang (ohne Bevy) |
+| `crates/sim` | Simulation mit Rapier: Bike, Sturz, Checkpoints, Autopilot, Prüffahrt (ohne Bevy, läuft headless) |
 | `crates/game` | Bevy-App: Ego-Kamera, Eingabe, HUD, Szene; Entwicklerwerkzeuge hinter Feature `dev` |
-| `content/` | Bikewerte (`bikes/*.json`), Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
+| `content/` | Trails (`tracks/*.json` und `.png`), Bikewerte (`bikes/*.json`), Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
+| `tools/blender/` | Blender-Add-on für Trails, Anleitung in [`tools/blender/README.md`](tools/blender/README.md) |
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
 | `web/`, `e2e/` | Einstiegsseite, Browser-Smoke-Test, Größenprüfung |
 
@@ -62,7 +63,9 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | A (Süd) |
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
-| Zu einem Abschnitt springen (nur `dev`) | 1 bis 8 | – |
+| Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten | – |
+| Testhang oder Trail (nur `dev`) | 9 | – |
+| Trail aus Blender laden (nur `dev`) | JSON und PNG ins Fenster ziehen | – |
 | Regler für Bike und Kamera (nur `dev`) | F2 | – |
 | Messfahrt, ca. 1 Minute (nur `dev`) | F6 | – |
 | Grafikvariante wechseln (nur `dev`) | F7 | – |

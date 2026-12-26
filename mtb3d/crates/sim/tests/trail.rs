@@ -1,0 +1,87 @@
+//! Fahrtests auf dem Trail aus Blender (Abnahme Phase 2: Der Autopilot kommt ohne Sturz an).
+
+use sim::{Autopilot, BikeSpec, ControlInput, Pose, Sim, TICK_HZ, check_ride, track};
+use track::course::Course;
+
+fn course() -> Course {
+    let json = include_str!("../../../content/tracks/abschnitt1.json");
+    let png = include_bytes!("../../../content/tracks/abschnitt1.png");
+    let desc = track::schema::TrailDesc::from_json(json).unwrap();
+    track::trail::build(&desc, png).unwrap()
+}
+
+#[test]
+fn autopilot_kommt_in_jedem_tempo_an() {
+    std::thread::scope(|scope| {
+        // Unter 10 m/s reicht der Schwung nicht über den Double, das ist gewollt.
+        for max_speed in [10.0, 12.0, 14.0, 17.0] {
+            scope.spawn(move || {
+                let mut s = Sim::new(course(), BikeSpec::default());
+                let pilot = Autopilot {
+                    max_speed,
+                    ..Default::default()
+                };
+                let end = s.course().length - 20.0;
+                for _ in 0..150 * TICK_HZ {
+                    let input = pilot.drive(&s);
+                    s.step(&input);
+                    let at = s.progress().0;
+                    assert_eq!(s.state().crash, None, "Tempo {max_speed}, bei {at:.0} m");
+                    if at > end {
+                        return;
+                    }
+                }
+                panic!("Tempo {max_speed}: nur bis {:.0} m", s.progress().0);
+            });
+        }
+    });
+}
+
+#[test]
+fn pruefbericht_meldet_landungen() {
+    let report = check_ride(&course(), &BikeSpec::default());
+    assert_eq!(report.crash, None);
+    assert_eq!(report.stuck, Vec::<String>::new());
+    assert!(report.time.is_some_and(|t| (35.0..90.0).contains(&t)));
+    assert_eq!(report.jumps.len(), 3, "Table, Double, Drop");
+    for (name, runs) in &report.jumps {
+        assert_eq!(runs.len(), 3);
+        for run in &runs[1..] {
+            assert_eq!(run.crash, None, "{name} mit {} m/s", run.speed);
+        }
+        // Zu langsam über den Double endet im Gegenhang, alles andere rollt durch.
+        assert_eq!(runs[0].crash.is_some(), name == "Double", "{name}");
+        assert_eq!(runs[2].miss, 0.0, "{name}: schnell trifft die Landung");
+        assert!(runs[2].distance > runs[1].distance);
+    }
+}
+
+#[test]
+fn neben_dem_trail_traegt_das_gelaende() {
+    let mut s = Sim::new(course(), BikeSpec::default());
+    let here = s.course().at(150.0);
+    // 25 m links neben dem Trail, einen halben Meter über dem Boden.
+    let (x, z) = (
+        here.pos[0] - here.heading.cos() * 25.0,
+        here.pos[2] + here.heading.sin() * 25.0,
+    );
+    let ground = s.course().terrain.as_ref().unwrap().sample(x, z);
+    s.start_at(150.0, 0.0);
+    let rotation = s.bike_pose().rotation;
+    s.place(
+        Pose {
+            translation: [x, ground + 1.5, z],
+            rotation,
+        },
+        [0.0; 3],
+    );
+    for _ in 0..TICK_HZ {
+        s.step(&ControlInput {
+            brake: 1.0,
+            ..Default::default()
+        });
+    }
+    let [x, y, z] = s.bike_pose().translation;
+    let above = y - s.course().terrain.as_ref().unwrap().sample(x, z);
+    assert!((0.2..1.2).contains(&above), "{above} m über dem Gelände");
+}

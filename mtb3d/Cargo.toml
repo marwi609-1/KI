@@ -17,6 +17,8 @@ sim = { path = "crates/sim" }
 rapier3d = { version = "=0.36.1" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Höhenraster lesen. Dieselbe Version, die Bevy für PNG benutzt.
+png = "0.18"
 bevy = { version = "=0.20.1", default-features = false }
 
 [workspace.lints.rust]

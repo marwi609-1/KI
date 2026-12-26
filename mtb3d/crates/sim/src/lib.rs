@@ -9,6 +9,7 @@
 
 mod autopilot;
 mod bike;
+mod check;
 mod spec;
 
 use rapier3d::math::{Pose as RPose, Rotation, Vector};
@@ -17,9 +18,11 @@ use rapier3d::prelude::*;
 /// Traildaten (Crate `track`), damit `game` nur von `sim` abhängt.
 pub use track;
 use track::course::{Course, SurfaceMesh};
+use track::terrain::HeightGrid;
 
 pub use autopilot::Autopilot;
 use bike::Rider;
+pub use check::{JumpRun, RideReport, check_ride};
 pub use spec::{Air, BikeSpec, Body, Brake, CrashLimits, Drive, Pump, Steering, Suspension, Tires};
 
 /// Physik-Takt in Hertz.
@@ -135,8 +138,16 @@ impl Sim {
         let mut world = PhysicsWorld::new();
         world.gravity = Vector::new(0.0, -GRAVITY, 0.0);
         world.integration_parameters.dt = DT / SUBSTEPS as f32;
-        for mesh in [&course.trail, &course.hill] {
-            world.insert(RigidBodyBuilder::fixed(), terrain_collider(mesh));
+        for mesh in &course.trail {
+            world.insert(RigidBodyBuilder::fixed(), mesh_collider(mesh));
+        }
+        if let Some(grid) = &course.terrain {
+            let (body, collider) = grid_collider(grid);
+            world.insert(body, collider);
+        } else {
+            for mesh in &course.hill {
+                world.insert(RigidBodyBuilder::fixed(), mesh_collider(mesh));
+            }
         }
         for tree in &course.trees {
             let half = tree.height * 0.5;
@@ -234,15 +245,27 @@ impl Sim {
     /// Setzt das Bike an einen Checkpoint. Zu große Nummern führen zum letzten.
     pub fn go_to_checkpoint(&mut self, index: usize, speed: f32) {
         self.checkpoint = index.min(self.course.checkpoints.len() - 1);
-        let cp = &self.course.checkpoints[self.checkpoint];
-        self.along = cp.s;
+        self.put_on_trail(self.course.checkpoints[self.checkpoint].s, speed);
+    }
+
+    /// Setzt das Bike an eine beliebige Stelle des Trails, für Prüfung und Entwicklerwerkzeuge.
+    pub fn start_at(&mut self, s: f32, speed: f32) {
+        let passed = self.course.checkpoints.partition_point(|c| c.s <= s);
+        self.checkpoint = passed.saturating_sub(1);
+        self.put_on_trail(s, speed);
+    }
+
+    fn put_on_trail(&mut self, s: f32, speed: f32) {
+        let station = self.course.at(s);
+        self.along = s;
         self.across = 0.0;
-        let here = self.course.at(cp.s + 0.6).pos;
-        let back = self.course.at(cp.s - 0.6).pos;
+        let here = self.course.at(s + 0.6).pos;
+        let back = self.course.at(s - 0.6).pos;
         let slope = ((here[1] - back[1]) / 1.2).atan();
-        let rotation = Rotation::from_rotation_y(cp.heading) * Rotation::from_rotation_x(slope);
-        let position =
-            Vector::from_array(cp.pos) + rotation * Vector::Y * (self.spec.body.com_height + 0.02);
+        let rotation =
+            Rotation::from_rotation_y(station.heading) * Rotation::from_rotation_x(slope);
+        let position = Vector::from_array(station.pos)
+            + rotation * Vector::Y * (self.spec.body.com_height + 0.02);
         let body = &mut self.world.bodies[self.bike];
         body.set_position(RPose::from_parts(position, rotation), true);
         body.set_linvel(rotation * Vector::NEG_Z * speed, true);
@@ -330,7 +353,28 @@ impl Sim {
     }
 }
 
-fn terrain_collider(mesh: &SurfaceMesh) -> ColliderBuilder {
+/// Höhenraster als Kollision, mit denselben Dreiecken wie [`HeightGrid::sample`].
+fn grid_collider(grid: &HeightGrid) -> (RigidBodyBuilder, ColliderBuilder) {
+    // Rapier zählt Zeilen entlang Z und Spalten entlang X, mittig um den Ursprung.
+    let heights = rapier3d::parry::utils::Array2::from_fn(grid.rows, grid.cols, |r, c| {
+        grid.heights[r * grid.cols + c]
+    });
+    let size = [
+        (grid.cols - 1) as f32 * grid.cell,
+        (grid.rows - 1) as f32 * grid.cell,
+    ];
+    let center = Vector::new(
+        grid.origin[0] + size[0] * 0.5,
+        0.0,
+        grid.origin[1] + size[1] * 0.5,
+    );
+    (
+        RigidBodyBuilder::fixed().translation(center),
+        ColliderBuilder::heightfield(heights, Vector::new(size[0], 1.0, size[1])).friction(0.4),
+    )
+}
+
+fn mesh_collider(mesh: &SurfaceMesh) -> ColliderBuilder {
     let vertices = mesh.positions.iter().copied().map(Vector::from_array);
     ColliderBuilder::trimesh_with_flags(
         vertices.collect(),
@@ -354,4 +398,40 @@ fn insert_bike(world: &mut PhysicsWorld, spec: &BikeSpec) -> RigidBodyHandle {
             .friction(0.2),
     );
     handle
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Buckliges Raster ohne Trail: Kollision und `sample` müssen dieselbe Fläche ergeben.
+    #[test]
+    fn hoehenraster_und_kollision_stimmen_ueberein() {
+        let grid = HeightGrid {
+            origin: [-30.0, 10.0],
+            cell: 2.0,
+            cols: 21,
+            rows: 31,
+            heights: (0..21 * 31)
+                .map(|i| ((i * 7919) % 13) as f32 * 0.3 + (i / 21) as f32)
+                .collect(),
+        };
+        let mut world = PhysicsWorld::new();
+        let (body, collider) = grid_collider(&grid);
+        world.insert(body, collider);
+        world.step();
+        for i in 0..200 {
+            let (x, z) = (-29.5 + (i % 20) as f32 * 1.93, 10.7 + (i / 20) as f32 * 5.7);
+            let ray = Ray::new(Vector::new(x, 100.0, z), Vector::NEG_Y);
+            let (_, distance) = world
+                .cast_ray(&ray, 200.0, true, QueryFilter::default())
+                .expect("Gelände getroffen");
+            let expected = grid.sample(x, z);
+            assert!(
+                (100.0 - distance - expected).abs() < 0.01,
+                "({x}, {z}): Strahl {}, Raster {expected}",
+                100.0 - distance
+            );
+        }
+    }
 }

@@ -1,21 +1,22 @@
 //! Fahrbare Strecke als fertige Geometrie: Trailband, Hang, Bäume und Checkpoints.
 //!
-//! Eine Strecke entsteht aus einer Folge von [`Segment`]en (Länge, Kurve, Gefälle, Form).
-//! Phase 2 ersetzt die Segmente durch die Kurve aus Blender, Band und Hang bleiben.
+//! Der Testhang entsteht aus einer Folge von [`Segment`]en (Länge, Kurve, Gefälle, Form), echte
+//! Trails aus Dateien (siehe [`crate::trail`]). Querschnitt, Band und Hindernisse sind dieselben.
 //!
 //! Lagen auf dem Trail: `s` = Weg entlang der Mitte in Metern, `u` = Abstand nach rechts.
 
 use std::f32::consts::{PI, TAU};
 
+use crate::terrain::HeightGrid;
+
 /// Abstand der Stützstellen entlang der Mitte in Metern.
-const DS: f32 = 0.25;
+pub(crate) const DS: f32 = 0.25;
 /// Kurven, Gefälle und Querneigung gehen über diese Länge ineinander über.
 const BLEND: f32 = 6.0;
-/// Bis zu diesem Abstand von der Mitte ist das Band fahrbar.
+/// Bis zu diesem Abstand von der Mitte ist das Band des Testhangs fahrbar.
 pub const HALF_WIDTH: f32 = 8.0;
-/// Seitliche Ausdehnung der Hindernisse. Daneben kann man vorbeifahren.
-const FEATURE_FULL: f32 = 2.2;
-const FEATURE_END: f32 = 3.8;
+/// Größte Steigung im Profil einer Steilkurve (gut 40 Grad).
+const BERM_SLOPE: f32 = 0.85;
 /// Kantenlänge einer Zelle des Hangs in Metern.
 const HILL_CELL: f32 = 5.0;
 /// Abstand der Slalombäume in Metern.
@@ -43,9 +44,14 @@ pub enum Feature {
         gap: f32,
         landing: f32,
     },
-    /// Senkrechte Stufe nach unten am Ende des Segments.
+    /// Senkrechte Stufe nach unten am Ende des Segments. Der Trail bleibt danach tiefer.
     Drop {
         height: f32,
+    },
+    /// Rampe auf eine Kante, danach zurück auf die Höhe der Kurve.
+    Step {
+        height: f32,
+        ramp: f32,
     },
 }
 
@@ -114,9 +120,18 @@ pub struct Tree {
     pub yaw: f32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// Ein Hindernis auf dem Trail, für die Sprungprüfung.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Jump {
+    pub name: String,
+    /// Anfang der Absprungrampe.
+    pub s: f32,
+    pub feature: Feature,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Checkpoint {
-    pub name: &'static str,
+    pub name: String,
     pub s: f32,
     pub pos: [f32; 3],
     pub heading: f32,
@@ -124,39 +139,85 @@ pub struct Checkpoint {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Course {
+    /// Anzeigename.
+    pub name: String,
     pub stations: Vec<Station>,
-    pub trail: SurfaceMesh,
-    pub hill: SurfaceMesh,
+    /// Trailband, in Stücken, damit nur Sichtbares gezeichnet wird.
+    pub trail: Vec<SurfaceMesh>,
+    /// Umgebung, ebenfalls in Stücken. Bei Trails aus Dateien nur die Darstellung von `terrain`.
+    pub hill: Vec<SurfaceMesh>,
+    /// Höhenraster für die Kollision. Fehlt es, gelten die Netze in `hill`.
+    pub terrain: Option<HeightGrid>,
+    pub jumps: Vec<Jump>,
     pub trees: Vec<Tree>,
     pub checkpoints: Vec<Checkpoint>,
     pub length: f32,
 }
 
-/// Stützstelle mit allem, was den Querschnitt bestimmt.
-#[derive(Clone, Copy)]
-struct Row {
-    s: f32,
-    x: f32,
-    z: f32,
-    heading: f32,
-    curvature: f32,
-    /// Höhe ohne Hindernis.
-    base: f32,
-    /// Höhe des Hindernisses über `base`.
-    feature: f32,
-    /// Steilkurve mit Vorzeichen: positiv = Rechtskurve, also linker Rand hoch.
-    berm: f32,
-    side_slope: f32,
+/// Maße des Querschnitts, alle Abstände von der Mitte in Metern.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Profile {
+    /// Hindernisse haben bis zum ersten Wert volle Höhe und enden beim zweiten.
+    feature: (f32, f32),
+    /// Ab hier ist der Rand leicht hochgezogen.
+    rise: f32,
+    /// Ende des Bands.
+    pub band: f32,
+    /// Steilkurve: Beginn (nach außen gemessen) und Weg bis zur vollen Steigung.
+    berm: (f32, f32),
+    /// Bis hier wirkt die Querneigung.
+    tilt: f32,
 }
 
-fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
+impl Profile {
+    const TESTHANG: Self = Self {
+        feature: (2.2, 3.8),
+        rise: 4.0,
+        band: HALF_WIDTH,
+        berm: (-1.5, 5.0),
+        tilt: 6.0,
+    };
+
+    /// Trail mit der fahrbaren Breite `width` und drei Metern Rand auf jeder Seite.
+    pub fn for_width(width: f32) -> Self {
+        let half = width * 0.5;
+        Self {
+            feature: (half, half + 1.2),
+            rise: half + 0.3,
+            band: half + 3.0,
+            berm: (-half * 0.5, 3.5),
+            tilt: half + 3.0,
+        }
+    }
+}
+
+/// Stützstelle mit allem, was den Querschnitt bestimmt.
+#[derive(Clone, Copy)]
+pub(crate) struct Row {
+    pub s: f32,
+    pub x: f32,
+    pub z: f32,
+    pub heading: f32,
+    pub curvature: f32,
+    /// Höhe ohne Hindernis.
+    pub base: f32,
+    /// Höhe des Hindernisses über `base`.
+    pub feature: f32,
+    /// Steilkurve mit Vorzeichen: positiv = Rechtskurve, also linker Rand hoch.
+    pub berm: f32,
+    /// Querneigung in Grad, positiv = rechts tiefer.
+    pub side_slope: f32,
+    pub profile: Profile,
+}
+
+pub(crate) fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 
 impl Feature {
     /// Höhe über dem Trail an der Stelle `x` im Segment.
-    fn height(self, x: f32, segment: f32) -> f32 {
+    pub(crate) fn height(self, x: f32, segment: f32) -> f32 {
         let landing = |x: f32, height: f32, length: f32| {
             if (0.0..length).contains(&x) {
                 height * 0.5 * (1.0 + (PI * x / length).cos())
@@ -204,12 +265,35 @@ impl Feature {
             }
             // Die Stufe selbst steckt in der Grundhöhe, siehe `rows`.
             Self::Drop { .. } => 0.0,
+            Self::Step { height, ramp } => {
+                if x < ramp {
+                    height * smoothstep(0.0, ramp, x)
+                } else {
+                    0.0
+                }
+            }
+        }
+    }
+
+    /// Länge vom Anfang bis zum Ende des Hindernisses. Beim Testhang-Drop zählt das Segment.
+    pub fn length(self) -> f32 {
+        match self {
+            Self::Flat | Self::Drop { .. } => 0.0,
+            Self::Waves { length, .. } => length,
+            Self::Table {
+                ramp, top, landing, ..
+            } => ramp + top + landing,
+            Self::Double {
+                ramp, gap, landing, ..
+            } => ramp + gap + landing,
+            Self::Step { ramp, .. } => ramp,
         }
     }
 
     /// Stellen im Segment, an denen die Höhe springt.
-    fn edges(self) -> Vec<f32> {
+    pub(crate) fn edges(self) -> Vec<f32> {
         match self {
+            Self::Step { ramp, .. } => vec![ramp],
             Self::Double { ramp, gap, .. } => vec![ramp, ramp + gap],
             _ => Vec::new(),
         }
@@ -217,17 +301,18 @@ impl Feature {
 }
 
 /// Höhe des Querschnitts über der Grundhöhe.
-fn cross_section(row: &Row, u: f32) -> f32 {
-    let mut h =
-        row.feature * (1.0 - smoothstep(FEATURE_FULL, FEATURE_END, u.abs())).clamp(0.0, 1.0);
+pub(crate) fn cross_section(row: &Row, u: f32) -> f32 {
+    let p = &row.profile;
+    let mut h = row.feature * (1.0 - smoothstep(p.feature.0, p.feature.1, u.abs()));
     // Ränder leicht hochgezogen, damit man nicht ungewollt abkommt.
-    h += 0.05 * (u.abs() - 4.0).max(0.0).powi(2);
-    // Steilkurve: Parabel, außen gerade mit gut 40 Grad.
+    h += 0.05 * (u.abs() - p.rise).max(0.0).powi(2);
+    // Steilkurve: Parabel, außen gerade.
     let out = -u * row.berm.signum();
-    const K: f32 = 0.085;
-    let v = (out + 1.5).clamp(0.0, 5.0);
-    h += row.berm.abs() * (K * v * v + 2.0 * K * 5.0 * (out - 3.5).max(0.0));
-    h - row.side_slope.to_radians().tan() * u.clamp(-6.0, 6.0)
+    let (start, reach) = p.berm;
+    let v = (out - start).clamp(0.0, reach);
+    let straight = (out - start - reach).max(0.0);
+    h += row.berm.abs() * BERM_SLOPE * (v * v / (2.0 * reach) + straight);
+    h - row.side_slope.to_radians().tan() * u.clamp(-p.tilt, p.tilt)
 }
 
 fn rows(segments: &[Segment]) -> Vec<Row> {
@@ -285,6 +370,7 @@ fn rows(segments: &[Segment]) -> Vec<Row> {
             feature: seg.feature.height(local, seg.length),
             berm,
             side_slope,
+            profile: Profile::TESTHANG,
         };
         // An Kanten zwei Reihen an derselben Stelle: erst die Höhe davor, dann die danach.
         if seg.feature.edges().iter().any(|e| (e - local).abs() < 0.01) {
@@ -321,31 +407,46 @@ fn rows(segments: &[Segment]) -> Vec<Row> {
     out
 }
 
-/// Seitliche Stützstellen: feines Band, dann eine Böschung unter den Hang.
-fn columns() -> Vec<(f32, bool)> {
-    let mut u: Vec<(f32, bool)> = (-16..=16).map(|i| (i as f32 * 0.5, true)).collect();
-    u.insert(0, (-10.0, true));
-    u.insert(0, (-14.0, false));
-    u.push((10.0, true));
-    u.push((14.0, false));
-    u
+/// Seitliche Stützstelle des Bands.
+#[derive(Clone, Copy)]
+pub(crate) enum Column {
+    /// Anteil der Bandbreite, −1..=1.
+    Band(f32),
+    /// Abstand von der Mitte in Metern, auf der Höhe des Rands.
+    Edge(f32),
+    /// Böschung des Testhangs: Abstand von der Mitte, endet unter dem Hang.
+    Slope(f32),
+    /// Schürze: so weit außerhalb des Rands (mit Vorzeichen) und unter ihm in Metern.
+    Skirt(f32, f32),
 }
 
-fn trail_mesh(rows: &[Row]) -> SurfaceMesh {
-    let columns = columns();
+fn testhang_columns() -> Vec<Column> {
+    let mut c = vec![Column::Slope(-14.0), Column::Edge(-10.0)];
+    c.extend((-16..=16).map(|i| Column::Band(i as f32 / 16.0)));
+    c.extend([Column::Edge(10.0), Column::Slope(14.0)]);
+    c
+}
+
+pub(crate) fn trail_mesh(rows: &[Row], columns: &[Column]) -> SurfaceMesh {
     let mut mesh = SurfaceMesh::default();
     for row in rows {
         let (sin, cos) = row.heading.sin_cos();
-        for &(u, on_trail) in &columns {
-            let y = if on_trail {
-                row.base + cross_section(row, u.clamp(-HALF_WIDTH, HALF_WIDTH))
-            } else {
-                row.base - 4.0
+        let band = row.profile.band;
+        for column in columns {
+            let edge_height = |side: f32| row.base + cross_section(row, band.copysign(side));
+            let (u, y) = match *column {
+                Column::Band(part) => (part * band, row.base + cross_section(row, part * band)),
+                Column::Edge(u) => (u, edge_height(u)),
+                Column::Slope(u) => (u, row.base - 4.0),
+                Column::Skirt(out, down) => {
+                    ((band + out.abs()).copysign(out), edge_height(out) - down)
+                }
             };
             mesh.positions.push([row.x + cos * u, y, row.z - sin * u]);
             // Mitte hell und festgefahren, Rand dunkler und grüner, Hindernisse rötlich.
-            let edge = smoothstep(1.6, 4.5, u.abs());
-            let raised = if u.abs() < FEATURE_END {
+            let p = &row.profile;
+            let edge = smoothstep(p.feature.0 - 0.6, p.rise + 0.5, u.abs());
+            let raised = if u.abs() < p.feature.1 {
                 (row.feature * 1.5).clamp(0.0, 1.0)
             } else {
                 0.0
@@ -363,6 +464,26 @@ fn trail_mesh(rows: &[Row]) -> SurfaceMesh {
     grid_indices(&mut mesh, rows.len(), columns.len());
     mesh.normals = smooth_normals(&mesh);
     mesh
+}
+
+/// Teilt ein Gitternetz in Stücke von `step` Reihen. Normalen bleiben, damit keine Naht entsteht.
+pub(crate) fn split_rows(mesh: &SurfaceMesh, cols: usize, step: usize) -> Vec<SurfaceMesh> {
+    let rows = mesh.positions.len() / cols;
+    (0..rows - 1)
+        .step_by(step)
+        .map(|first| {
+            let last = (first + step).min(rows - 1);
+            let range = first * cols..(last + 1) * cols;
+            let mut part = SurfaceMesh {
+                positions: mesh.positions[range.clone()].to_vec(),
+                normals: mesh.normals[range.clone()].to_vec(),
+                colors: mesh.colors[range].to_vec(),
+                indices: Vec::new(),
+            };
+            grid_indices(&mut part, last - first + 1, cols);
+            part
+        })
+        .collect()
 }
 
 /// Dreiecke für ein Gitter aus `rows` Reihen (vorwärts) mit `cols` Punkten (nach rechts).
@@ -453,10 +574,10 @@ fn hill_mesh(rows: &[Row]) -> SurfaceMesh {
 }
 
 /// Kleiner Zufallsgenerator mit festem Startwert: Der Wald sieht immer gleich aus.
-struct Lcg(u32);
+pub(crate) struct Lcg(pub u32);
 
 impl Lcg {
-    fn next(&mut self) -> f32 {
+    pub fn next(&mut self) -> f32 {
         self.0 = self.0.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         (self.0 >> 8) as f32 / (1 << 24) as f32
     }
@@ -510,6 +631,18 @@ fn plant_trees(rows: &[Row], segments: &[Segment]) -> Vec<Tree> {
     trees
 }
 
+/// Mittellinie für Fortschritt, Autopilot und Checkpoints.
+pub(crate) fn stations(rows: &[Row]) -> Vec<Station> {
+    rows.iter()
+        .map(|r| Station {
+            s: r.s,
+            pos: [r.x, r.base + cross_section(r, 0.0), r.z],
+            heading: r.heading,
+            curvature: r.curvature,
+        })
+        .collect()
+}
+
 impl Course {
     /// Baut die Strecke. Liefert alle gefundenen Fehler statt halb fertiger Geometrie.
     pub fn build(segments: &[Segment]) -> Result<Self, Vec<String>> {
@@ -518,22 +651,16 @@ impl Course {
             return Err(errors);
         }
         let rows = rows(segments);
-        let stations: Vec<Station> = rows
-            .iter()
-            .map(|r| Station {
-                s: r.s,
-                pos: [r.x, r.base + cross_section(r, 0.0), r.z],
-                heading: r.heading,
-                curvature: r.curvature,
-            })
-            .collect();
         let mut course = Self {
-            trail: trail_mesh(&rows),
-            hill: hill_mesh(&rows),
+            name: "Testhang".into(),
+            trail: vec![trail_mesh(&rows, &testhang_columns())],
+            hill: vec![hill_mesh(&rows)],
             trees: plant_trees(&rows, segments),
             checkpoints: Vec::new(),
+            terrain: None,
+            jumps: Vec::new(),
             length: rows.last().map_or(0.0, |r| r.s),
-            stations,
+            stations: stations(&rows),
         };
         let mut at = 0.0f32;
         for seg in segments {
@@ -542,7 +669,7 @@ impl Course {
                 let s = at.max(3.0);
                 let here = course.at(s);
                 course.checkpoints.push(Checkpoint {
-                    name: seg.name,
+                    name: seg.name.into(),
                     s,
                     pos: here.pos,
                     heading: here.heading,
@@ -598,16 +725,7 @@ fn validate(segments: &[Segment]) -> Vec<String> {
         if !(-10.0..=35.0).contains(&s.grade) {
             errors.push(format!("{name}: Gefälle {} % unzulässig", s.grade));
         }
-        let needed = match s.feature {
-            Feature::Flat | Feature::Drop { .. } => 0.0,
-            Feature::Waves { length, .. } => length,
-            Feature::Table {
-                ramp, top, landing, ..
-            } => ramp + top + landing,
-            Feature::Double {
-                ramp, gap, landing, ..
-            } => ramp + gap + landing,
-        };
+        let needed = s.feature.length();
         if needed > s.length {
             errors.push(format!("{name}: Hindernis passt nicht in das Segment"));
         }

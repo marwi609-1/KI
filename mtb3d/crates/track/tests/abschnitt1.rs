@@ -1,0 +1,164 @@
+//! Prüft den Trail aus Blender und die Fehlermeldungen für nicht fahrbare Änderungen.
+
+use track::course::Course;
+use track::schema::{FeatureDesc, ShapeDesc, TrailDesc};
+use track::trail::build;
+
+const JSON: &str = include_str!("../../../content/tracks/abschnitt1.json");
+const PNG: &[u8] = include_bytes!("../../../content/tracks/abschnitt1.png");
+
+fn desc() -> TrailDesc {
+    TrailDesc::from_json(JSON).unwrap()
+}
+
+/// Baut mit einer Änderung und liefert alle Fehler in einer Zeile.
+fn errors(change: impl FnOnce(&mut TrailDesc)) -> String {
+    let mut d = desc();
+    change(&mut d);
+    build(&d, PNG).map_or_else(|e| e.join(" | "), |_| String::new())
+}
+
+fn course() -> Course {
+    build(&desc(), PNG).unwrap()
+}
+
+#[test]
+fn abschnitt_ist_vollstaendig() {
+    let c = course();
+    assert!((550.0..750.0).contains(&c.length), "{}", c.length);
+    assert!(c.checkpoints.len() >= 5);
+    assert_eq!(c.jumps.len(), 4);
+    for mesh in c.trail.iter().chain(&c.hill) {
+        assert_eq!(mesh.positions.len(), mesh.normals.len());
+        assert_eq!(mesh.positions.len(), mesh.colors.len());
+        assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
+        let max = *mesh.indices.iter().flatten().max().unwrap() as usize;
+        assert!(max < mesh.positions.len());
+    }
+    assert!(c.hill.iter().flat_map(|m| &m.normals).all(|n| n[1] > 0.0));
+    // Kein Checkpoint kurz vor oder auf einer Schanze.
+    for cp in &c.checkpoints {
+        for j in &c.jumps {
+            assert!(!(j.s - 30.0..j.s + 5.0).contains(&cp.s), "{}", cp.name);
+        }
+    }
+}
+
+#[test]
+fn gelaende_sticht_nicht_durch_das_band_und_schliesst_am_rand_an() {
+    let c = course();
+    let grid = c.terrain.as_ref().unwrap();
+    let cols = 23;
+    let mut widest = 0.0f32;
+    for mesh in &c.trail {
+        for row in mesh.positions.chunks_exact(cols) {
+            for p in &row[1..cols - 1] {
+                let ground = grid.sample(p[0], p[2]);
+                assert!(ground < p[1] + 0.02, "Gelände {ground} über Band {p:?}");
+            }
+            for p in [row[1], row[cols - 2]] {
+                widest = widest.max(p[1] - grid.sample(p[0], p[2]));
+            }
+        }
+    }
+    // Die Schürze reicht 1,5 m unter den Rand, so bleibt nirgends ein Spalt offen.
+    assert!(widest < 1.3, "Spalt am Rand {widest} m");
+}
+
+#[test]
+fn baeume_stehen_neben_dem_trail_und_auf_dem_boden() {
+    let c = course();
+    let grid = c.terrain.as_ref().unwrap();
+    let set_by_hand = desc().trees.len();
+    assert!(c.trees.len() > 200);
+    for t in &c.trees[set_by_hand..] {
+        let near = c
+            .stations
+            .iter()
+            .map(|s| (s.pos[0] - t.pos[0]).hypot(s.pos[2] - t.pos[2]))
+            .fold(f32::MAX, f32::min);
+        assert!(near > 6.0, "Baum {near} m neben der Mitte");
+        assert!((grid.sample(t.pos[0], t.pos[2]) - t.pos[1]).abs() < 0.5);
+    }
+}
+
+#[test]
+fn gleiche_datei_gleiche_strecke() {
+    assert_eq!(course(), course());
+}
+
+#[test]
+fn unfahrbare_aenderungen_werden_benannt() {
+    assert_eq!(errors(|_| ()), "");
+    assert!(errors(|d| d.points[100].pos[1] += 6.0).contains("Zu steil"));
+    assert!(errors(|d| d.points[60].width = 12.0).contains("Breite"));
+    assert!(errors(|d| d.points.truncate(20)).contains("nötig sind 80 m"));
+    assert!(
+        errors(|d| {
+            for p in &mut d.points {
+                p.pos[0] += 500.0;
+            }
+        })
+        .contains("verlässt")
+    );
+    assert!(errors(|d| d.features[1].s = 110.0).contains("Kurve"));
+    assert!(errors(|d| d.features[0].s = 5.0).contains("zu nah an Start"));
+    assert!(
+        errors(|d| {
+            let s = d.features[1].s + 10.0;
+            d.features.push(FeatureDesc {
+                name: "Zweiter".into(),
+                s,
+                shape: ShapeDesc::Drop {
+                    height: 1.0,
+                    ramp: 6.0,
+                },
+            });
+        })
+        .contains("überlappen")
+    );
+    assert!(
+        errors(|d| {
+            d.features[1].shape = ShapeDesc::Table {
+                height: 3.0,
+                ramp: 4.0,
+                top: 5.0,
+                landing: 10.0,
+            };
+        })
+        .contains("Rampe zu steil")
+    );
+}
+
+#[test]
+fn enge_kehre_und_kreuzung_werden_gemeldet() {
+    // Haken mit 3 m Radius, danach zurück neben die eigene Spur.
+    let text = errors(|d| {
+        let start = d.points[0];
+        d.features.clear();
+        d.trees.clear();
+        d.points = (0..120)
+            .map(|i| {
+                let mut p = start;
+                let i = i as f32;
+                let (x, z) = if i < 60.0 {
+                    (0.0, -2.0 * i)
+                } else {
+                    (6.0, -118.0 + 2.0 * (i - 60.0))
+                };
+                p.pos = [x, start.pos[1] - i * 0.2, z];
+                p
+            })
+            .collect();
+    });
+    assert!(text.contains("Kurve zu eng"), "{text}");
+    assert!(text.contains("zu nahe"), "{text}");
+}
+
+#[test]
+fn kaputte_dateien_werden_abgelehnt() {
+    assert!(TrailDesc::from_json(&JSON.replace("\"id\"", "\"idd\"")).is_err());
+    assert!(TrailDesc::from_json("{").is_err());
+    let broken = build(&desc(), &PNG[..200]).unwrap_err().join("");
+    assert!(broken.contains("Gelände"), "{broken}");
+}

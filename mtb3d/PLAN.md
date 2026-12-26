@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, Fahren auf Zeit. Rust, WebAssembly, Bevy (WebGL2), Rapier. Eigenständiges Projekt, nicht zu verwechseln mit `mtb-trail/`.
 
-**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“).
+**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“). Phase 2 ist gebaut, die Abnahme durch Marco steht aus.
 
 **Ideengeber** ist Descenders (Nintendo Switch), und zwar nur für das Fahrgefühl: schnell, verzeihend, flüssig, große Sprünge. Nicht übernommen werden Name, Strecken, Look, Fortschrittssystem und zufällig erzeugte Strecken.
 
@@ -96,7 +96,7 @@ Tasten kennen nur an oder aus. Lenkung, Gewicht und Bremse werden deshalb in `si
 
 | Teil | Format | Festlegung |
 |---|---|---|
-| Gelände | 16-Bit-PNG, Graustufen | ca. 1 × 1 km, 1 m Raster (1025 × 1025). Der Trail führt in Kehren hinunter. Das gröbere Raster reicht, weil das Trailband ein eigenes feines Mesh hat. 8 Bit reicht nicht: bei 330 m Höhenunterschied wären die Stufen rund 1,3 m hoch |
+| Gelände | 16-Bit-PNG, Graustufen | 1 × 1,5 km, 2 m Raster (513 × 769, 0,3 MB). Größe und Raster stehen in der JSON-Datei. Der Trail führt in Kehren hinunter. Das grobe Raster reicht, weil das Trailband ein eigenes feines Mesh hat. 8 Bit reicht nicht: bei 330 m Höhenunterschied wären die Stufen rund 1,3 m hoch |
 | Trail | JSON-Kurve | Position, Höhe, Breite, Querneigung, Untergrund. Offen vom Start bis zum Ziel |
 | Trailband | aus der Kurve erzeugt | Eigenes, feineres Mesh mit Steilkurvenprofil. Das Gelände wird darunter abgesenkt, die Ränder werden angeglichen. In Stücke von ca. 50 m geteilt, damit nur Sichtbares gezeichnet wird |
 | Schanzen | JSON-Objekte | Table, Double, Drop, Welle mit Länge, Höhe, Breite und Absprungradius. `track` erzeugt daraus Darstellung **und** Kollision. Grund: Eine Heightmap kann keine Überhänge und kaum scharfe Kanten |
@@ -104,7 +104,7 @@ Tasten kennen nur an oder aus. Lenkung, Gewicht und Bremse werden deshalb in `si
 | Bäume, Felsen | JSON | Position, Drehung, Größe, Modell. Aus der Dichtemaske mit festem Startwert verteilt, nur Einzelstücke von Hand. Kollision als Zylinder oder Kugel, nur nahe am Trail |
 
 - In Blender entstehen Gelände, Kurve (Radius = Breite, Tilt = Querneigung) und Platzhalterobjekte für Schanzen und Bäume. Ein Aufruf exportiert alles.
-- Das Skript bekommt wie bei `trucks` einen Selbsttest ohne Blender. Blender ist auf dem Homeserver nicht installiert, den echten Export startet Marco.
+- Das Add-on hat einen Selbsttest ohne Blender und einen Test in echtem Blender, geprüft mit 4.2 und 5.3 (Python-Modul `bpy`, nicht dauerhaft installiert). Anleitung: `tools/blender/README.md`.
 - `track::validate()` prüft jede Datei: Gefälle, Kurvenradius, Mindestbreite, Schanzen auf dem Trail, Trail innerhalb des Geländes.
 - Eine Sprungprüfung in `sim` fährt jede Schanze mit langsamem, normalem und schnellem Tempo an und meldet, wo das Bike landet.
 
@@ -287,6 +287,16 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 - Erster **Abschnitt von ca. 600 m** (rund 1 Minute), noch mit einfachen Farben. Er wird später Teil des ganzen Trails. Das Geländeformat hat schon die volle Größe.
 - Checkpoints entstehen automatisch ca. alle 100 m entlang der Kurve. Mit F4 (Dev) springt man zu jedem davon.
 - **Abnahme:** Marco ändert in Blender eine Kurve und eine Schanze und fährt das Ergebnis nach höchstens 15 Minuten ohne Codeänderung, gerechnet ohne Build. Der Autopilot kommt ohne Sturz ans Ende des Abschnitts.
+
+**Stand Phase 2 (26.12.2026):** gebaut, Abnahme durch Marco offen.
+
+- Blender-Add-on mit Startszene, Schanzen, Prüfung und Export (0,6 s). JSON und PNG ins Spielfenster ziehen, sofort fahren, ohne Build.
+- Abschnitt 1: 650 m, 105 m Höhe, 16 % Gefälle, Wellen, Table, Double, Drop, zwei Kehren, Slalom. Der Autopilot kommt mit 36 bis 61 km/h ohne Sturz an, normal nach 51 s.
+- Gelände wird unter dem Band abgesenkt und am Rand angeglichen, auch zwischen zwei Kehren. Ein Test prüft, dass es nirgends durchsticht und kein Spalt offen bleibt.
+- Sprungprüfung mit 29, 40 und 50 km/h. Sie prüft auch, ob der Anlauf von jedem Checkpoint reicht. So fiel auf, dass man nach einem Sturz am Double festhing: Neustart jetzt mit 25 statt 14 km/h, kürzere Lücke.
+- Bäume stehen näher am Trail (ab 1,5 m neben dem Rand statt rund 7 m), damit das Tempo sichtbar wird.
+- Messung Server (alles an, 1920 × 1080): 63,4 FPS, 95 %: 29,5 ms, 99 %: 39,1 ms. Der 95-%-Wert liegt damit knapp über der Eingreifgrenze von 28 ms, ohne Bloom sind es 27,0 ms. Die Ursache der Spitzen ist vor Phase 3 zu klären. Test-Build 28,7 MB, größte Datei 26,7 von 31,5 MB.
+- Noch nicht enthalten: Masken für Fels, Wurzeln und Baumdichte. Sie kommen mit den Untergründen in Phase 3.
 
 ### Phase 3: Grafik-Look
 

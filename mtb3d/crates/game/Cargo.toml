@@ -12,7 +12,7 @@ workspace = true
 
 [features]
 default = []
-# Entwicklerwerkzeuge: Messfahrt (F6), Kamera-Panel (F2). Nie im veröffentlichten Build.
+# Entwicklerwerkzeuge: Messfahrt (F6), Regler (F2), Trail aus Blender laden. Nie im veröffentlichten Build.
 dev = ["dep:bevy_egui"]
 
 [dependencies]
@@ -63,5 +63,9 @@ web-sys = { version = "0.3", features = [
   "Window", "Performance", "Event", "EventTarget",
   # Abfrage, ob die Grafikkarte fertig ist (gpu_wait.rs).
   "Document", "Element", "HtmlCanvasElement", "WebGl2RenderingContext", "WebGlSync",
+  # Dateien ins Fenster ziehen (workshop.rs).
+  "DragEvent", "DataTransfer", "File", "FileList", "Blob",
 ] }
 wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"

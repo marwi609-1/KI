@@ -193,7 +193,7 @@ fn measure(
         })
         .unwrap_or_default();
     bench.report = Some(format!(
-        "{} · Phase 1\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
+        "{} · Phase 2\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
         crate::GAME_TITLE,
         adapter.name,
         adapter.backend,

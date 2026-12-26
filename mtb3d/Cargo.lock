@@ -2924,8 +2924,10 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_egui",
+ "js-sys",
  "sim",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
 
@@ -5699,6 +5701,7 @@ dependencies = [
 name = "track"
 version = "0.1.0"
 dependencies = [
+ "png",
  "serde",
  "serde_json",
 ]
