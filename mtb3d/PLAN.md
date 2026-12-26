@@ -397,7 +397,8 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   | ohne Gras | 54,3 | 34,0 |
 
   - Beide liegen über der Grenze von 50 FPS. Die Werte sinken aber wieder im Lauf der Messfahrt, obwohl die letzten Stufen weniger zeichnen. Auf dem Server gibt es das nicht. Wahrscheinlich drosselt der Laptop bei Wärme oder im Akkubetrieb.
-  - [ ] Urteil von Marco zum Aussehen des Grases.
+  - Aussehen von Marco abgenommen (26.12.2026).
+- [x] **Wartezeit bei der Trailauswahl** (26.12.2026): Bei Flowtrail und Steilhang stand das Bild 0,6 s (Server) bis 1,1 s (Laptop), weil das Spiel erst dann Strecke und Physik baute. Das geschieht jetzt für alle Trails hinter dem Ladebildschirm, die Auswahl tauscht nur noch fertige Welten (`game/src/tracks.rs`). Auf dem Server geht es nach 10 ms los, kein Hänger über 0,12 s, auch beim Zurückwechseln. Dafür ist das Spiel dort nach 5,4 statt 4,1 s bereit. Auf dem Laptop noch zu messen. Ein langer Trail verlängert das Laden entsprechend.
 
 ### Phase 4: Ganzer Trail, Zeitfahren und HUD
 

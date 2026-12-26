@@ -45,20 +45,9 @@ fn allows_keys() -> bool {
     true
 }
 
-fn start_ride(
-    mut title: ResMut<Title>,
-    mut chosen: Local<Option<String>>,
-    mut tracks: TrackSwitch,
-    mut jump: ResMut<JumpTo>,
-) {
+fn start_ride(mut title: ResMut<Title>, mut tracks: TrackSwitch, mut jump: ResMut<JumpTo>) {
     if let Some(id) = page::take_choice() {
-        *chosen = Some(id);
-    }
-    // Der Trail kann noch laden, dann geht es im nächsten Bild weiter.
-    if let Some(id) = chosen.as_deref()
-        && tracks.ride(id)
-    {
-        *chosen = None;
+        tracks.ride(&id);
         jump.0 = Some((0, 0.0));
         title.open = false;
         page::send("mtb3d-riding");

@@ -12,7 +12,7 @@ use sim::{RideReport, check_ride};
 
 use crate::hud::crash_text;
 use crate::sim_bridge::SimState;
-use crate::tracks::{CourseRevision, Playlist, read, show};
+use crate::tracks::{CourseRevision, Playlist, read};
 
 pub struct WorkshopPlugin;
 
@@ -65,8 +65,7 @@ fn take_files(
             let report = check_ride(&course, sim.0.spec());
             info!("mtb3d: Trail übernommen ({})", course.name);
             workshop.report = Some((course.name.clone(), describe(&course, &report)));
-            playlist.drop_in(course.clone());
-            show(course, &mut sim, &mut revision);
+            playlist.drop_in(course, &mut sim, &mut revision);
         }
         Err(errors) => {
             info!("mtb3d: Trail abgelehnt ({})", errors.join(" | "));

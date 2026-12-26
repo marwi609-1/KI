@@ -23,7 +23,7 @@ use crate::cockpit::{self, CockpitFiles};
 use crate::look::{GroundMaterial, GroundShader, TrailMaterial, trail_material};
 use crate::nature::{self, NatureFiles};
 use crate::sim_bridge::SimState;
-use crate::tracks::CourseRevision;
+use crate::tracks::{CourseRevision, Playlist};
 use crate::{gpu_wait, mips};
 
 pub struct ScenePlugin;
@@ -284,7 +284,7 @@ fn finish_loading(
     models: ModelAssets,
     mut grounds: ResMut<Assets<GroundMaterial>>,
     mut materials: ResMut<Assets<TrailMaterial>>,
-    course: Res<CourseRevision>,
+    tracks: Res<Playlist>,
     mut cameras: Query<(Entity, &mut Camera), With<Camera3d>>,
 ) {
     let (nature_files, cockpit_files) = files;
@@ -298,8 +298,9 @@ fn finish_loading(
     if info.failed {
         return;
     }
-    // Der Trail muss stehen, damit auch er hinter dem Ladebildschirm einmal gezeichnet wird.
-    let mut waiting = course.0 == 0;
+    // Die Trails müssen stehen: Der erste wird hinter dem Ladebildschirm einmal gezeichnet, und
+    // die Auswahl geht danach sofort.
+    let mut waiting = !tracks.is_prepared();
     for handle in all {
         match server.load_state(&handle) {
             LoadState::Loaded => {}

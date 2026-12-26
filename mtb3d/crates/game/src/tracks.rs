@@ -1,4 +1,7 @@
-//! Lädt den Trail aus `content/tracks/` und tauscht die laufende Strecke aus.
+//! Lädt die Trails aus `content/tracks/` und tauscht die laufende Strecke aus.
+//!
+//! Strecke und Physikwelt eines Trails zu bauen dauert mehrere Zehntelsekunden. Das geschieht für
+//! alle Trails hinter dem Ladebildschirm, die Auswahl tauscht dann nur noch fertige Welten.
 
 use bevy::asset::io::Reader;
 use bevy::asset::{AssetLoader, LoadContext, LoadState};
@@ -24,7 +27,7 @@ impl Plugin for TracksPlugin {
             .add_systems(Startup, request)
             .add_systems(
                 Update,
-                receive.run_if(|revision: Res<CourseRevision>| revision.0 == 0),
+                prepare.run_if(|list: Res<Playlist>| !list.is_prepared()),
             );
         #[cfg(feature = "dev")]
         app.add_systems(
@@ -67,6 +70,10 @@ impl AssetLoader for TrackFileLoader {
 #[derive(Resource)]
 pub struct Playlist {
     files: Vec<[Handle<TrackFile>; 2]>,
+    /// Fertige Welten der mitgelieferten Trails. Leer für den laufenden und für fehlerhafte.
+    parked: Vec<Option<Sim>>,
+    /// So viele Trails sind schon gebaut, der Reihe nach.
+    prepared: usize,
     #[cfg(feature = "dev")]
     dropped: Option<Course>,
     current: usize,
@@ -77,14 +84,42 @@ impl Playlist {
     pub fn track_id(&self) -> Option<&'static str> {
         TRACKS.get(self.current).copied()
     }
+
+    /// Alle mitgelieferten Trails sind gebaut oder als fehlerhaft gemeldet.
+    pub fn is_prepared(&self) -> bool {
+        self.prepared == TRACKS.len()
+    }
+
+    /// Lässt ab jetzt `next` laufen, vom Start an. Eingestellte Bikewerte bleiben erhalten, die
+    /// bisherige Welt wird für später aufgehoben.
+    fn switch(
+        &mut self,
+        index: usize,
+        mut next: Sim,
+        sim: &mut SimState,
+        revision: &mut CourseRevision,
+    ) {
+        if let Err(error) = next.set_spec(sim.0.spec().clone()) {
+            error!("Bikewerte nicht übernommen: {error}");
+        }
+        next.go_to_checkpoint(0, 0.0);
+        info!("mtb3d: Strecke {}", next.course().name);
+        let old = std::mem::replace(&mut sim.0, next);
+        if let Some(place) = self.parked.get_mut(self.current) {
+            *place = Some(old);
+        }
+        self.current = index;
+        revision.0 += 1;
+    }
 }
 
 #[cfg(feature = "dev")]
 impl Playlist {
-    /// Merkt sich einen hineingezogenen Trail, der ab jetzt läuft.
-    pub fn drop_in(&mut self, course: Course) {
-        self.dropped = Some(course);
-        self.current = TRACKS.len() + 1;
+    /// Merkt sich einen hineingezogenen Trail und lässt ihn laufen.
+    pub fn drop_in(&mut self, course: Course, sim: &mut SimState, revision: &mut CourseRevision) {
+        self.dropped = Some(course.clone());
+        let next = Sim::new(course, sim.0.spec().clone());
+        self.switch(TRACKS.len() + 1, next, sim, revision);
     }
 }
 
@@ -95,6 +130,8 @@ fn request(mut commands: Commands, assets: Res<AssetServer>) {
             .iter()
             .map(|id| [load(id, "json"), load(id, "png")])
             .collect(),
+        parked: TRACKS.iter().map(|_| None).collect(),
+        prepared: 0,
         #[cfg(feature = "dev")]
         dropped: None,
         current: 0,
@@ -126,84 +163,95 @@ pub fn read(json: &[u8], png: &[u8]) -> Result<Course, Vec<String>> {
     trail::build(&desc, png)
 }
 
-/// Ersetzt die laufende Strecke. Eingestellte Bikewerte bleiben erhalten.
-pub fn show(course: Course, sim: &mut SimState, revision: &mut CourseRevision) {
-    let spec = sim.0.spec().clone();
-    sim.0 = Sim::new(course, spec);
-    revision.0 += 1;
-}
-
-fn receive(
+/// Baut den nächsten Trail, sobald seine Dateien da sind, höchstens einen je Bild. Der erste läuft
+/// gleich, die anderen warten.
+fn prepare(
     server: Res<AssetServer>,
-    list: Res<Playlist>,
     files: Res<Assets<TrackFile>>,
+    mut list: ResMut<Playlist>,
     mut sim: ResMut<SimState>,
     mut revision: ResMut<CourseRevision>,
 ) {
-    match bundled(0, &list, &files, &server) {
-        None => {}
-        Some(Ok(course)) => show(course, &mut sim, &mut revision),
-        Some(Err(error)) => {
-            error!("Trail {} nicht fahrbar: {error}", TRACKS[0]);
-            // Ohne Trail bleibt der eingebaute Testhang.
-            revision.0 += 1;
+    let index = list.prepared;
+    let Some(result) = bundled(index, &list, &files, &server) else {
+        return;
+    };
+    list.prepared += 1;
+    match result {
+        Ok(course) => {
+            let next = Sim::new(course, sim.0.spec().clone());
+            if index == 0 {
+                sim.0 = next;
+            } else {
+                list.parked[index] = Some(next);
+            }
         }
+        Err(error) => error!("Trail {} nicht fahrbar: {error}", TRACKS[index]),
+    }
+    if index == 0 {
+        // Bei einem Fehler bleibt der eingebaute Testhang.
+        revision.0 += 1;
     }
 }
 
 /// Alles, was ein Wechsel der Strecke braucht.
 #[derive(SystemParam)]
 pub struct TrackSwitch<'w> {
-    server: Res<'w, AssetServer>,
-    files: Res<'w, Assets<TrackFile>>,
     list: ResMut<'w, Playlist>,
     sim: ResMut<'w, SimState>,
     revision: ResMut<'w, CourseRevision>,
 }
 
 impl TrackSwitch<'_> {
-    /// Wechselt zum Trail mit dieser Kennung. `false`: Er lädt noch, später erneut aufrufen.
-    pub fn ride(&mut self, id: &str) -> bool {
+    /// Wechselt zum Trail mit dieser Kennung. Ist er nicht fahrbar, bleibt der laufende.
+    pub fn ride(&mut self, id: &str) {
         let Some(index) = TRACKS.iter().position(|t| *t == id) else {
             error!("Unbekannter Trail {id}");
-            return true;
+            return;
         };
-        index == self.list.current || self.open_bundled(index)
-    }
-
-    fn open_bundled(&mut self, index: usize) -> bool {
-        match bundled(index, &self.list, &self.files, &self.server) {
-            None => return false,
-            Some(Ok(course)) => self.open(index, course),
-            Some(Err(error)) => {
-                error!("Trail {} nicht fahrbar: {error}", TRACKS[index]);
-                self.list.current = index;
-            }
+        if index != self.list.current && !self.open_bundled(index) {
+            error!("Trail {id} ist nicht fahrbar");
         }
-        true
     }
 
-    fn open(&mut self, index: usize, course: Course) {
-        self.list.current = index;
-        info!("mtb3d: Strecke {}", course.name);
-        show(course, &mut self.sim, &mut self.revision);
+    /// `false`: Der Trail ist fehlerhaft.
+    fn open_bundled(&mut self, index: usize) -> bool {
+        let Some(next) = self.list.parked[index].take() else {
+            return false;
+        };
+        self.list
+            .switch(index, next, &mut self.sim, &mut self.revision);
+        true
     }
 }
 
 /// Taste 9 schaltet zur nächsten Strecke, auch zum Testhang und zum hineingezogenen Trail.
 #[cfg(feature = "dev")]
 fn next_track(keys: Res<ButtonInput<KeyCode>>, mut tracks: TrackSwitch) {
-    if tracks.revision.0 == 0 || !keys.just_pressed(KeyCode::Digit9) {
+    if !tracks.list.is_prepared() || !keys.just_pressed(KeyCode::Digit9) {
         return;
     }
     let count = TRACKS.len() + 1 + usize::from(tracks.list.dropped.is_some());
-    let next = (tracks.list.current + 1) % count;
-    if next < TRACKS.len() {
-        // Noch nicht geladen: Der nächste Tastendruck versucht es wieder.
-        tracks.open_bundled(next);
-    } else if next == TRACKS.len() {
-        tracks.open(next, sim::track::testhang::build());
-    } else if let Some(course) = tracks.list.dropped.clone() {
-        tracks.open(next, course);
+    let mut next = (tracks.list.current + 1) % count;
+    // Fehlerhafte Trails überspringen.
+    while next < TRACKS.len() {
+        if tracks.open_bundled(next) {
+            return;
+        }
+        next += 1;
+    }
+    let course = if next == TRACKS.len() {
+        Some(sim::track::testhang::build())
+    } else {
+        tracks.list.dropped.clone()
+    };
+    if let Some(course) = course {
+        let sim = Sim::new(course, tracks.sim.0.spec().clone());
+        let TrackSwitch {
+            list,
+            sim: running,
+            revision,
+        } = &mut tracks;
+        list.switch(next, sim, running, revision);
     }
 }
