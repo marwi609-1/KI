@@ -1,0 +1,63 @@
+//! Bevy-App: Darstellung, Kamera, Eingabe und HUD.
+//!
+//! Die Spiel-Logik liegt in der Crate `sim`. Diese Crate liest nur deren Zustand,
+//! zeichnet ihn und reicht Eingaben weiter (siehe `CLAUDE.md`).
+
+#[cfg(feature = "dev")]
+mod bench;
+mod camera;
+mod cockpit;
+mod fonts;
+mod gpu_wait;
+mod hud;
+mod input;
+mod look;
+mod mips;
+#[cfg(feature = "dev")]
+mod panel;
+mod probe;
+mod sim_bridge;
+
+use bevy::asset::AssetMetaCheck;
+use bevy::prelude::*;
+
+/// Anzeigename des Spiels, sonst nur noch in `web/index.html`. Die interne Kennung bleibt `mtb3d`.
+pub const GAME_TITLE: &str = "Peer's Bike Simulator";
+
+fn main() {
+    let mut app = App::new();
+    app.add_plugins(
+        DefaultPlugins
+            .set(WindowPlugin {
+                primary_window: Some(Window {
+                    title: GAME_TITLE.into(),
+                    canvas: Some("#game".into()),
+                    fit_canvas_to_parent: true,
+                    prevent_default_event_handling: true,
+                    ..default()
+                }),
+                ..default()
+            })
+            .set(AssetPlugin {
+                // Es gibt keine .meta-Dateien. Ohne diese Zeile fragt jeder Ladevorgang danach (404).
+                meta_check: AssetMetaCheck::Never,
+                ..default()
+            }),
+    )
+    .insert_resource(Time::<Fixed>::from_hz(f64::from(sim::TICK_HZ)))
+    .add_plugins((
+        fonts::FontsPlugin,
+        sim_bridge::SimBridgePlugin,
+        input::InputPlugin,
+        look::LookPlugin,
+        probe::ProbePlugin,
+        cockpit::CockpitPlugin,
+        camera::EgoCameraPlugin,
+        hud::HudPlugin,
+    ));
+
+    #[cfg(feature = "dev")]
+    app.add_plugins((panel::PanelPlugin, bench::BenchPlugin));
+
+    app.run();
+}

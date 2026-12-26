@@ -1,0 +1,54 @@
+# CLAUDE.md – Peer's Bike Simulator (`mtb3d/`)
+
+MTB-Downhill im Browser, Ego-Perspektive. Plan mit Phasen und Budgets: [`PLAN.md`](PLAN.md).
+Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deutsch.
+
+## Architektur (harte Regeln)
+
+| Crate | Aufgabe | Darf abhängen von |
+|---|---|---|
+| `crates/track` | Traildaten: Schema, Validierung, Geometrie als Vertex-Listen | nur Std und reine Daten-Crates (serde) |
+| `crates/sim` | Simulation: Rapier-Welt, Bike, Sturz, Checkpoints, Zeit | `track`, `rapier3d` |
+| `crates/game` | Bevy-App: Darstellung, Kamera, Eingabe, Ton, HUD, Dev-Werkzeuge | `sim`, `bevy` |
+
+1. `track` und `sim` hängen **nie** von Bevy ab. Die Simulation läuft headless (`cargo test`).
+2. Die öffentliche API von `sim` nutzt einfache Typen (`[f32; 3]`, `[f32; 4]`, eigene Structs), keine Rapier- oder Bevy-Typen.
+3. Fester Takt: `sim::step` rückt immer genau `sim::DT` (1/60 s) vor. Bevy ruft es in `FixedUpdate` auf, die Darstellung interpoliert.
+4. Keine Strecken- oder Bikewerte im Code, sondern unter `content/`. Ausnahmen: der Testhang als Test-Fixture und, bis Phase 1 bzw. 3, der Platzhalter in `sim` und die Grafikprobe `game/src/probe.rs`.
+5. Entwicklerwerkzeuge nur hinter dem Feature `dev` der Crate `game`.
+6. Code aus `trucks/` wird kopiert, nie importiert.
+7. Flächen in der Welt nutzen `TrailMaterial` (`game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden.
+
+## Konventionen
+
+- Meter, Sekunden, Kilogramm, Newton. Tempo intern in m/s, Anzeige in km/h.
+- Y nach oben, Norden = −Z, Osten = +X. Bike-Vorwärts = lokales −Z.
+- Lenkung, Lenkwinkel und Schräglage: positiv = rechts. Quaternionen als `[x, y, z, w]`.
+- Anzeigename nur in `game/src/main.rs` und `web/index.html`, sonst überall `mtb3d`.
+- Schrift: Fira Sans SemiBold (OFL), auf Latin-1 reduziert. Bevys eingebaute Schrift hat keine Umlaute und bleibt aus.
+
+## Assets
+
+- Jede Datei aus fremder Quelle steht mit Quelle, Autor, Lizenz, Datum und Änderungen in `content/LICENSES.md`. Nur CC0 oder Eigenes, Ausnahme ist die Schrift (OFL).
+- Originaltexturen, HDRIs und `.blend`-Dateien bleiben lokal (`quellen/`, `blender/`, beide ignoriert).
+- Dateien werden zur Laufzeit geladen, nicht eingebettet, damit das WASM unter der Artifact-Grenze bleibt.
+
+## Versionen (gepinnt)
+
+- Rust 1.97.1, Bevy 0.20.1, Rapier 0.36.1, bevy_egui 0.43.2, wasm-bindgen 0.2.130, wasm-opt 131.
+- Bevys API ändert sich stark. Vor Bevy-Code die Beispiele derselben Version lesen (`git clone --depth 1 --branch v0.20.1 https://github.com/bevyengine/bevy`).
+- Bevy-Features sind einzeln aufgezählt, die Farbtabellen für TonyMcMapface und AgX fehlen bewusst (Größe). Tonemapping daher `AcesFitted`.
+- Ein Upgrade ist ein eigener, geplanter Schritt.
+
+## Prüfen
+
+| Zweck | Befehl |
+|---|---|
+| Tests | `cargo test --release` |
+| Lint | `cargo clippy --all-targets -- -D warnings` und `cargo clippy -p game --target wasm32-unknown-unknown --features dev -- -D warnings` |
+| Browser und Größe | siehe `README.md` |
+
+- `game` nur für `wasm32-unknown-unknown` bauen, für nativ fehlen auf dem Homeserver `pkg-config` und `libudev-dev`.
+- Bildraten nur mit `--gpu` messen (integrierte AMD-Grafik des Homeservers) oder mit F6 auf Marcos Laptop. Ohne `--gpu` rechnet der Testbrowser in Software.
+- Windows-Browser übersetzen Shader über Direct3D 11, das dauert dort viel länger als hier. Neue Materialarten immer auch auf Marcos Laptop prüfen.
+- Fahrgefühl und Look beurteilt der Mensch.

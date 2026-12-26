@@ -1,0 +1,244 @@
+//! Messfahrt (nur Feature `dev`, Taste F6): fährt jede Grafikvariante gleich lange über
+//! dieselbe Strecke und zeigt Bildrate und Bildzeiten zum Kopieren. F7 wechselt von Hand.
+//!
+//! Browser begrenzen die Bildrate auf die Bildwiederholrate des Monitors. Liegen alle
+//! Varianten dort, ist das Ergebnis „reicht“, sagt aber nichts über die Reserve.
+
+use bevy::prelude::*;
+use bevy::render::renderer::RenderAdapterInfo;
+use bevy::window::PrimaryWindow;
+use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
+use sim::ControlInput;
+
+use crate::probe::{LoadInfo, Variant};
+use crate::sim_bridge::PlayerInput;
+
+pub struct BenchPlugin;
+
+impl Plugin for BenchPlugin {
+    fn build(&self, app: &mut App) {
+        app.insert_resource(Bench::default())
+            .insert_resource(StartupStall::default())
+            .add_systems(
+                Update,
+                (
+                    track_startup,
+                    start,
+                    cycle_variant.run_if(not(is_running)),
+                    measure,
+                )
+                    .chain(),
+            )
+            .add_systems(
+                RunFixedMainLoop,
+                autopilot
+                    .run_if(is_running)
+                    .in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
+            )
+            .add_systems(EguiPrimaryContextPass, result_ui);
+    }
+}
+
+/// Einschwingzeit je Variante in Sekunden, gerechnet ab dem letzten Hänger.
+const WARMUP: f32 = 1.5;
+const MEASURE: f32 = 6.0;
+/// Ab dieser Bildzeit (ms) gilt ein Bild während des Einschwingens als Hänger. Unter Windows
+/// übersetzt der Browser neue Shader für Direct3D 11, das kann das Bild sekundenlang anhalten.
+const STALL_MS: f32 = 250.0;
+/// Danach wird auf jeden Fall gemessen, auch wenn jedes Bild so lange dauert.
+const MAX_WARMUP_FRAMES: u32 = 600;
+
+#[derive(Resource, Default)]
+pub struct Bench {
+    /// Laufende Variante und verstrichene Zeit in Sekunden.
+    running: Option<(usize, f32)>,
+    samples: Vec<f32>,
+    /// Bilder seit dem Umschalten und längstes davon in Millisekunden.
+    warmup_frames: u32,
+    stall_ms: f32,
+    rows: Vec<String>,
+    report: Option<String>,
+}
+
+/// Längstes Bild in den ersten 5 s nach dem Ladebildschirm, in Millisekunden.
+#[derive(Resource, Default)]
+struct StartupStall {
+    max_ms: f32,
+    since_ready: f32,
+}
+
+fn track_startup(time: Res<Time<Real>>, load: Res<LoadInfo>, mut stall: ResMut<StartupStall>) {
+    if load.ready_ms.is_none() || stall.since_ready > 5.0 {
+        return;
+    }
+    // Das erste Bild nach der Freigabe zählt noch zum Vorbereiten.
+    if stall.since_ready > 0.0 {
+        stall.max_ms = stall.max_ms.max(time.delta_secs() * 1000.0);
+    }
+    stall.since_ready += time.delta_secs().clamp(0.001, 0.1);
+}
+
+pub fn is_running(bench: Res<Bench>) -> bool {
+    bench.running.is_some()
+}
+
+fn start(
+    keys: Res<ButtonInput<KeyCode>>,
+    load: Res<LoadInfo>,
+    mut bench: ResMut<Bench>,
+    mut variant: ResMut<Variant>,
+    mut input: ResMut<PlayerInput>,
+) {
+    if keys.just_pressed(KeyCode::F6) && bench.running.is_none() && load.ready_ms.is_some() {
+        *bench = Bench {
+            running: Some((0, 0.0)),
+            ..default()
+        };
+        *variant = Variant::ALL[0];
+        input.0.reset = true;
+    }
+}
+
+fn cycle_variant(keys: Res<ButtonInput<KeyCode>>, mut variant: ResMut<Variant>) {
+    if keys.just_pressed(KeyCode::F7) {
+        let i = Variant::ALL
+            .iter()
+            .position(|v| *v == *variant)
+            .unwrap_or(0);
+        *variant = Variant::ALL[(i + 1) % Variant::ALL.len()];
+    }
+}
+
+fn autopilot(bench: Res<Bench>, mut input: ResMut<PlayerInput>) {
+    let Some((_, t)) = bench.running else { return };
+    input.0 = ControlInput {
+        pedal: 1.0,
+        steer: 0.1 * (t * 1.5).cos(),
+        reset: input.0.reset,
+        ..default()
+    };
+}
+
+#[allow(clippy::too_many_arguments)]
+fn measure(
+    time: Res<Time<Real>>,
+    load: Res<LoadInfo>,
+    startup: Res<StartupStall>,
+    adapter: Res<RenderAdapterInfo>,
+    window: Query<&Window, With<PrimaryWindow>>,
+    meshes: Query<&ViewVisibility, With<Mesh3d>>,
+    mut bench: ResMut<Bench>,
+    mut variant: ResMut<Variant>,
+    mut input: ResMut<PlayerInput>,
+) {
+    let bench = &mut *bench;
+    let Some((index, elapsed)) = &mut bench.running else {
+        return;
+    };
+    let dt = time.delta_secs();
+    if *elapsed <= WARMUP && bench.samples.is_empty() {
+        bench.warmup_frames += 1;
+        bench.stall_ms = bench.stall_ms.max(dt * 1000.0);
+        *elapsed = if dt * 1000.0 > STALL_MS && bench.warmup_frames < MAX_WARMUP_FRAMES {
+            0.0
+        } else {
+            *elapsed + dt
+        };
+        return;
+    }
+    *elapsed += dt;
+    bench.samples.push(dt * 1000.0);
+    if *elapsed < WARMUP + MEASURE {
+        return;
+    }
+
+    bench.samples.sort_by(f32::total_cmp);
+    let n = bench.samples.len();
+    let mean = bench.samples.iter().sum::<f32>() / n as f32;
+    let at = |q: f32| bench.samples[((n as f32 * q) as usize).min(n - 1)];
+    let row = format!(
+        "{:<34} {:>5.1} FPS | 95 %: {:>5.1} ms | 99 %: {:>5.1} ms | Hänger {:>5.2} s | {} Obj.",
+        Variant::ALL[*index].name,
+        1000.0 / mean,
+        at(0.95),
+        at(0.99),
+        bench.stall_ms / 1000.0,
+        meshes.iter().filter(|v| v.get()).count(),
+    );
+    info!("Messung: {row}");
+    bench.rows.push(row);
+    bench.samples.clear();
+    bench.warmup_frames = 0;
+    bench.stall_ms = 0.0;
+
+    let next = *index + 1;
+    if next < Variant::ALL.len() {
+        bench.running = Some((next, 0.0));
+        *variant = Variant::ALL[next];
+        input.0.reset = true;
+        return;
+    }
+    bench.running = None;
+    *variant = Variant::ALL[0];
+    input.0 = ControlInput::default();
+    let size = window
+        .single()
+        .map(|w| {
+            format!(
+                "{} × {} Bildpunkte (Skalierung {})",
+                w.physical_width(),
+                w.physical_height(),
+                w.scale_factor()
+            )
+        })
+        .unwrap_or_default();
+    bench.report = Some(format!(
+        "{} · Phase 0\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
+        crate::GAME_TITLE,
+        adapter.name,
+        adapter.backend,
+        load.summary(),
+        startup.max_ms / 1000.0,
+        bench.rows.join("\n")
+    ));
+    info!("Messung: fertig");
+}
+
+fn result_ui(mut contexts: EguiContexts, mut bench: ResMut<Bench>) -> Result {
+    let ctx = contexts.ctx_mut()?;
+    if let Some((index, _)) = bench.running {
+        egui::Window::new("Messfahrt läuft")
+            .anchor(egui::Align2::CENTER_TOP, [0.0, 12.0])
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.label(format!(
+                    "{} von {}: {}\nBitte Fenster im Vordergrund lassen.",
+                    index + 1,
+                    Variant::ALL.len(),
+                    Variant::ALL[index].name
+                ));
+            });
+        return Ok(());
+    }
+    let mut open = bench.report.is_some();
+    if let Some(report) = &mut bench.report {
+        egui::Window::new("Messergebnis")
+            .open(&mut open)
+            .default_width(900.0)
+            .show(ctx, |ui| {
+                if ui.button("Alles kopieren").clicked() {
+                    ui.ctx().copy_text(report.clone());
+                }
+                ui.add(
+                    egui::TextEdit::multiline(&mut report.as_str())
+                        .font(egui::TextStyle::Monospace)
+                        .desired_width(f32::INFINITY),
+                );
+            });
+    }
+    if !open {
+        bench.report = None;
+    }
+    Ok(())
+}

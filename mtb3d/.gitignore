@@ -1,0 +1,9 @@
+/target
+/dist
+/dist-test
+/e2e/screenshots
+# Blender-Quellen und Originaltexturen bleiben lokal
+/blender
+/quellen
+*.blend
+*.blend1

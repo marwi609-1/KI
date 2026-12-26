@@ -1,0 +1,304 @@
+# Plan: Peer's Bike Simulator (`mtb3d/`)
+
+Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, Fahren auf Zeit. Rust, WebAssembly, Bevy (WebGL2), Rapier. Eigenständiges Projekt, nicht zu verwechseln mit `mtb-trail/`.
+
+**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 läuft.
+
+**Ideengeber** ist Descenders (Nintendo Switch), und zwar nur für das Fahrgefühl: schnell, verzeihend, flüssig, große Sprünge. Nicht übernommen werden Name, Strecken, Look, Fortschrittssystem und zufällig erzeugte Strecken.
+
+## 1. Entscheidungen
+
+| Thema | Entscheidung |
+|---|---|
+| Name | **Peer's Bike Simulator**. Interne Kennung und Ordner bleiben `mtb3d` |
+| Kamera | **Ego.** Sichtbar sind Lenker, Hände und Vorderrad. Verfolgerkamera nur als Dev-Ansicht |
+| Plattform | Desktop-Browser. **Tastatur ist die Hauptsteuerung** (Marco spielt ohne Gamepad). Gamepad wird unterstützt, bleibt aber ungetestet. Kein Mobil |
+| Stack | Wie `trucks`: Rust 1.97.1, Bevy 0.20.1, Rapier 0.36.1, wasm-bindgen 0.2.130, Trunk, WebGL2 |
+| Umfang | **Ein Trail, typische Fahrzeit ca. 5 Minuten**, Zeitfahren, Bestzeit lokal im Browser |
+| Traillänge | ca. 3 km bei rund 10 m/s im Schnitt, ca. 330 m Höhenunterschied (11 % Gefälle im Mittel). Startwerte, das echte Durchschnittstempo steht nach Phase 1 fest |
+| Physik | Ein Starrkörper, Raycast-Federung vorne und hinten, aktiv geregelte Schräglage |
+| Inhalte | Gelände und Trailkurve aus Blender, Werte als JSON unter `content/` |
+| Vorrang bei Konflikten | Fahrgefühl vor Bildrate vor Grafik. Geringer Aufwand vor Realismus |
+
+**Bewusst nicht enthalten:** In-Game-Editor, Gegner, Tricksystem, Ragdoll, mehrere Bikes, Wetter, Tageszeiten, Online-Bestenliste, Grafikmenü. Das hält den Aufwand unter dem von `trucks` (6 statt 13 Phasen). Aufwendiger als dort sind die Grafik, denn `trucks` hat bisher weder Texturen noch Modelle, und der Trailbau: 3 km müssen abwechslungsreich sein. Das ist vor allem Arbeit in Blender.
+
+## 2. Architektur
+
+```
+mtb3d/
+  crates/track/     Schema, Validierung, Trailband und Schanzen als Vertex-Listen
+  crates/sim/       Rapier-Welt, Bike, Sturz, Checkpoints, Zeit
+  crates/game/      Bevy: Darstellung, Kamera, Eingabe, HUD, Ton; Feature `dev`
+  content/          tracks/, bikes/, models/, textures/, audio/, LICENSES.md
+  tools/blender/    Exportskripte
+  web/  e2e/        Einstiegsseite, Smoke-Test, Größenprüfung
+```
+
+Regeln aus `trucks/CLAUDE.md`, in eine eigene `mtb3d/CLAUDE.md` übertragen:
+
+1. `track` und `sim` hängen nie von Bevy ab. `sim` läuft headless unter `cargo test`.
+2. Die API von `sim` nutzt einfache Typen, keine Rapier- oder Bevy-Typen.
+3. `sim::step` rückt immer 1/60 s vor, die Darstellung interpoliert.
+4. Keine Strecken- oder Bikewerte im Code. Ausnahme ist der Testhang als Test-Fixture.
+5. Dev-Werkzeuge nur hinter dem Feature `dev`.
+6. Code aus `trucks` wird kopiert, nie importiert.
+
+| Aus `trucks` | Verwendung |
+|---|---|
+| Workspace, Trunk, Smoke-Test, Größenprüfung | kopieren, Pfade und Budget anpassen |
+| `sim_bridge`, `input`, `hud`, `fonts`, `debug` | kopieren und kürzen |
+| Tuning-Panel | Aufbau kopieren, Regler neu |
+| Spline, Trailgeometrie, Validierung | kopieren, von geschlossener auf offene Kurve umbauen |
+| Fahrzeugphysik | nur Federung, Reifengrip und Untergründe als Vorlage. Das Fahrgefühl von `trucks` ist noch nicht abgenommen |
+| Strecken-Editor | entfällt |
+
+## 3. Bike-Physik
+
+Zwei Raycasts in einer Linie geben seitlich keinen Halt. Balance entsteht deshalb nicht von selbst, sondern wird geregelt.
+
+| Baustein | Modell |
+|---|---|
+| Körper | Rad und Fahrer zusammen ca. 95 kg, Radstand ca. 1,25 m |
+| Federung | Ein Strahl je Rad, Feder und Dämpfer, langer Federweg mit Endanschlag |
+| Lenkung | Die Eingabe gibt eine Querbeschleunigung vor, daraus folgen Lenkwinkel und Soll-Schräglage. Begrenzt durch den Grip |
+| Schräglage | Regler dreht den Körper zur Soll-Schräglage mit begrenztem Moment. Steilkurven stützen über die Bodennormale |
+| Antrieb | Treten bis ca. 30 km/h, darüber nur Gefälle und Pumpen. Tempo begrenzt der Luftwiderstand |
+| Bremse | Eine Taste, Verteilung vorne/hinten als Parameter. Überschlag nach vorne ist möglich, aber gedämpft |
+| Pumpen, Springen | Taste halten = tief gehen, loslassen = abdrücken. Zusätzliche Kraft nur bei Bodenkontakt, daher bringt nur richtiges Timing Tempo |
+| Luft | Begrenzte Kontrolle über Nick- und Gierwinkel, einstellbare Hilfe zur Ausrichtung an der Landung |
+| Sturz | Aufprallgeschwindigkeit senkrecht zum Boden, Abweichung von der Soll-Schräglage oder Nickwinkel bei der Landung über dem Grenzwert |
+| Reset | Kurze Abblendung, dann letzter Checkpoint mit passender Richtung und Anfangstempo |
+
+**Bekannte Grenze:** Bei 16 m/s legt das Bike pro Takt 27 cm zurück. Einzelne Wurzeln sind deshalb Optik plus einstellbares Rütteln und keine Kollision. Reicht ein Strahl je Rad an Kanten nicht, kommen weitere Strahlen dazu.
+
+### Steuerung (Vorschlag)
+
+| Aktion | Tastatur | Gamepad |
+|---|---|---|
+| Lenken / in der Luft drehen | A, D | linker Stick waagerecht |
+| Gewicht vor, zurück / Nicken in der Luft | Pfeil hoch, runter | linker Stick senkrecht |
+| Treten | W | rechter Trigger |
+| Bremsen | S | linker Trigger |
+| Pumpen, Springen | Leertaste | A (Süd) |
+| Letzter Checkpoint | R | Y (Nord) |
+
+Tasten kennen nur an oder aus. Lenkung, Gewicht und Bremse werden deshalb in `sim` über einstellbare Anstiegs- und Rückstellzeiten geglättet, damit kurze Tipper kleine Korrekturen ergeben. Alle Abnahmen erfolgen mit Tastatur.
+
+### Ego-Kamera
+
+- Sitzt auf Kopfhöhe und folgt dem Bike gedämpft, nicht starr.
+- Der Horizont übernimmt nur einen Teil der Schräglage (Start 40 %). Federstöße werden gefiltert.
+- Blick leicht in Richtung des Trailverlaufs, in der Luft zur Landung.
+- Sichtfeld ca. 80°, mit dem Tempo leicht größer.
+- Kamerawackeln und Horizontanteil sind auch im fertigen Spiel einstellbar, auf null reduzierbar.
+
+## 4. Gelände-Pipeline
+
+| Teil | Format | Festlegung |
+|---|---|---|
+| Gelände | 16-Bit-PNG, Graustufen | ca. 1 × 1 km, 1 m Raster (1025 × 1025). Der Trail führt in Kehren hinunter. Das gröbere Raster reicht, weil das Trailband ein eigenes feines Mesh hat. 8 Bit reicht nicht: bei 330 m Höhenunterschied wären die Stufen rund 1,3 m hoch |
+| Trail | JSON-Kurve | Position, Höhe, Breite, Querneigung, Untergrund. Offen vom Start bis zum Ziel |
+| Trailband | aus der Kurve erzeugt | Eigenes, feineres Mesh mit Steilkurvenprofil. Das Gelände wird darunter abgesenkt, die Ränder werden angeglichen. In Stücke von ca. 50 m geteilt, damit nur Sichtbares gezeichnet wird |
+| Schanzen | JSON-Objekte | Table, Double, Drop, Welle mit Länge, Höhe, Breite und Absprungradius. `track` erzeugt daraus Darstellung **und** Kollision. Grund: Eine Heightmap kann keine Überhänge und kaum scharfe Kanten |
+| Masken | PNG, 8 Bit | Trailnähe, Fels, Wurzeln, Baumdichte |
+| Bäume, Felsen | JSON | Position, Drehung, Größe, Modell. Aus der Dichtemaske mit festem Startwert verteilt, nur Einzelstücke von Hand. Kollision als Zylinder oder Kugel, nur nahe am Trail |
+
+- In Blender entstehen Gelände, Kurve (Radius = Breite, Tilt = Querneigung) und Platzhalterobjekte für Schanzen und Bäume. Ein Aufruf exportiert alles.
+- Das Skript bekommt wie bei `trucks` einen Selbsttest ohne Blender. Blender ist auf dem Homeserver nicht installiert, den echten Export startet Marco.
+- `track::validate()` prüft jede Datei: Gefälle, Kurvenradius, Mindestbreite, Schanzen auf dem Trail, Trail innerhalb des Geländes.
+- Eine Sprungprüfung in `sim` fährt jede Schanze mit langsamem, normalem und schnellem Tempo an und meldet, wo das Bike landet.
+
+## 5. Grafik: was WebGL2 hergibt
+
+Geprüft am Quellcode von Bevy 0.20.1. „Nein“ heißt: von Bevy dort abgeschaltet oder auf eine Technik angewiesen, die unter WebGL2 fehlt.
+
+| Thema | WebGL2 | Umsetzung oder Abstrich |
+|---|---|---|
+| PBR-Materialien | ja | Höchstens 16 Texturen je Shader, davon belegt Bevy selbst bis zu 10. Geländetexturen daher als Textur-Arrays |
+| Himmel und Umgebungslicht aus HDRI | ja, vorberechnet | Umrechnung zur Laufzeit braucht Compute-Shader. Cubemaps werden offline erzeugt |
+| Reflexionssonden | nein | Eine Umgebung für die ganze Szene |
+| Sonnenschatten | **nur 1 Kaskade, 1 gerichtetes Licht** | Echtzeitschatten nur bis ca. 40–50 m, dahinter in Blender gebackene Schattenkarte |
+| Umgebungsverdeckung (SSAO), Kontaktschatten | nein | Verdeckung in Texturen und Vertexfarben backen, dunkler Fleck unter dem Vorderrad |
+| Entfernungsnebel | ja | Trägt die Tiefenwirkung und verdeckt das Ende der Vegetation |
+| Lichtstrahlen, volumetrischer Nebel | nicht eingeplant | Zu teuer für integrierte GPUs. Notfalls Billboards |
+| Bloom, Tonemapping, Farbkorrektur | ja | Bloom sparsam |
+| Kantenglättung | MSAA, FXAA, SMAA | TAA entfällt. Blattwerk flimmert dadurch stärker |
+| Bewegungsunschärfe, Tiefenunschärfe, SSR | nein | Entfallen. Tempo entsteht über Sichtfeld, Ton, Partikel und nahe Vegetation |
+| LOD mit Überblendung | ja | Bevys `VisibilityRange`, wenige gemeinsame Stufen |
+| Instanzierung | **eingeschränkt** | Kein GPU-Culling. Aus Pufferlimit (4 KB) und Instanzgröße ergeben sich rechnerisch nur rund 23 Instanzen je Draw Call |
+
+**Ehrliche Einschätzung:** Erreichbar ist ein stimmiger Wald mit glaubwürdigem Boden, gutem Licht und Dunst. Nicht erreichbar sind dichtes Gras bis zum Horizont, weiche Schatten überall und ein Bild auf dem Niveau aktueller Konsolenspiele. Am schwächsten werden voraussichtlich Blattwerk und Schattenübergänge.
+
+### Folgerungen
+
+- **Länge und Bildrate:** Entscheidend ist, was gleichzeitig sichtbar ist, nicht die Traillänge. Kehren, Kuppen und Wald begrenzen die Sicht, der Nebel den Rest. Offene Blicke über den ganzen Hang nur an ein bis zwei bewusst gewählten Stellen.
+- **Boden zuerst:** In der Ego-Sicht füllt er das halbe Bild. Vier Schichten (Erde, Gras, Fels, Wurzeln), gemischt nach Neigung und Maske, dazu eine Detailtextur für die Nähe.
+- **Mipmaps:** Bevys Lader erzeugt für JPEG und PNG keine, ohne sie flimmert der Boden. Sie müssen in KTX2-Dateien liegen oder beim Laden berechnet werden. Phase 0 entscheidet das anhand von Größe und Ladezeit.
+- **Bäume:** Nah als Modell (Ziel unter 3.000 Dreiecke), mittel vereinfacht, fern als Billboard. Gemessen in Phase 0: Bremse ist das Blattwerk mit Alpha-Maske (Überzeichnung), nicht die Zahl der Draw Calls. Blöcke aus zusammengefassten Bäumen bringen nichts. Es zählt also, wie früh Bäume zum Billboard werden und wie viel Laub nah an der Kamera steht.
+- **Shader:** Unter Windows übersetzt der Browser jeden neuen Shader für Direct3D 11, das kann das Bild lange anhalten (siehe Phase 0). Deshalb wenige Materialarten, alle hinter dem Ladebildschirm einmal gezeichnet, keine neuen Varianten während der Fahrt.
+- **Gras:** Nur Büschel bis ca. 20 m neben dem Trail.
+- **Bike:** Lenker, Vorbau, Bremsen, Gabel und Vorderrad sauber modelliert, Hände als Handschuhe mit Unterarmen. Marcos Rückmeldung aus Phase 0: Die Ego-Sicht ist gut, Lenker und Arme aus Grundkörpern wirken noch nicht realistisch. Das Blender-Modell braucht deshalb Handschuhe mit Fingern am Griff, Ärmel mit Falten, Bremshebel und Leitungen, dazu Arme, die Lenkung und Federung mitgehen. Der Rest des Bikes existiert nur vereinfacht für die Dev-Ansicht und den Schatten.
+
+### Assets und Lizenzen
+
+- Quellen: Poly Haven (alles CC0) oder selbst in Blender gebaut.
+- `content/LICENSES.md` nennt je Datei Quelle, Autor, Lizenz, Abrufdatum und Änderungen.
+- Versioniert werden nur die verkleinerten Fassungen. Originaltexturen und große `.blend`-Dateien bleiben lokal.
+
+## 6. Budgets und Messpunkte
+
+| Größe | Budget | Prüfung |
+|---|---|---|
+| WASM und JS, Brotli | 6,5 MB (`trucks`: 5,28 MB) | `e2e/size-check.mjs` |
+| Texturen und Himmel | 8 MB | Summe je Ordner |
+| Modelle, Gelände, Masken, Schattenkarte | 4 MB | Summe je Ordner |
+| Ton | 1,5 MB | Summe je Ordner |
+| **Download gesamt** | **20 MB** | Fehler bei Überschreitung |
+| Test-Build, größte Datei | 30 MiB unkomprimiert | Artifact-Grenze: 32 MiB je Datei |
+| Test-Build gesamt | 60 MiB | Artifact-Grenze: 64 MiB je Upload |
+
+**Bildrate:** Das Spiel wird auf der GPU des Spielers berechnet. Ziel ist ein mittlerer Laptop mit integrierter GPU bei 1080p:
+
+| Wert | Ziel | Eingreifen ab |
+|---|---|---|
+| Mittlere Bildrate | 60 FPS | unter 50 FPS |
+| 95 % der Bilder schneller als | 20 ms | 28 ms |
+| Ladezeit bei 50 Mbit/s | unter 8 s | 15 s |
+
+**Messfahrt (F6, Dev-Build):** Ein Autopilot fährt immer denselben Abschnitt von ca. 60 s, ab Phase 4 auch den ganzen Trail. Danach stehen Bildrate, 95-%-Wert, Draw Calls, Auflösung und GPU-Name zum Kopieren auf dem Bildschirm. So sind Messungen vergleichbar. Gemessen wird auf zwei Geräten: auf Marcos Laptop und auf der integrierten AMD-Grafik des Homeservers (`node e2e/smoke.mjs dist-test --dev --gpu --bench`), die der Zielklasse entspricht.
+
+**Reihenfolge der Abstriche, wenn es zu langsam ist:**
+
+1. Gras reduzieren
+2. Schattenreichweite und Schattenauflösung senken
+3. Bäume früher auf Billboard schalten
+4. Bloom aus, FXAA statt MSAA
+5. Interne Auflösung auf 80 %
+
+## 7. Phasen
+
+Jede Phase endet mit einem Test-Link und einer Messung.
+
+### Phase 0: Gerüst und schnelle Risikoprobe
+
+- Workspace, `README.md`, `CLAUDE.md`, `.gitignore`, Tests; Zeilen in den Projekttabellen des Hauptordners.
+- Rust und Trunk auf dem Homeserver einrichten (fehlen dort), erst nach Rücksprache.
+- Test-Link mit Ego-Kamera über einer Platte, Tastatur und Gamepad. Ob das Artifact Gamepads durchlässt, ist offen.
+- Grafikprobe, wird danach verworfen: eine Bodentextur mit Mipmaps, Schatten, Nebel, Himmel, 500 Bäume aus Grundkörpern.
+- **Abnahme:** Der Link läuft auf Marcos Gerät mit Tastatur, die Ursache des Hängers ist geklärt, erste Werte für FPS und Größe liegen vor, die Budgets sind bestätigt oder angepasst.
+
+**Stand Phase 0 (26.12.2026)**
+
+| Punkt | Stand |
+|---|---|
+| Gerüst | `track`, `sim`, `game`; 8 headless Tests; Browser-Test mit echter GPU; Größenprüfung |
+| Test-Link | Privates Artifact, läuft auf Marcos Gerät |
+| Größe des Test-Builds | Größte Datei 26,3 MB von 31,5 MB |
+| Ladezeit | 2,5 s (Server, lokal), 3,5 s (Marcos Laptop, Test-Link). Mipmaps für drei 1k-Texturen auf der CPU: 72 bzw. 142 ms. **Entscheidung:** JPEG plus Mipmaps beim Laden |
+| Texturen | Ein Set (Farbe, Normalen, Rauheit) in 1k: 3,3 MB im Original, 1,0 MB verkleinert. Vier Schichten passen ins Budget |
+| Ego-Sicht | Von Marco als gut bewertet |
+| Downloadgröße (Release-Build) | Code 4,58 MB von 6,5 MB, Texturen und Himmel 1,54 MB von 8 MB, gesamt 6,1 MB von 20 MB. Gelände, Modelle und Ton fehlen noch |
+| Hänger bei neuen Shadern | Behoben, siehe Messfahrt 4 |
+| Abnahme | Durch Marco am 26.12.2026 |
+
+Messfahrt 1, Bildrate auf 60 begrenzt:
+
+| Variante | AMD Radeon integriert, 1920 × 1080 | GTX 1650, 3820 × 1718 |
+|---|---|---|
+| 500 einfache Bäume, Schatten, Bloom, MSAA | 60 FPS | 60 FPS |
+| ohne Schatten / ohne Bloom | 60 / 60 | 60 / 60 |
+| FXAA statt MSAA | 60 | 48 |
+| 500 Bäume mit Blattwerk | 50 | kein Wert: Das erste Bild nach dem Umschalten dauerte 38 s, von Marco als stehendes Bild bestätigt, vermutlich Shader-Übersetzung |
+| 2000 Bäume mit Blattwerk, einzeln / in Blöcken | 35 / 33 | 48 / 44 |
+
+Messfahrt 2, mit Messung der Hänger. Server ohne Begrenzung der Bildrate, Laptop auf 60 begrenzt:
+
+| Variante | AMD Radeon integriert, 1920 × 1080 | GTX 1650, 3820 × 1718 |
+|---|---|---|
+| 500 einfache Bäume, alles an | 77 FPS | 60 FPS |
+| ohne Schatten / ohne Bloom / FXAA statt MSAA | 94 / 90 / 71 | 60 / 60 / 60 |
+| 500 Blattwerk-Bäume ohne / mit Schatten | 67 / 51 | 60 / 60 |
+| 2000 Blattwerk-Bäume, einzeln / in Blöcken | 36 / 33 | 58 / 39 |
+| Längster Hänger beim Start | 0,95 s | **13,65 s** |
+| Längster Hänger während der Messfahrt | 0,5 s | 0,69 s |
+
+- Der Hänger von 38 s trat nicht wieder auf, seine Ursache ist damit **nicht bewiesen**. Der Start-Hänger lag nach dem Laden: Die Szene wurde erst ohne und dann mit Himmel und Nebel gezeichnet, alle Shader entstanden doppelt.
+- Abhilfe: Kamera erst nach dem Laden aktiv, Lenker und Bäume nutzen denselben Shader, alles wird einmal hinter dem Ladebildschirm gezeichnet. Wirkung auf dem Laptop noch zu messen.
+
+Messfahrt 3, Laptop (Kamera erst nach dem Laden aktiv): bereit nach 16,9 s, davon 11,1 s Shader. **Danach stand das Bild noch einmal 10,4 s.** Die erste Abhilfe hat also nur die Hälfte verschoben. 2000 Blattwerk-Bäume einzeln liefen diesmal mit 41 statt 58 FPS, die Werte des Laptops schwanken zwischen den Läufen deutlich.
+
+Folgerungen:
+
+- Ob das Programm flüssig läuft, sagt nichts darüber, ob die Grafikkarte fertig ist: Der Browser zeichnet in einem eigenen Prozess. Der Ladebildschirm wartet jetzt zusätzlich auf eine Markierung in der Befehlskette (`gpu_wait.rs`).
+- Bevys Standard-Shader übersetzt Punkt-, Spot- und Flächenlichter mit, die das Spiel nicht hat. Alle Flächen nutzen jetzt einen schlanken eigenen Shader (`trail.wesl`): eine Sonne, eine Schattenstufe, Himmelslicht, Nebel.
+
+Vorher und nachher auf dem Server (AMD Radeon integriert, 1920 × 1080, Shader-Zwischenspeicher des Treibers aus):
+
+| | Bevys Shader | Eigener Shader |
+|---|---|---|
+| Shader übersetzen | 2,4 s | 1,2 s |
+| 500 einfache Bäume, alles an | 80 FPS | 96 FPS |
+| 500 Blattwerk-Bäume mit Schatten | 53 FPS | 77 FPS |
+| 2000 Blattwerk-Bäume, einzeln / in Blöcken | 37 / 33 FPS | 50 / 56 FPS |
+
+Die Bildraten der linken Spalte stammen aus einem Lauf mit Zwischenspeicher. Mit dem eigenen Shader sind Blöcke auf dem Server wieder etwas schneller als einzelne Bäume. Ob sie sich lohnen, entscheidet die Messung auf dem Laptop.
+
+Messfahrt 4, Laptop, mit eigenem Shader und Warten auf die Grafikkarte: **bereit nach 9,7 s, davon 5,3 s Shader, längster Hänger danach 0,03 s.** Beide Zielwerte (Start unter 15 s, keine Pause über 0,25 s) sind damit erreicht. Alle Varianten bis 500 Blattwerk-Bäume mit Schatten halten 60 FPS. 2000 Blattwerk-Bäume: einzeln 57 FPS (95 %: 34,9 ms), in Blöcken 48 FPS. Bäume bleiben also einzeln, Blöcke entfallen.
+
+### Phase 1: Bike-Physik (größtes Risiko)
+
+- Bike-Modell aus Abschnitt 3 und ein Testhang im Code: Gefälle, Wellenbahn, Steilkurve, Table, Double, Drop, Querhang, Baum.
+- Tuning-Panel (F2) mit Live-Reglern, Telemetrie und „JSON kopieren“. Kamerawerte sind ebenfalls regelbar.
+- Headless Tests: rollt geradeaus ohne zu kippen; hält die Kurve; Bremsweg; Pumpen bringt auf der Wellenbahn Tempo, falsches Timing nicht; Table wird sauber gelandet; harte Landung und Schieflage führen zum Sturz; Reset; kein Durchtunneln bei Höchsttempo; gleiche Eingaben, gleiches Ergebnis.
+- **Abnahme:** Tests grün. Marco fährt den Testhang 10 Minuten gern und ohne Übelkeit.
+- **Stopp-Regel:** Ohne diese Abnahme beginnt Phase 3 nicht. Phase 2 darf parallel laufen.
+
+### Phase 2: Gelände-Pipeline aus Blender
+
+- Format, Validierung, Trailband, Schanzen, Export mit Selbsttest, Kollision als Höhenraster plus Meshes.
+- Erster **Abschnitt von ca. 600 m** (rund 1 Minute), noch mit einfachen Farben. Er wird später Teil des ganzen Trails. Das Geländeformat hat schon die volle Größe.
+- Checkpoints entstehen automatisch ca. alle 100 m entlang der Kurve. Mit F4 (Dev) springt man zu jedem davon.
+- **Abnahme:** Marco ändert in Blender eine Kurve und eine Schanze und fährt das Ergebnis nach höchstens 15 Minuten ohne Codeänderung, gerechnet ohne Build. Der Autopilot kommt ohne Sturz ans Ende des Abschnitts.
+
+### Phase 3: Grafik-Look
+
+- Ein 100-m-Abschnitt wird fertig ausgestaltet. Erst wenn Look und Bildrate dort stimmen, folgt der Rest des 600-m-Abschnitts.
+- Reihenfolge: Boden, Licht und Himmel, Nebel, Schatten, Bäume und Felsen, Lenker und Hände, Gras. Nach jedem Schritt eine Messfahrt, der Wert kommt in diesen Plan.
+- **Abnahme:** Marco gefällt der Look, ausdrücklich auch Lenker, Hände und Arme, Bildrate und Downloadgröße liegen im Budget.
+
+### Phase 4: Ganzer Trail, Zeitfahren und HUD
+
+- Ausbau auf ca. 3 km, erst mit bestätigtem Fahrgefühl und Look. Vier bis fünf Teile mit eigenem Charakter, z. B. offener Start, Flowtrail, Wurzelwald, Sprunglinie, Zielhang. Dazwischen ruhige Stellen zum Durchatmen.
+- Autopilot-Test über den ganzen Trail und Sprungprüfung für jede Schanze.
+- Startcountdown, Zwischenzeit nach jedem Trailteil, Ziel, Bestzeit und Abstand dazu, Neustart per Tastendruck. Ein Reset kostet nur die verlorene Zeit.
+- HUD: Zeit, Tempo, Fortschritt. Kurzer Startbildschirm, Pause.
+- Der Speicherschlüssel enthält einen Hash der Strecken- und Bikedaten, damit geänderte Trails eine neue Bestzeit bekommen.
+- **Abnahme:** Eine normale Fahrt von Marco dauert 4:30 bis 5:30 Minuten. Laden, fahren, Ziel, neu starten ohne Erklärung. Die Bestzeit überlebt ein Neuladen der Seite.
+
+### Phase 5: Feinschliff
+
+- Wenige CC0-Sounds: Wind nach Tempo, Freilauf, Reifen je Untergrund, Landung, Sturz.
+- Staub und Erde an den Rädern, Landestoß an Lenker und Kamera, Vibration am Gamepad, sofern der Browser sie zulässt.
+- Ladebildschirm mit Fortschritt, Hinweis auf Touch-Geräten, letzte Optimierung.
+- **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.
+
+## 8. Risiken
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Fahrgefühl überzeugt nicht | Phase 1 zuerst, Live-Regler, Stopp-Regel |
+| Übelkeit in der Ego-Sicht | Beruhigter Horizont, Regler, Verfolgerkamera als Rückfalloption |
+| Test-Build sprengt die 32 MiB je Datei (`trucks` liegt schon bei rund 29 MB) | Inhalte als eigene Dateien statt eingebettet, ungenutzte Bevy-Features abschalten, Größe ab Phase 0 prüfen |
+| Lange Hänger durch Shader-Übersetzung unter Windows | Pausen je Variante messen (F6), Materialarten begrenzen, vorab hinter dem Ladebildschirm übersetzen. Zielwert: Start unter 15 s, keine Pause über 0,25 s während der Fahrt |
+| Hochauflösende Bildschirme: Marcos Laptop zeichnet 6,6 Mio. Bildpunkte, gut dreimal so viele wie 1080p | Interne Auflösung begrenzen und hochskalieren, in Phase 3 |
+| Öffentlicher Link liefert keine `.ktx2`-Dateien aus | Vor einer Veröffentlichung Dateiformat oder Hosting ändern |
+| Integrierte GPU schafft den Wald nicht | Grafikprobe in Phase 0, Messfahrten, feste Abstrichliste |
+| Naht zwischen Trailband und Gelände | In Phase 2 mit einfachen Farben lösen, nicht erst mit Texturen |
+| Baummodelle zu schwer oder unpassend | Früh drei Kandidaten testen, sonst selbst in Blender bauen |
+| 3 km werden eintönig oder der Bau dauert zu lange | Erst 600 m fertig bauen und den Aufwand messen. Schanzen als Bausteine, Bäume automatisch verteilt. Notfalls kürzerer Trail nach Entscheidung von Marco |
+| 5 Minuten Ego-Sicht ermüden oder verursachen Übelkeit | Ab Phase 2 mehrere Minuten am Stück testen, nicht nur einzelne Sprünge |
+| Umfang wächst | Ein Trail bis zum Ende von Phase 5, neue Ideen in eine Liste |
+
+## 9. Offen, blockiert den Start nicht
+
+1. Stimmung: Vorschlag ist Mischwald am späten Nachmittag mit leichtem Dunst.

@@ -1,0 +1,15 @@
+# WASM-Build mit Trunk. Aufruf aus mtb3d/:
+#   trunk serve --features dev     Entwicklung unter http://127.0.0.1:8081
+#   trunk build --release          Veröffentlichungs-Build nach dist/
+[build]
+target = "web/index.html"
+dist = "dist"
+
+[tools]
+# Muss zur wasm-bindgen-Version in Cargo.lock passen.
+wasm_bindgen = "0.2.130"
+wasm_opt = "version_131"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8081

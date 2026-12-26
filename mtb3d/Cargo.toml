@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = ["crates/track", "crates/sim", "crates/game"]
+default-members = ["crates/track", "crates/sim"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# Versionen zentral gepinnt. Ein Upgrade (vor allem Bevy) ist ein eigener, geplanter Schritt.
+[workspace.dependencies]
+track = { path = "crates/track" }
+sim = { path = "crates/sim" }
+rapier3d = { version = "=0.36.1" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bevy = { version = "=0.20.1", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Physik auch im Debug-Build schnell genug, eigener Code bleibt gut debugbar.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev]
+opt-level = 1
+
+# WASM-Release: auf Größe optimiert.
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
