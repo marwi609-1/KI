@@ -2,6 +2,7 @@
 
 use bevy::asset::io::Reader;
 use bevy::asset::{AssetLoader, LoadContext, LoadState};
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use sim::Sim;
 use sim::track::course::Course;
@@ -9,15 +10,9 @@ use sim::track::{schema::TrailDesc, trail};
 
 use crate::sim_bridge::SimState;
 
-/// Mitgelieferte Trails (`content/tracks/<id>.json` und `.png`). Der erste startet das Spiel.
-const TRACKS: &[&str] = &[
-    "abschnitt1",
-    // Bis zur Trailauswahl nur im Dev-Build erreichbar (Taste 9).
-    #[cfg(feature = "dev")]
-    "flow",
-    #[cfg(feature = "dev")]
-    "steilhang",
-];
+/// Mitgelieferte Trails (`content/tracks/<id>.json` und `.png`). Der erste steht hinter dem
+/// Titelbild. Die Auswahl mit denselben Kennungen steht in `web/index.html`.
+const TRACKS: &[&str] = &["abschnitt1", "flow", "steilhang"];
 
 pub struct TracksPlugin;
 
@@ -156,39 +151,59 @@ fn receive(
     }
 }
 
-/// Taste 9 schaltet zur nächsten Strecke.
-#[cfg(feature = "dev")]
-fn next_track(
-    keys: Res<ButtonInput<KeyCode>>,
-    server: Res<AssetServer>,
-    files: Res<Assets<TrackFile>>,
-    mut list: ResMut<Playlist>,
-    mut sim: ResMut<SimState>,
-    mut revision: ResMut<CourseRevision>,
-) {
-    if revision.0 == 0 || !keys.just_pressed(KeyCode::Digit9) {
-        return;
+/// Alles, was ein Wechsel der Strecke braucht.
+#[derive(SystemParam)]
+pub struct TrackSwitch<'w> {
+    server: Res<'w, AssetServer>,
+    files: Res<'w, Assets<TrackFile>>,
+    list: ResMut<'w, Playlist>,
+    sim: ResMut<'w, SimState>,
+    revision: ResMut<'w, CourseRevision>,
+}
+
+impl TrackSwitch<'_> {
+    /// Wechselt zum Trail mit dieser Kennung. `false`: Er lädt noch, später erneut aufrufen.
+    pub fn ride(&mut self, id: &str) -> bool {
+        let Some(index) = TRACKS.iter().position(|t| *t == id) else {
+            error!("Unbekannter Trail {id}");
+            return true;
+        };
+        index == self.list.current || self.open_bundled(index)
     }
-    let count = TRACKS.len() + 1 + usize::from(list.dropped.is_some());
-    let next = (list.current + 1) % count;
-    let course = if next < TRACKS.len() {
-        match bundled(next, &list, &files, &server) {
-            // Noch nicht geladen: Der nächste Tastendruck versucht es wieder.
-            None => return,
-            Some(Ok(course)) => Some(course),
+
+    fn open_bundled(&mut self, index: usize) -> bool {
+        match bundled(index, &self.list, &self.files, &self.server) {
+            None => return false,
+            Some(Ok(course)) => self.open(index, course),
             Some(Err(error)) => {
-                error!("Trail {} nicht fahrbar: {error}", TRACKS[next]);
-                None
+                error!("Trail {} nicht fahrbar: {error}", TRACKS[index]);
+                self.list.current = index;
             }
         }
-    } else if next == TRACKS.len() {
-        Some(sim::track::testhang::build())
-    } else {
-        list.dropped.clone()
-    };
-    list.current = next;
-    if let Some(course) = course {
+        true
+    }
+
+    fn open(&mut self, index: usize, course: Course) {
+        self.list.current = index;
         info!("mtb3d: Strecke {}", course.name);
-        show(course, &mut sim, &mut revision);
+        show(course, &mut self.sim, &mut self.revision);
+    }
+}
+
+/// Taste 9 schaltet zur nächsten Strecke, auch zum Testhang und zum hineingezogenen Trail.
+#[cfg(feature = "dev")]
+fn next_track(keys: Res<ButtonInput<KeyCode>>, mut tracks: TrackSwitch) {
+    if tracks.revision.0 == 0 || !keys.just_pressed(KeyCode::Digit9) {
+        return;
+    }
+    let count = TRACKS.len() + 1 + usize::from(tracks.list.dropped.is_some());
+    let next = (tracks.list.current + 1) % count;
+    if next < TRACKS.len() {
+        // Noch nicht geladen: Der nächste Tastendruck versucht es wieder.
+        tracks.open_bundled(next);
+    } else if next == TRACKS.len() {
+        tracks.open(next, sim::track::testhang::build());
+    } else if let Some(course) = tracks.list.dropped.clone() {
+        tracks.open(next, course);
     }
 }

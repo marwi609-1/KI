@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 3 (Grafik). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Boden, Licht, Himmel, Bäume und Felsen sind gestaltet, Lenker und Arme noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 3 (Grafik). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Boden, Licht, Himmel, Bäume, Felsen, Lenker und Arme sind gestaltet, es fehlt noch Gras. Vor der Fahrt zeigt ein Titelbild mit Musik die drei Trails zur Auswahl. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
@@ -13,8 +13,9 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `crates/game` | Bevy-App: Ego-Kamera, Eingabe, HUD, Szene; Entwicklerwerkzeuge hinter Feature `dev` |
 | `content/` | Trails (`tracks/*.json` und `.png`), Bikewerte (`bikes/*.json`), Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
 | `tools/blender/` | Blender-Add-on für Trails, Anleitung in [`tools/blender/README.md`](tools/blender/README.md) |
+| `tools/cockpit/` | Baut Lenker, Bremsen, Gabel, Vorderrad, Handschuhe und Ärmel samt Texturen |
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
-| `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Die Musik selbst liegt nicht im Repo (Lizenz, siehe `PLAN.md`) |
+| `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Musik und Titelbild liegen nicht im Repo (siehe `PLAN.md`), ohne sie läuft das Spiel ohne Musik und zeigt den Namen als Text |
 | `tools/signs/` | Zeichnet Zielbanner, Banden und Flaggen mit dem Spielnamen |
 | `tools/nature/` | Baut Bäume und Felsen samt Textur aus Poly-Haven-Modellen |
 | `tools/textures/` | Baut die Bodentexturen aus vier Poly-Haven-Texturen |
@@ -67,6 +68,8 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | A (Süd) |
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
+| Zurück zur Trailauswahl | Esc | Select |
+| In der Trailauswahl | Pfeiltasten und Enter, 1 bis 3 oder Mausklick | Stick oder Steuerkreuz, jede andere Taste außer Select startet |
 | Ton aus und an | M | – |
 | Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten, 0 kurz vor das Ziel | – |
 | Nächste Strecke (nur `dev`): Abschnitt 1, Flowtrail, Steilhang, Testhang | 9 | – |

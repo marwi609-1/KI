@@ -18,6 +18,7 @@ mod nature;
 mod scene;
 mod sim_bridge;
 mod sound;
+mod title;
 mod tracks;
 #[cfg(feature = "dev")]
 mod tuning;
@@ -64,6 +65,7 @@ fn main() {
         camera::EgoCameraPlugin,
         hud::HudPlugin,
         sound::SoundPlugin,
+        title::TitlePlugin,
     ));
 
     #[cfg(feature = "dev")]

@@ -7,6 +7,8 @@
 /quellen
 # Musik (ElevenLabs) darf nicht ins öffentliche Repo, siehe PLAN.md, Phase 5
 /content/music
+# Titelbild (ElevenLabs) bleibt vorerst ebenfalls lokal
+/content/title
 *.blend
 *.blend1
 /dist-quick/

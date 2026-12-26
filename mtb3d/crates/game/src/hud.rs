@@ -45,7 +45,7 @@ struct Fade;
 const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
-     R letzter Checkpoint · Enter Neustart · M Ton aus/an";
+     R letzter Checkpoint · Enter Neustart · M Ton aus/an · Esc Trailauswahl";
 const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 0 vor das Ziel · 9 nächste Strecke\n\
      F2 Regler · F6 Messfahrt\n\
      Trail aus Blender: JSON und PNG zusammen ins Fenster ziehen";
@@ -176,7 +176,7 @@ fn update_message(
         }
     }
     let message = if sim.0.finished().is_some() {
-        "Im Ziel! · Enter = noch einmal".to_string()
+        "Im Ziel! · Enter = noch einmal · Esc = Trailauswahl".to_string()
     } else if let Some(reason) = state.crash {
         crash_text(reason).to_string()
     } else if now < *shown_until {

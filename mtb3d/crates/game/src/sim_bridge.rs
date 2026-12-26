@@ -8,6 +8,8 @@ use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use sim::{BikeState, ControlInput, Pose, Sim};
 
+use crate::title;
+
 pub struct SimBridgePlugin;
 
 impl Plugin for SimBridgePlugin {
@@ -23,7 +25,7 @@ impl Plugin for SimBridgePlugin {
                 previous: snapshot,
                 current: snapshot,
             })
-            .add_systems(FixedUpdate, step_sim)
+            .add_systems(FixedUpdate, step_sim.run_if(not(title::is_open)))
             .add_systems(
                 RunFixedMainLoop,
                 interpolate.in_set(RunFixedMainLoopSystems::AfterFixedMainLoop),

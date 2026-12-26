@@ -3,7 +3,8 @@
 //! Der Boden mischt vier Texturen nach den Anteilen aus `track`. Bäume und Felsen: `nature.rs`.
 
 use bevy::asset::{LoadState, RenderAssetUsages};
-use bevy::gltf::{Gltf, GltfMesh};
+use bevy::ecs::system::SystemParam;
+use bevy::gltf::{Gltf, GltfMesh, GltfNode};
 use bevy::image::{
     ImageAddressMode, ImageFilterMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor,
 };
@@ -18,6 +19,7 @@ use bevy::render::render_resource::{TextureViewDescriptor, TextureViewDimension}
 
 use sim::track::course::SurfaceMesh;
 
+use crate::cockpit::{self, CockpitFiles};
 use crate::look::{GroundMaterial, GroundShader, TrailMaterial, trail_material};
 use crate::nature::{self, NatureFiles};
 use crate::sim_bridge::SimState;
@@ -252,6 +254,14 @@ fn setup(
     });
 }
 
+/// Inhalt der geladenen glTF-Dateien.
+#[derive(SystemParam)]
+struct ModelAssets<'w> {
+    files: Res<'w, Assets<Gltf>>,
+    meshes: Res<'w, Assets<GltfMesh>>,
+    nodes: Res<'w, Assets<GltfNode>>,
+}
+
 /// Wartet auf alle Dateien, rechnet Mipmaps und schaltet Himmel, Umgebungslicht und Nebel ein.
 #[allow(clippy::too_many_arguments)]
 fn finish_loading(
@@ -261,19 +271,22 @@ fn finish_loading(
     mut images: ResMut<Assets<Image>>,
     mut info: ResMut<LoadInfo>,
     mut stage: ResMut<LoadStage>,
-    nature_files: Res<NatureFiles>,
-    models: (Res<Assets<Gltf>>, Res<Assets<GltfMesh>>),
+    files: (Res<NatureFiles>, Res<CockpitFiles>),
+    mut meshes: ResMut<Assets<Mesh>>,
+    models: ModelAssets,
     mut grounds: ResMut<Assets<GroundMaterial>>,
     mut materials: ResMut<Assets<TrailMaterial>>,
     course: Res<CourseRevision>,
     mut cameras: Query<(Entity, &mut Camera), With<Camera3d>>,
 ) {
+    let (nature_files, cockpit_files) = files;
     let all = scene
         .ground
         .iter()
         .chain([&scene.sky, &scene.diffuse, &scene.specular, &scene.signs])
         .map(|h| h.clone().untyped())
-        .chain(nature_files.handles());
+        .chain(nature_files.handles())
+        .chain(cockpit_files.handles());
     if info.failed {
         return;
     }
@@ -300,12 +313,21 @@ fn finish_loading(
     let nature = nature::prepare(
         &nature_files,
         &mut images,
-        &models.0,
-        &models.1,
+        &models.files,
+        &models.meshes,
         &mut materials,
     );
-    let Some(nature) = nature else {
-        error!("Bäume und Felsen konnten nicht vorbereitet werden");
+    let cockpit = cockpit::prepare(
+        &cockpit_files,
+        &mut images,
+        &mut meshes,
+        &models.files,
+        &models.nodes,
+        &models.meshes,
+        &mut materials,
+    );
+    let (Some(nature), Some(cockpit)) = (nature, cockpit) else {
+        error!("Modelle konnten nicht vorbereitet werden");
         info.failed = true;
         return;
     };
@@ -388,6 +410,7 @@ fn finish_loading(
         ));
     }
     commands.insert_resource(nature);
+    commands.insert_resource(cockpit);
     info.warmup_ms = since_page_start_ms();
     *stage = LoadStage::WarmUp { frames: 0, calm: 0 };
 }

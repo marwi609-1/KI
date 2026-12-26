@@ -116,11 +116,11 @@ page.on("pageerror", (err) => {
   if (!String(err).includes("Using exceptions for control flow")) errors.push(String(err));
 });
 page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
-// Die Musik wartet, bis die Fahrgeräusche gemessen sind.
+// Die Musik der Trails wartet, bis die Fahrgeräusche gemessen sind.
 let playMusic;
 const musicAllowed = new Promise((ok) => (playMusic = ok));
 await page.route("**/assets/music/*", async (route) => {
-  await musicAllowed;
+  if (!route.request().url().endsWith("/title.mp3")) await musicAllowed;
   await route.continue().catch(() => {});
 });
 
@@ -128,18 +128,34 @@ const waitLog = (text, timeout) =>
   page.waitForEvent("console", { predicate: (m) => m.text().includes(text), timeout });
 const shot = (name) => page.screenshot({ path: join(shots, `${name}.png`), timeout: 120_000 });
 
+const titleState = (state) =>
+  page.waitForSelector(`#title[data-state="${state}"]`, { state: "attached", timeout: 30_000 });
+
 let failed = false;
 try {
   await mkdir(shots, { recursive: true });
   const ready = waitLog("mtb3d: bereit", 120_000);
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await shot("00-laden");
   await ready;
+  await titleState("press");
+  expect((await listen(50)) === null, "läuft schon vor der ersten Eingabe");
+  await shot("00-titel");
+
+  // Titelbild: Der erste Klick bringt Musik und Auswahl. Bis dahin steht das Bike.
+  await page.mouse.click(1, 1);
+  await titleState("menu");
+  await page.waitForTimeout(2_500);
+  levels.titel = await listen(1_500);
+  expect(levels.titel?.rms > 0.015, "keine Titelmusik");
+  await page.keyboard.press("ArrowDown");
+  await shot("00-auswahl");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#title.gone", { state: "attached", timeout: 10_000 });
+  // Die Titelmusik blendet aus.
   await page.waitForTimeout(3_000);
   await shot("01-start");
-
-  expect((await listen(50)) === null, "läuft schon vor der ersten Eingabe");
-  await page.locator("canvas#game").click();
-  await page.waitForTimeout(500);
   levels.stand = await listen(500);
   await page.keyboard.down("KeyW");
   await page.waitForTimeout(3_000);
@@ -228,6 +244,21 @@ try {
     await shot("06-trail-uebernommen");
     await page.keyboard.press("Enter");
   }
+  // Zurück zum Titelbild und mit der Taste 2 auf den Flowtrail.
+  playMusic();
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(1_000);
+  await page.keyboard.up("KeyW");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#title:not(.gone)", { timeout: 10_000 });
+  await page.waitForTimeout(700);
+  await shot("08-zurueck");
+  const chosen = waitLog("Strecke Flowtrail", 15_000);
+  await page.keyboard.press("Digit2");
+  await chosen;
+  await page.waitForSelector("#title.gone", { state: "attached", timeout: 10_000 });
+  await page.waitForTimeout(1_500);
+  await shot("08-flowtrail");
   if (bench) {
     const done = waitLog("Messung: fertig", 180_000);
     await page.keyboard.press("F6");

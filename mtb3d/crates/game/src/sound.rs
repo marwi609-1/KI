@@ -4,14 +4,15 @@
 //! und Filter nachgeführt. Das Abspielen läuft in einem eigenen Thread des Browsers und knackt
 //! deshalb auch bei Rucklern im Bild nicht.
 //!
-//! Jeder Trail hat ein eigenes Stück, `content/music/<trail>.mp3`. Es lädt erst, wenn das Spiel
-//! bereit ist, und nur für den laufenden Trail.
+//! Jeder Trail hat ein eigenes Stück, `content/music/<trail>.mp3`, das Titelbild `title.mp3`. Ein
+//! Stück lädt erst, wenn das Spiel bereit und es an der Reihe ist.
 
 use bevy::prelude::*;
 use sim::BikeState;
 
 use crate::scene::LoadInfo;
 use crate::sim_bridge::{self, BikeView, SimState};
+use crate::title::Title;
 use crate::tracks::{Playlist, TrackFile};
 
 pub struct SoundPlugin;
@@ -132,25 +133,37 @@ fn update(
     view: Res<BikeView>,
     sim: Res<SimState>,
     settings: Res<SoundSettings>,
+    title: Res<Title>,
 ) {
     let (_, across) = sim.0.progress();
     let off_trail = ((across.abs() - 1.8) / 1.2).clamp(0.0, 1.0);
-    engine::apply(&mix(&view.state, off_trail, time.elapsed_secs(), &settings));
+    // Hinter dem Titelbild steht das Bike, auch wenn die Fahrt mittendrin angehalten wurde.
+    let state = if title.open {
+        BikeState::default()
+    } else {
+        view.state
+    };
+    engine::apply(&mix(&state, off_trail, time.elapsed_secs(), &settings));
 }
 
-/// Holt das Stück des laufenden Trails und übergibt es an den Browser.
+/// Holt das Stück des laufenden Trails oder des Titelbilds und übergibt es an den Browser.
 fn play_music(
     load: Res<LoadInfo>,
     server: Res<AssetServer>,
     files: Res<Assets<TrackFile>>,
     list: Res<Playlist>,
+    title: Res<Title>,
     mut playing: Local<Option<&'static str>>,
     mut waiting: Local<Option<Handle<TrackFile>>>,
 ) {
     if load.ready_ms.is_none() {
         return;
     }
-    let track = list.track_id();
+    let track = if title.open {
+        Some("title")
+    } else {
+        list.track_id()
+    };
     if *playing != track {
         *playing = track;
         engine::stop_music();
@@ -215,13 +228,14 @@ mod engine {
     }
 
     /// Browser geben Ton erst nach einer Eingabe frei. Deshalb entsteht alles beim ersten
-    /// Tastendruck oder Klick. In einem verdeckten Tab ruht der Ton, denn dort steht das Spiel.
+    /// Tastendruck oder Klick. Kam der vor dem Spielstart, meldet ihn die Seite mit `mtb3d-wake`
+    /// nach. In einem verdeckten Tab ruht der Ton, denn dort steht das Spiel.
     pub fn listen() {
         let Some(window) = web_sys::window() else {
             return;
         };
         let wake = Closure::<dyn Fn()>::new(wake);
-        for event in ["keydown", "pointerdown"] {
+        for event in ["keydown", "pointerdown", "mtb3d-wake"] {
             // `true`: vor dem Spiel, das Tastendrücke sonst für sich behält.
             let _ = window.add_event_listener_with_callback_and_bool(
                 event,

@@ -365,8 +365,14 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 
   - Der Steilhang liegt unter der Grenze von 50 FPS. Die Werte sinken über die Sitzung, auch bei einfacheren Einstellungen. Laut Marco hat der Laptop zurzeit Grafikprobleme, deshalb bleibt alles vorerst so (Entscheidung Marco, 26.12.2026).
   - [ ] Steilhang neu messen, wenn der Laptop wieder in Ordnung ist, direkt nach dem Start. Bleibt es unter 50 FPS, auch prüfen, ob sich beim Trailwechsel etwas ansammelt.
-  - Offen vor dem Teilen des Test-Links (Phase 5): Bei einem öffentlichen Artifact-Link liefert der Server `.glb`-Dateien nicht aus, das Spiel würde nicht starten. Dann das Modell in ein anderes Format packen oder anders hosten.
-- [ ] Lenker und Hände, Gras.
+  - Offen vor dem Teilen des Test-Links (Phase 5): Bei einem öffentlichen Artifact-Link liefert der Server `.glb`-Dateien nicht aus, das Spiel würde nicht starten. Dann die Modelle in ein anderes Format packen oder anders hosten.
+- [x] **Lenker, Hände und Arme** (26.12.2026), komplett selbst gebaut mit `tools/cockpit/bake_cockpit.py`, ohne fremde Modelle:
+  - Geschwungener Lenker, Vorbau, Bremsen mit Hebeln und Leitungen, Schalthebel, Gabel, Rahmen und Stollenreifen. Handschuhe mit Fingern um den Griff, der Zeigefinger liegt am Bremshebel. Ärmel mit Falten und Streifen.
+  - Lenker und Hände drehen mit der Lenkung, die Gabel federt, das Rad rollt. Die Unterarme zeigen zum Ellbogen, der beim Tiefgehen nach unten und außen wandert.
+  - Rund 30.000 Dreiecke in sechs Netzen, ein Material mit Farbe, Normalen und Abschattung. Es ersetzt die frühere Shaderfassung der Platzhalter. Download: 2,7 MB. Die Ladezeit für Mipmaps steigt auf dem Server von 0,44 auf 0,68 s.
+  - Bildrate auf dem Server (Release, 2547 × 1145) wie vorher: Abschnitt 1 rund 44,5 FPS (95 %: 26 bis 27 ms, alter Stand im Wechsel gemessen: 25 bis 26 ms), Flowtrail 38,4 FPS (29,5 ms), Steilhang 39,4 FPS (28,8 ms). Einzelne Läufe lagen bei 95 % bis 46 ms, auch ohne Lenker oder Rad. Vermutlich nutzte dabei etwas anderes auf dem Server die Grafikkarte mit.
+  - Finger und Bremshebel bewegen sich beim Bremsen noch nicht. Von Marco als realistisch genug abgenommen (26.12.2026).
+- [ ] Gras.
 
 ### Phase 4: Ganzer Trail, Zeitfahren und HUD
 
@@ -402,11 +408,11 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [ ] Beim Sturz vibriert der Controller, Stärke nach Aufprall. Bevys eigene Vibration tut im Browser nichts (`gilrs-core` 0.6.8), also direkt über die Gamepad-Schnittstelle des Browsers.
   - [ ] Zuerst mit Marcos Joy-Con im Browser prüfen, ob die Vibration dort überhaupt ankommt. Das hängt von Browser und Controller ab.
   - [ ] An der Tastatur gibt es keine Vibration. Mit Marco klären, ob dort stattdessen das Bild kurz wackeln soll.
-- **TODO Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026), baut auf dem kurzen Startbildschirm aus Phase 4 auf:
-  - [ ] Titelbild mit Spielname und Titelmusik. Die Musik ist da (26.12.2026): „Instrumental at“ in `quellen/musik/`, 60 s, mit ElevenLabs selbst gemacht, bleibt wie die anderen Stücke nur lokal. Aufbereiten mit `tools/music/bake_music.py`.
-  - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen.
-  - [ ] Ablauf: Der Browser erlaubt Ton erst nach einer Eingabe. Also erst „Taste drücken“, dann Melodie und Ansage.
-  - [ ] Stimme, falls gewünscht: Lizenz und Credits wie beim Ton, zählt zum Tonbudget von 1,5 MB.
+- **Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026, vorgezogen):
+  - [x] Titelbild mit Spielname, Titelmusik und Auswahl der drei Trails. Es ist schon beim Laden zu sehen. Browser erlauben Ton erst nach einer Eingabe, deshalb zuerst „Klicken oder Taste drücken“, dann Musik und Auswahl. Bedienbar mit Maus, Tastatur und Gamepad. Esc (Gamepad: Select) führt aus der Fahrt zurück.
+  - Bild und Auswahl stehen als HTML in `web/index.html`, der Zustand in `game/src/title.rs`. Hinter dem Titelbild steht die Simulation.
+  - Bild (`content/title/title.webp`, 262 KB) und Musik („Instrumental at“, Schleife von 44 s, 0,75 MB) hat Marco mit ElevenLabs gemacht. Beides bleibt lokal. Ohne Bild steht der Name als Text da. Ob das Bild ins öffentliche Repo darf, vor dem Einchecken anhand der Bedingungen prüfen.
+  - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen. Lizenz und Credits wie beim Ton, zählt zum Tonbudget von 1,5 MB.
 - Staub und Erde an den Rädern, Landestoß an Lenker und Kamera.
 - Ladebildschirm mit Fortschritt, Hinweis auf Touch-Geräten, letzte Optimierung.
 - **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.

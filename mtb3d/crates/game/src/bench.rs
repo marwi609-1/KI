@@ -63,6 +63,12 @@ pub struct Bench {
     report: Option<String>,
 }
 
+impl Bench {
+    pub fn is_active(&self) -> bool {
+        self.running.is_some()
+    }
+}
+
 /// Längstes Bild in den ersten 5 s nach dem Ladebildschirm, in Millisekunden.
 #[derive(Resource, Default)]
 struct StartupStall {
@@ -82,7 +88,7 @@ fn track_startup(time: Res<Time<Real>>, load: Res<LoadInfo>, mut stall: ResMut<S
 }
 
 pub fn is_running(bench: Res<Bench>) -> bool {
-    bench.running.is_some()
+    bench.is_active()
 }
 
 fn start(
