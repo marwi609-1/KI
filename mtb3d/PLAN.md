@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, Fahren auf Zeit. Rust, WebAssembly, Bevy (WebGL2), Rapier. Eigenständiges Projekt, nicht zu verwechseln mit `mtb-trail/`.
 
-**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 läuft.
+**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“).
 
 **Ideengeber** ist Descenders (Nintendo Switch), und zwar nur für das Fahrgefühl: schnell, verzeihend, flüssig, große Sprünge. Nicht übernommen werden Name, Strecken, Look, Fortschrittssystem und zufällig erzeugte Strecken.
 
@@ -12,7 +12,7 @@ Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, 
 |---|---|
 | Name | **Peer's Bike Simulator**. Interne Kennung und Ordner bleiben `mtb3d` |
 | Kamera | **Ego.** Sichtbar sind Lenker, Hände und Vorderrad. Verfolgerkamera nur als Dev-Ansicht |
-| Plattform | Desktop-Browser. **Tastatur ist die Hauptsteuerung** (Marco spielt ohne Gamepad). Gamepad wird unterstützt, bleibt aber ungetestet. Kein Mobil |
+| Plattform | Desktop-Browser. **Tastatur ist die Hauptsteuerung** (Marcos Vorgabe). Gamepad wird unterstützt, mit Joy-Con getestet. Kein Mobil |
 | Stack | Wie `trucks`: Rust 1.97.1, Bevy 0.20.1, Rapier 0.36.1, wasm-bindgen 0.2.130, Trunk, WebGL2 |
 | Umfang | **Ein Trail, typische Fahrzeit ca. 5 Minuten**, Zeitfahren, Bestzeit lokal im Browser |
 | Traillänge | ca. 3 km bei rund 10 m/s im Schnitt, ca. 330 m Höhenunterschied (11 % Gefälle im Mittel). Startwerte, das echte Durchschnittstempo steht nach Phase 1 fest |
@@ -252,6 +252,34 @@ Messfahrt 4, Laptop, mit eigenem Shader und Warten auf die Grafikkarte: **bereit
 - Headless Tests: rollt geradeaus ohne zu kippen; hält die Kurve; Bremsweg; Pumpen bringt auf der Wellenbahn Tempo, falsches Timing nicht; Table wird sauber gelandet; harte Landung und Schieflage führen zum Sturz; Reset; kein Durchtunneln bei Höchsttempo; gleiche Eingaben, gleiches Ergebnis.
 - **Abnahme:** Tests grün. Marco fährt den Testhang 10 Minuten gern und ohne Übelkeit.
 - **Stopp-Regel:** Ohne diese Abnahme beginnt Phase 3 nicht. Phase 2 darf parallel laufen.
+
+**Stand Phase 1 (26.12.2026):** gebaut, von Marco getestet und für gut befunden.
+
+- Testhang mit rund 690 m, der Autopilot fährt ihn in knapp einer Minute ohne Sturz. Bikewerte in `content/bikes/enduro.json`, 27 Tests grün.
+- Die Tasten 1 bis 8 (Dev) springen zu den Abschnitten. Das ersetzt F4 aus Phase 2 vorerst.
+- Lenken ist etwas direkter als physikalisch richtig (`directness`): Ein Teil der Kurve kommt sofort, der Rest mit der Schräglage. Grund ist die Tastatur, die nur ganz oder gar nicht kennt.
+- Bei einem Sturz bleibt das Bild stehen und blendet ab, statt zu taumeln.
+
+**Rückmeldung Marco, Runde 1:** Fahren macht Spaß, aber die Strecke ist sehr flach und wirkt dadurch langsam. Der Hang hatte im Mittel nur gut 6 % Gefälle. Runde 2:
+
+- Im Mittel 13,5 % Gefälle, Steilhang mit 30 % nach dem Drop. Wellen, Table, Double, Kurvenradien und Slalomabstand sind für das höhere Tempo vergrößert, die Bikewerte unverändert.
+- Autopilot: 43 bis 58 km/h ohne Sturz, ungebremst bis 69 km/h.
+- Folge für Phase 2 und 4: Die geplanten 11 % im Mittel sind als Untergrenze zu verstehen. Länge und Höhenunterschied des ganzen Trails nach der Abnahme neu festlegen.
+
+**Rückmeldung Marco, Runde 2:** mit Joy-Con getestet, „alles ist ok“. Damit ist auch das Gamepad am echten Gerät geprüft.
+
+Messung Server, Runde 2: 74,4 FPS, 95 %: 27,7 ms, 99 %: 37,3 ms (alles an).
+
+Messung Server, Runde 1 (AMD Radeon integriert, 1920 × 1080, 8 s je Einstellung ab der Steilkurve):
+
+| Einstellung | FPS | 95 % | 99 % |
+|---|---|---|---|
+| alles an | 73,5 | 28,0 ms | 38,0 ms |
+| ohne Schatten | 78,6 | 26,4 ms | 36,9 ms |
+| ohne Bloom | 83,1 | 24,6 ms | 33,7 ms |
+| einfache Bäume | 78,6 | 26,1 ms | 38,3 ms |
+
+Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze von 28 ms. Die Physik braucht nur 0,2 ms je Takt, und keine der Einstellungen senkt die Spitzen deutlich. Ihre Ursache ist offen und vor Phase 3 zu klären.
 
 ### Phase 2: Gelände-Pipeline aus Blender
 

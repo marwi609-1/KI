@@ -1,7 +1,11 @@
 //! Traildaten: Schema und Validierung.
 //!
-//! Stand Phase 0: nur das Grundgerüst einer offenen Trailkurve. Trailband, Schanzen,
+//! [`course`] baut fahrbare Geometrie aus Segmenten, [`testhang`] ist die Teststrecke aus Phase 1.
+//! Das Dateischema unten ist erst ein Grundgerüst. Kurve aus Blender, Schanzen,
 //! Gelände und Masken folgen in Phase 2 (siehe `PLAN.md`, Abschnitt 4).
+
+pub mod course;
+pub mod testhang;
 
 use serde::{Deserialize, Serialize};
 

@@ -1,17 +1,29 @@
-//! HUD: Tempo (unten rechts), Bildrate, Gamepad und Steuerung (oben links).
+//! HUD: Tempo (unten rechts), Bildrate, Abschnitt und Steuerung (oben links), Meldungen (Mitte)
+//! und die Abblendung nach einem Sturz.
 //! Die Steuerung ist nur im Stand zu sehen, unten bleibt der Blick auf den Lenker frei.
 
 use bevy::prelude::*;
 
-use crate::probe::LoadInfo;
-use crate::sim_bridge::BikeView;
+use sim::CrashReason;
+
+use crate::scene::LoadInfo;
+use crate::sim_bridge::{self, BikeView, SimState};
 
 pub struct HudPlugin;
 
 impl Plugin for HudPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_hud)
-            .add_systems(Update, (update_speed, update_status, update_help));
+        app.add_systems(Startup, spawn_hud).add_systems(
+            Update,
+            (
+                update_speed,
+                update_status,
+                update_help,
+                update_message,
+                fade,
+            )
+                .after(sim_bridge::interpolate),
+        );
     }
 }
 
@@ -24,11 +36,33 @@ struct StatusText;
 #[derive(Component)]
 struct HelpText;
 
-const HELP: &str = "W Treten · S Bremsen · A/D Lenken · Leertaste halten und loslassen: Springen\n\
-     Pfeil hoch/runter Gewicht · R Zurücksetzen\n\
-     Gamepad: rechter Trigger Treten, linker Trigger Bremsen, linker Stick Lenken, A Springen, Y Zurücksetzen";
-const HELP_DEV: &str =
-    "\nF6 Messfahrt (gut 1 Minute) · F7 Grafikvariante wechseln · F2 Kamera einstellen";
+#[derive(Component)]
+struct Message;
+
+#[derive(Component)]
+struct Fade;
+
+const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
+     Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
+     Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
+     R letzter Checkpoint · Enter Neustart";
+const HELP_DEV: &str = "\n1–8 zu einem Abschnitt springen · F2 Regler · F6 Messfahrt";
+
+/// Zeit bis zum schwarzen Bild nach dem Sturz und zurück in Sekunden.
+const FADE_OUT: f32 = 0.45;
+const FADE_IN: f32 = 0.35;
+
+fn crash_text(reason: CrashReason) -> &'static str {
+    match reason {
+        CrashReason::HardLanding => "Zu hart gelandet",
+        CrashReason::LeanLanding => "Schief gelandet",
+        CrashReason::PitchLanding => "Kopfüber gelandet",
+        CrashReason::SidewaysLanding => "Quer gelandet",
+        CrashReason::Impact => "Aufprall",
+        CrashReason::Tipped => "Umgekippt",
+        CrashReason::LeftTrail => "Abgestürzt",
+    }
+}
 
 fn text(size: f32) -> impl Bundle {
     (
@@ -61,6 +95,27 @@ fn spawn_hud(mut commands: Commands) {
             n.right = px(16);
         }),
     ));
+    // Liegt unter den Texten, damit die Meldung im Schwarz lesbar bleibt.
+    commands.spawn((
+        Fade,
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            height: percent(100),
+            ..default()
+        },
+        BackgroundColor(Color::NONE),
+        GlobalZIndex(-1),
+    ));
+    commands
+        .spawn(Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            top: percent(30),
+            justify_content: JustifyContent::Center,
+            ..default()
+        })
+        .with_child((Message, text(30.0)));
     commands.spawn((
         StatusText,
         text(16.0),
@@ -87,13 +142,13 @@ fn spawn_hud(mut commands: Commands) {
 
 fn update_speed(view: Res<BikeView>, mut text: Query<&mut Text, With<SpeedText>>) {
     for mut t in &mut text {
-        t.0 = format!("{:.0} km/h", view.speed * 3.6);
+        t.0 = format!("{:.0} km/h", view.state.speed.max(0.0) * 3.6);
     }
 }
 
 fn update_help(view: Res<BikeView>, mut help: Query<&mut Visibility, With<HelpText>>) {
     for mut v in &mut help {
-        v.set_if_neq(if view.speed < 1.0 {
+        v.set_if_neq(if view.state.speed < 1.0 {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -101,11 +156,59 @@ fn update_help(view: Res<BikeView>, mut help: Query<&mut Visibility, With<HelpTe
     }
 }
 
-/// Bildrate als Mittel über eine halbe Sekunde, dazu die rohen Gamepad-Werte: So ist im
-/// Test-Link sofort zu sehen, ob der Browser das Gamepad durchlässt.
+/// Meldet Stürze und gelungenes Pumpen.
+fn update_message(
+    time: Res<Time>,
+    view: Res<BikeView>,
+    mut pump: Local<(f32, f32)>,
+    mut text: Query<&mut Text, With<Message>>,
+) {
+    let (shown_until, last) = &mut *pump;
+    let now = time.elapsed_secs();
+    let state = &view.state;
+    if state.last_pump != *last {
+        *last = state.last_pump;
+        if *last > 0.2 {
+            *shown_until = now + 0.7;
+        }
+    }
+    let message = if let Some(reason) = state.crash {
+        crash_text(reason).to_string()
+    } else if now < *shown_until {
+        format!("Pumpen +{:.1} km/h", *last * 3.6)
+    } else {
+        String::new()
+    };
+    for mut t in &mut text {
+        if t.0 != message {
+            t.0.clone_from(&message);
+        }
+    }
+}
+
+/// Blendet nach einem Sturz ab und am Checkpoint wieder auf.
+fn fade(
+    time: Res<Time>,
+    view: Res<BikeView>,
+    mut black: Local<f32>,
+    mut nodes: Query<&mut BackgroundColor, With<Fade>>,
+) {
+    let dt = time.delta_secs();
+    *black = if view.state.crash.is_some() {
+        (*black + dt / FADE_OUT).min(1.0)
+    } else {
+        (*black - dt / FADE_IN).max(0.0)
+    };
+    for mut color in &mut nodes {
+        color.set_if_neq(BackgroundColor(Color::srgba(0.0, 0.0, 0.0, *black)));
+    }
+}
+
+/// Bildrate als Mittel über eine halbe Sekunde und der Abschnitt des Testhangs.
 fn update_status(
     time: Res<Time<Real>>,
     load: Res<LoadInfo>,
+    sim: Res<SimState>,
     gamepads: Query<&Gamepad>,
     mut frames: Local<(u32, f32, f32)>,
     mut text: Query<&mut Text, With<StatusText>>,
@@ -116,31 +219,19 @@ fn update_status(
         frames.2 = frames.0 as f32 / frames.1;
         (frames.0, frames.1) = (0, 0.0);
     }
-    let pads = gamepads.iter().count();
-    let pad = match gamepads.iter().next() {
-        None => "Gamepad: keins erkannt (einmal eine Taste darauf drücken)".to_string(),
-        Some(p) => {
-            let v = |x: Option<f32>| x.unwrap_or(0.0);
-            format!(
-                "Gamepad: {pads} verbunden · Stick {:+.2} {:+.2} · Trigger L {:.2} R {:.2} · A {} · Y {}",
-                v(p.get(GamepadAxis::LeftStickX)),
-                v(p.get(GamepadAxis::LeftStickY)),
-                v(p.get(GamepadButton::LeftTrigger2)),
-                v(p.get(GamepadButton::RightTrigger2)),
-                if p.pressed(GamepadButton::South) {
-                    "gedrückt"
-                } else {
-                    "–"
-                },
-                if p.pressed(GamepadButton::North) {
-                    "gedrückt"
-                } else {
-                    "–"
-                },
-            )
-        }
+    let checkpoint = sim.0.checkpoint();
+    let name = sim.0.course().checkpoints[checkpoint].name;
+    let pad = if gamepads.is_empty() {
+        ""
+    } else {
+        " · Gamepad erkannt"
     };
     for mut t in &mut text {
-        t.0 = format!("{:.0} FPS · {}\n{pad}", frames.2, load.summary());
+        t.0 = format!(
+            "{:.0} FPS · {}{pad}\nAbschnitt {}: {name}",
+            frames.2,
+            load.summary(),
+            checkpoint + 1
+        );
     }
 }

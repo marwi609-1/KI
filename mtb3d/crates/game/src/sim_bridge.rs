@@ -4,6 +4,7 @@
 //! vorletzten und dem letzten Zustand interpoliert, damit das Bild unabhängig von der
 //! Bildrate flüssig bleibt.
 
+use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use sim::{BikeState, ControlInput, Pose, Sim};
 
@@ -11,13 +12,12 @@ pub struct SimBridgePlugin;
 
 impl Plugin for SimBridgePlugin {
     fn build(&self, app: &mut App) {
-        let sim = Sim::new();
-        let snapshot = Snapshot {
-            pose: sim.bike_pose(),
-            state: *sim.state(),
-        };
+        let sim = Sim::default();
+        let snapshot = Snapshot::of(&sim);
         app.insert_resource(SimState(sim))
             .insert_resource(PlayerInput::default())
+            .insert_resource(JumpTo::default())
+            .insert_resource(SimCost::default())
             .insert_resource(BikeView::default())
             .insert_resource(Snapshots {
                 previous: snapshot,
@@ -31,6 +31,11 @@ impl Plugin for SimBridgePlugin {
     }
 }
 
+/// Weiter bewegt sich das Bike in einem Takt nie. Darüber war es ein Neustart.
+const TELEPORT: f32 = 2.0;
+/// So weit vor dem Ende der Strecke geht es zurück an den Start, in Metern.
+const FINISH: f32 = 14.0;
+
 /// Die laufende Simulation.
 #[derive(Resource)]
 pub struct SimState(pub Sim);
@@ -39,22 +44,43 @@ pub struct SimState(pub Sim);
 #[derive(Resource, Default)]
 pub struct PlayerInput(pub ControlInput);
 
+/// Springt vor dem nächsten Schritt zu diesem Checkpoint, mit dem Tempo in m/s.
+#[derive(Resource, Default)]
+pub struct JumpTo(pub Option<(usize, f32)>);
+
+/// Geglättete Rechenzeit eines Simulationsschritts in Millisekunden.
+#[derive(Resource, Default)]
+pub struct SimCost(pub f32);
+
 /// Interpolierter Zustand des Bikes für Kamera, Cockpit und HUD.
 #[derive(Resource, Default)]
 pub struct BikeView {
-    /// Bodenpunkt zwischen den Rädern mit Kurs, ohne Schräglage.
-    pub ground: Transform,
-    pub speed: f32,
-    /// Schräglage in Radiant, positiv = nach rechts.
-    pub lean: f32,
-    /// Lenkeinschlag in Radiant, positiv = nach rechts.
-    pub steer_angle: f32,
+    /// Schwerpunkt mit voller Drehung.
+    pub body: Transform,
+    /// Zustand des letzten Takts, `speed`, `lean`, `steer_angle`, `crouch` und `compression`
+    /// sind interpoliert.
+    pub state: BikeState,
+    /// Das Bike wurde gerade versetzt. Kamera nicht dorthin gleiten lassen.
+    pub teleported: bool,
 }
 
 #[derive(Clone, Copy)]
 pub struct Snapshot {
     pose: Pose,
     state: BikeState,
+}
+
+impl Snapshot {
+    fn of(sim: &Sim) -> Self {
+        Self {
+            pose: sim.bike_pose(),
+            state: *sim.state(),
+        }
+    }
+
+    fn position(&self) -> Vec3 {
+        Vec3::from_array(self.pose.translation)
+    }
 }
 
 #[derive(Resource)]
@@ -66,33 +92,47 @@ pub struct Snapshots {
 fn step_sim(
     mut sim: ResMut<SimState>,
     mut input: ResMut<PlayerInput>,
+    mut jump: ResMut<JumpTo>,
     mut snaps: ResMut<Snapshots>,
+    mut view: ResMut<BikeView>,
+    mut cost: ResMut<SimCost>,
 ) {
-    let was_reset = input.0.reset;
-    sim.0.step(&input.0);
+    let start = Instant::now();
+    let sim = &mut sim.0;
+    if let Some((checkpoint, speed)) = jump.0.take() {
+        sim.go_to_checkpoint(checkpoint, speed);
+    }
+    sim.step(&input.0);
+    cost.0 += (start.elapsed().as_secs_f32() * 1000.0 - cost.0) * 0.02;
+    if sim.progress().0 > sim.course().length - FINISH {
+        sim.go_to_checkpoint(0, 0.0);
+    }
     // Einmalige Befehle gelten nur für einen Schritt.
     input.0.reset = false;
     snaps.previous = snaps.current;
-    snaps.current = Snapshot {
-        pose: sim.0.bike_pose(),
-        state: *sim.0.state(),
-    };
-    if was_reset {
-        // Nach einem Reset nicht zwischen alter und neuer Position interpolieren.
+    snaps.current = Snapshot::of(sim);
+    if snaps.previous.position().distance(snaps.current.position()) > TELEPORT {
+        // Nicht zwischen alter und neuer Stelle interpolieren.
         snaps.previous = snaps.current;
+        view.teleported = true;
     }
 }
 
 pub fn interpolate(time: Res<Time<Fixed>>, snaps: Res<Snapshots>, mut view: ResMut<BikeView>) {
     let t = time.overstep_fraction();
     let (a, b) = (&snaps.previous, &snaps.current);
-    view.ground = Transform {
-        translation: Vec3::from_array(a.pose.translation)
-            .lerp(Vec3::from_array(b.pose.translation), t),
+    view.body = Transform {
+        translation: a.position().lerp(b.position(), t),
         rotation: Quat::from_array(a.pose.rotation).slerp(Quat::from_array(b.pose.rotation), t),
         ..default()
     };
-    view.speed = a.state.speed.lerp(b.state.speed, t);
-    view.lean = a.state.lean.lerp(b.state.lean, t);
-    view.steer_angle = a.state.steer_angle.lerp(b.state.steer_angle, t);
+    let (a, b) = (&a.state, &b.state);
+    view.state = BikeState {
+        speed: a.speed.lerp(b.speed, t),
+        lean: a.lean.lerp(b.lean, t),
+        steer_angle: a.steer_angle.lerp(b.steer_angle, t),
+        crouch: a.crouch.lerp(b.crouch, t),
+        compression: [0, 1].map(|i| a.compression[i].lerp(b.compression[i], t)),
+        ..*b
+    };
 }

@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::sim_bridge::PlayerInput;
+use crate::sim_bridge::{JumpTo, PlayerInput};
 
 pub struct InputPlugin;
 
@@ -15,6 +15,11 @@ impl Plugin for InputPlugin {
             .run_if(not(bevy_egui::input::egui_wants_any_keyboard_input))
             .run_if(not(crate::bench::is_running));
         app.add_systems(RunFixedMainLoop, system);
+        #[cfg(feature = "dev")]
+        app.add_systems(
+            Update,
+            jump_to_section.run_if(not(bevy_egui::input::egui_wants_any_keyboard_input)),
+        );
     }
 }
 
@@ -30,6 +35,7 @@ fn read_input(
     keys: Res<ButtonInput<KeyCode>>,
     gamepads: Query<&Gamepad>,
     mut input: ResMut<PlayerInput>,
+    mut jump: ResMut<JumpTo>,
 ) {
     let on = |code: KeyCode| f32::from(u8::from(keys.pressed(code)));
 
@@ -39,6 +45,9 @@ fn read_input(
     let mut weight = on(KeyCode::ArrowUp) - on(KeyCode::ArrowDown);
     let mut preload = keys.pressed(KeyCode::Space);
     let mut reset = keys.just_pressed(KeyCode::KeyR);
+    if keys.just_pressed(KeyCode::Enter) {
+        jump.0 = Some((0, 0.0));
+    }
 
     for pad in &gamepads {
         pedal = pedal.max(axis(pad.get(GamepadButton::RightTrigger2)));
@@ -65,4 +74,22 @@ fn read_input(
     c.preload = preload;
     // Einmalige Befehle bleiben gesetzt, bis ein Simulationsschritt sie verbraucht hat.
     c.reset |= reset;
+}
+
+/// Tasten 1 bis 8 springen zu den Abschnitten des Testhangs, mit etwas Anlauftempo.
+#[cfg(feature = "dev")]
+fn jump_to_section(keys: Res<ButtonInput<KeyCode>>, mut jump: ResMut<JumpTo>) {
+    const KEYS: [KeyCode; 8] = [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+    ];
+    if let Some(i) = KEYS.iter().position(|k| keys.just_pressed(*k)) {
+        jump.0 = Some((i, if i == 0 { 0.0 } else { 10.0 }));
+    }
 }

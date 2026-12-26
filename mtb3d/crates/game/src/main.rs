@@ -13,10 +13,10 @@ mod hud;
 mod input;
 mod look;
 mod mips;
-#[cfg(feature = "dev")]
-mod panel;
-mod probe;
+mod scene;
 mod sim_bridge;
+#[cfg(feature = "dev")]
+mod tuning;
 
 use bevy::asset::AssetMetaCheck;
 use bevy::prelude::*;
@@ -50,14 +50,14 @@ fn main() {
         sim_bridge::SimBridgePlugin,
         input::InputPlugin,
         look::LookPlugin,
-        probe::ProbePlugin,
+        scene::ScenePlugin,
         cockpit::CockpitPlugin,
         camera::EgoCameraPlugin,
         hud::HudPlugin,
     ));
 
     #[cfg(feature = "dev")]
-    app.add_plugins((panel::PanelPlugin, bench::BenchPlugin));
+    app.add_plugins((tuning::TuningPlugin, bench::BenchPlugin));
 
     app.run();
 }

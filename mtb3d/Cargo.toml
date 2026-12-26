@@ -39,3 +39,12 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = "debuginfo"
+
+# Schneller Bau zum Ausprobieren im Browser, größer und etwas langsamer als `release`.
+# Aufruf: trunk build --cargo-profile quick --features dev --dist dist-quick --public-url ./
+[profile.quick]
+inherits = "release"
+opt-level = 1
+lto = "off"
+codegen-units = 16
+incremental = true

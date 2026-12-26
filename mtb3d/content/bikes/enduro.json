@@ -1,0 +1,66 @@
+{
+  "id": "enduro",
+  "display_name": "Enduro",
+  "body": {
+    "mass": 95.0,
+    "inertia": 14.0,
+    "com_height": 0.95,
+    "wheelbase": 1.24,
+    "collider_radius": 0.3
+  },
+  "suspension": {
+    "travel": 0.2,
+    "sag": 0.055,
+    "progression": 3.0,
+    "compression_damping": 0.45,
+    "rebound_damping": 0.8,
+    "max_load_g": 14.0
+  },
+  "steering": {
+    "max_lean_deg": 46.0,
+    "lean_speed": 10.5,
+    "lean_damping": 1.0,
+    "rise_time": 0.2,
+    "return_time": 0.15,
+    "directness": 0.3,
+    "min_radius": 2.2
+  },
+  "tires": {
+    "grip": 1.15,
+    "slide_time": 0.06,
+    "load_floor": 0.35
+  },
+  "drive": {
+    "pedal_accel": 2.8,
+    "pedal_top_speed": 8.5,
+    "rolling_resistance": 0.018,
+    "air_drag": 0.0042
+  },
+  "brake": {
+    "decel": 7.5,
+    "pitch": 0.45,
+    "rise_time": 0.15
+  },
+  "pump": {
+    "crouch_depth": 0.22,
+    "charge_time": 0.3,
+    "jump_speed": 3.2,
+    "pump_gain": 0.9,
+    "pump_loss": 0.4
+  },
+  "air": {
+    "pitch_rate_deg": 110.0,
+    "yaw_rate_deg": 60.0,
+    "response": 0.14,
+    "landing_assist": 0.8
+  },
+  "crash": {
+    "landing_speed": 8.5,
+    "lean_deg": 48.0,
+    "pitch_deg": 55.0,
+    "yaw_deg": 55.0,
+    "impact_speed": 3.5,
+    "duration": 1.1,
+    "restart_speed": 4.0
+  }
+}

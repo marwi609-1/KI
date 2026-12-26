@@ -1,5 +1,5 @@
-//! Messfahrt (nur Feature `dev`, Taste F6): fährt jede Grafikvariante gleich lange über
-//! dieselbe Strecke und zeigt Bildrate und Bildzeiten zum Kopieren. F7 wechselt von Hand.
+//! Messfahrt (nur Feature `dev`, Taste F6): Der Autopilot fährt mit jeder Grafikvariante gleich
+//! lange dieselbe Strecke und zeigt Bildrate und Bildzeiten zum Kopieren. F7 wechselt von Hand.
 //!
 //! Browser begrenzen die Bildrate auf die Bildwiederholrate des Monitors. Liegen alle
 //! Varianten dort, ist das Ergebnis „reicht“, sagt aber nichts über die Reserve.
@@ -8,10 +8,10 @@ use bevy::prelude::*;
 use bevy::render::renderer::RenderAdapterInfo;
 use bevy::window::PrimaryWindow;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
-use sim::ControlInput;
+use sim::{Autopilot, ControlInput};
 
-use crate::probe::{LoadInfo, Variant};
-use crate::sim_bridge::PlayerInput;
+use crate::scene::{LoadInfo, Variant};
+use crate::sim_bridge::{JumpTo, PlayerInput, SimCost, SimState};
 
 pub struct BenchPlugin;
 
@@ -41,7 +41,10 @@ impl Plugin for BenchPlugin {
 
 /// Einschwingzeit je Variante in Sekunden, gerechnet ab dem letzten Hänger.
 const WARMUP: f32 = 1.5;
-const MEASURE: f32 = 6.0;
+const MEASURE: f32 = 8.0;
+/// Startpunkt jeder Variante: Checkpoint und Tempo. Von dort geht es durch die Steilkurve in
+/// den Wald.
+const START: (usize, f32) = (2, 12.0);
 /// Ab dieser Bildzeit (ms) gilt ein Bild während des Einschwingens als Hänger. Unter Windows
 /// übersetzt der Browser neue Shader für Direct3D 11, das kann das Bild sekundenlang anhalten.
 const STALL_MS: f32 = 250.0;
@@ -87,7 +90,7 @@ fn start(
     load: Res<LoadInfo>,
     mut bench: ResMut<Bench>,
     mut variant: ResMut<Variant>,
-    mut input: ResMut<PlayerInput>,
+    mut jump: ResMut<JumpTo>,
 ) {
     if keys.just_pressed(KeyCode::F6) && bench.running.is_none() && load.ready_ms.is_some() {
         *bench = Bench {
@@ -95,7 +98,7 @@ fn start(
             ..default()
         };
         *variant = Variant::ALL[0];
-        input.0.reset = true;
+        jump.0 = Some(START);
     }
 }
 
@@ -109,14 +112,8 @@ fn cycle_variant(keys: Res<ButtonInput<KeyCode>>, mut variant: ResMut<Variant>) 
     }
 }
 
-fn autopilot(bench: Res<Bench>, mut input: ResMut<PlayerInput>) {
-    let Some((_, t)) = bench.running else { return };
-    input.0 = ControlInput {
-        pedal: 1.0,
-        steer: 0.1 * (t * 1.5).cos(),
-        reset: input.0.reset,
-        ..default()
-    };
+fn autopilot(sim: Res<SimState>, mut input: ResMut<PlayerInput>) {
+    input.0 = Autopilot::default().drive(&sim.0);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -130,6 +127,8 @@ fn measure(
     mut bench: ResMut<Bench>,
     mut variant: ResMut<Variant>,
     mut input: ResMut<PlayerInput>,
+    mut jump: ResMut<JumpTo>,
+    cost: Res<SimCost>,
 ) {
     let bench = &mut *bench;
     let Some((index, elapsed)) = &mut bench.running else {
@@ -157,13 +156,14 @@ fn measure(
     let mean = bench.samples.iter().sum::<f32>() / n as f32;
     let at = |q: f32| bench.samples[((n as f32 * q) as usize).min(n - 1)];
     let row = format!(
-        "{:<34} {:>5.1} FPS | 95 %: {:>5.1} ms | 99 %: {:>5.1} ms | Hänger {:>5.2} s | {} Obj.",
+        "{:<22} {:>5.1} FPS | 95 %: {:>5.1} ms | 99 %: {:>5.1} ms | Hänger {:>5.2} s | {} Obj. | Sim {:.1} ms",
         Variant::ALL[*index].name,
         1000.0 / mean,
         at(0.95),
         at(0.99),
         bench.stall_ms / 1000.0,
         meshes.iter().filter(|v| v.get()).count(),
+        cost.0,
     );
     info!("Messung: {row}");
     bench.rows.push(row);
@@ -175,7 +175,7 @@ fn measure(
     if next < Variant::ALL.len() {
         bench.running = Some((next, 0.0));
         *variant = Variant::ALL[next];
-        input.0.reset = true;
+        jump.0 = Some(START);
         return;
     }
     bench.running = None;
@@ -193,7 +193,7 @@ fn measure(
         })
         .unwrap_or_default();
     bench.report = Some(format!(
-        "{} · Phase 0\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
+        "{} · Phase 1\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
         crate::GAME_TITLE,
         adapter.name,
         adapter.backend,

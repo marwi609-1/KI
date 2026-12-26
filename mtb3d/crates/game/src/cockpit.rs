@@ -6,7 +6,7 @@ use std::f32::consts::FRAC_PI_2;
 use bevy::prelude::*;
 
 use crate::look::{TrailMaterial, trail_material};
-use crate::sim_bridge::{self, BikeView};
+use crate::sim_bridge::{self, BikeView, SimState};
 
 pub struct CockpitPlugin;
 
@@ -24,12 +24,18 @@ impl Plugin for CockpitPlugin {
 /// Neigung der Lenkachse gegenüber der Senkrechten.
 const HEAD_ANGLE_DEG: f32 = 25.0;
 
+type Part = (Mesh, Handle<TrailMaterial>, Transform);
+
 #[derive(Component)]
 struct Cockpit;
 
 /// Alles, was sich mit dem Lenker dreht.
 #[derive(Component)]
 struct FrontAssembly;
+
+/// Vorderrad mit Tauchrohren, wandert mit der Federung.
+#[derive(Component)]
+struct FrontWheel;
 
 fn spawn_cockpit(
     mut commands: Commands,
@@ -52,7 +58,7 @@ fn spawn_cockpit(
     let rubber = mat(Color::srgb(0.045, 0.042, 0.04), 0.95, 0.0);
 
     let along_x = Quat::from_rotation_z(FRAC_PI_2);
-    let mut parts: Vec<(Mesh, Handle<TrailMaterial>, Transform)> = vec![
+    let mut parts: Vec<Part> = vec![
         // Lenkerstange und Vorbau.
         (
             Cylinder::new(0.016, 0.76).into(),
@@ -70,21 +76,27 @@ fn spawn_cockpit(
             accent.clone(),
             Transform::from_xyz(0.0, -0.17, -0.02),
         ),
-        (
-            Torus {
-                minor_radius: 0.032,
-                major_radius: 0.338,
-            }
-            .into(),
-            rubber,
-            Transform::from_xyz(0.0, -0.64, 0.0).with_rotation(along_x),
-        ),
     ];
+    let mut wheel: Vec<Part> = vec![(
+        Torus {
+            minor_radius: 0.032,
+            major_radius: 0.338,
+        }
+        .into(),
+        rubber,
+        Transform::from_xyz(0.0, -0.64, 0.0).with_rotation(along_x),
+    )];
     for side in [-1.0f32, 1.0] {
+        // Standrohre an der Gabelkrone, Tauchrohre am Rad.
         parts.push((
-            Cylinder::new(0.018, 0.5).into(),
+            Cylinder::new(0.017, 0.36).into(),
+            metal.clone(),
+            Transform::from_xyz(side * 0.075, -0.33, 0.0),
+        ));
+        wheel.push((
+            Cylinder::new(0.022, 0.34).into(),
             accent.clone(),
-            Transform::from_xyz(side * 0.075, -0.41, 0.0),
+            Transform::from_xyz(side * 0.075, -0.5, 0.0),
         ));
         parts.push((
             Cylinder::new(0.021, 0.14).into(),
@@ -109,22 +121,27 @@ fn spawn_cockpit(
         ));
     }
 
+    let mut spawn = |parent: &mut ChildSpawnerCommands, parts: Vec<Part>| {
+        for (mesh, material, transform) in parts {
+            // Gleiche Vertex-Attribute wie die Bäume, damit beide denselben Shader nutzen.
+            let n = mesh.count_vertices();
+            let mesh = mesh.with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0f32; 4]; n]);
+            parent.spawn((
+                Mesh3d(meshes.add(mesh)),
+                MeshMaterial3d(material),
+                transform,
+            ));
+        }
+    };
     commands
         .spawn((Cockpit, Transform::default(), Visibility::default()))
         .with_children(|bike| {
             bike.spawn((FrontAssembly, front_transform(0.0), Visibility::default()))
                 .with_children(|front| {
-                    for (mesh, material, transform) in parts {
-                        // Gleiche Vertex-Attribute wie die Bäume, damit beide denselben Shader nutzen.
-                        let n = mesh.count_vertices();
-                        let mesh = mesh
-                            .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0f32; 4]; n]);
-                        front.spawn((
-                            Mesh3d(meshes.add(mesh)),
-                            MeshMaterial3d(material),
-                            transform,
-                        ));
-                    }
+                    spawn(front, parts);
+                    front
+                        .spawn((FrontWheel, Transform::default(), Visibility::default()))
+                        .with_children(|group| spawn(group, wheel));
                 });
         });
 }
@@ -135,16 +152,29 @@ fn front_transform(steer_angle: f32) -> Transform {
     )
 }
 
+type Moving<T> = (With<T>, Without<Camera3d>);
+
+#[allow(clippy::type_complexity)]
 fn update_cockpit(
     view: Res<BikeView>,
-    mut bike: Query<&mut Transform, (With<Cockpit>, Without<FrontAssembly>)>,
-    mut front: Query<&mut Transform, With<FrontAssembly>>,
+    sim: Res<SimState>,
+    mut parts: ParamSet<(
+        Query<&mut Transform, Moving<Cockpit>>,
+        Query<&mut Transform, Moving<FrontAssembly>>,
+        Query<&mut Transform, Moving<FrontWheel>>,
+    )>,
 ) {
-    for mut t in &mut bike {
-        *t = view.ground;
-        t.rotation *= Quat::from_rotation_z(-view.lean);
+    let spec = sim.0.spec();
+    // Ursprung des Modells: Boden im Stand. Beim Tiefgehen sinkt nur der Fahrer.
+    let below = spec.body.com_height - view.state.crouch;
+    for mut t in &mut parts.p0() {
+        t.rotation = view.body.rotation;
+        t.translation = view.body.translation - view.body.rotation * Vec3::Y * below;
     }
-    for mut t in &mut front {
-        *t = front_transform(view.steer_angle);
+    for mut t in &mut parts.p1() {
+        *t = front_transform(view.state.steer_angle);
+    }
+    for mut t in &mut parts.p2() {
+        t.translation.y = view.state.compression[0] - spec.suspension.sag;
     }
 }

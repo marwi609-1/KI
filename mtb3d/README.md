@@ -2,16 +2,16 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 0 (Gerüst und Risikoprobe). Das Bike ist noch ein Platzhalter ohne Federung und Balance, der Wald eine Grafikprobe zum Messen. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 1 (Fahrgefühl). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über einen Testhang von rund 690 m. Lenker, Arme, Bäume und Boden sind noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
 | Pfad | Zweck |
 |---|---|
-| `crates/track` | Traildaten: Schema und Validierung (ohne Bevy) |
-| `crates/sim` | Simulation mit Rapier (ohne Bevy, läuft headless) |
-| `crates/game` | Bevy-App: Ego-Kamera, Eingabe, HUD, Grafikprobe; Entwicklerwerkzeuge hinter Feature `dev` |
-| `content/` | Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
+| `crates/track` | Traildaten: Strecke aus Abschnitten, Testhang, Validierung (ohne Bevy) |
+| `crates/sim` | Simulation mit Rapier: Bike, Sturz, Checkpoints, Autopilot (ohne Bevy, läuft headless) |
+| `crates/game` | Bevy-App: Ego-Kamera, Eingabe, HUD, Szene; Entwicklerwerkzeuge hinter Feature `dev` |
+| `content/` | Bikewerte (`bikes/*.json`), Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
 | `web/`, `e2e/` | Einstiegsseite, Browser-Smoke-Test, Größenprüfung |
 
@@ -23,7 +23,13 @@ Voraussetzungen: [rustup](https://rustup.rs) (Toolchain 1.97.1 kommt über `rust
 cd mtb3d
 trunk serve --features dev                 # http://127.0.0.1:8081
 trunk build --release                      # Veröffentlichungs-Build nach dist/
-cargo test --release                       # Simulation und Traildaten, headless
+cargo test --release -p sim -p track       # Simulation und Traildaten, headless
+```
+
+Schneller Bau zum Ausprobieren (nach dem ersten Mal unter einer halben Minute, dafür groß und langsamer, nicht für Messungen):
+
+```bash
+trunk build --cargo-profile quick --features dev --dist dist-quick --public-url ./
 ```
 
 Prüfen (Playwright muss über `NODE_PATH` auffindbar sein):
@@ -49,12 +55,14 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 
 | Aktion | Tastatur | Gamepad |
 |---|---|---|
-| Lenken | A, D | linker Stick waagerecht |
-| Gewicht vor, zurück (wirkt ab Phase 1) | Pfeil hoch, runter | linker Stick senkrecht |
+| Lenken, in der Luft drehen | A, D | linker Stick waagerecht |
+| Gewicht vor, zurück, in der Luft nicken | Pfeil hoch, runter | linker Stick senkrecht |
 | Treten | W | rechter Trigger |
 | Bremsen | S | linker Trigger |
-| Springen (halten, loslassen) | Leertaste | A (Süd) |
-| Zurücksetzen | R | Y (Nord) |
-| Kamera einstellen (nur `dev`) | F2 | – |
+| Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | A (Süd) |
+| Letzter Checkpoint | R | Y (Nord) |
+| Neustart | Enter | – |
+| Zu einem Abschnitt springen (nur `dev`) | 1 bis 8 | – |
+| Regler für Bike und Kamera (nur `dev`) | F2 | – |
 | Messfahrt, ca. 1 Minute (nur `dev`) | F6 | – |
 | Grafikvariante wechseln (nur `dev`) | F7 | – |

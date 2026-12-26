@@ -1,9 +1,8 @@
-//! Grafikprobe aus Phase 0: Boden mit Mipmaps, Himmel, Schatten, Nebel, Bäume aus Grundkörpern.
+//! Szene: Testhang mit Bodentextur, Bäume, Himmel, Sonne, Nebel und der Ladevorgang.
 //!
-//! **Wegwerfcode.** Er beantwortet, was WebGL2 auf dem Zielgerät schafft, und wird in Phase 2
-//! und 3 durch das echte Gelände ersetzt. Deshalb stehen hier ausnahmsweise Zahlen im Code.
+//! Noch schlicht: eine Bodentextur, Vertexfarben zur Orientierung, Bäume aus Grundkörpern. In
+//! Phase 2 und 3 kommen echtes Gelände und Modelle, deshalb stehen hier noch Zahlen im Code.
 
-use bevy::anti_alias::fxaa::Fxaa;
 use bevy::asset::{LoadState, RenderAssetUsages};
 use bevy::image::{
     ImageAddressMode, ImageFilterMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor,
@@ -11,7 +10,7 @@ use bevy::image::{
 use bevy::light::{
     CascadeShadowConfigBuilder, DirectionalLightShadowMap, EnvironmentMapLight, Skybox,
 };
-use bevy::math::Affine2;
+use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::platform::time::Instant;
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
@@ -19,12 +18,15 @@ use bevy::render::render_resource::{
     Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension,
 };
 
+use sim::track::course::SurfaceMesh;
+
 use crate::look::{TrailMaterial, trail_material};
+use crate::sim_bridge::SimState;
 use crate::{gpu_wait, mips};
 
-pub struct ProbePlugin;
+pub struct ScenePlugin;
 
-impl Plugin for ProbePlugin {
+impl Plugin for ScenePlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(DirectionalLightShadowMap { size: 2048 })
             .insert_resource(Variant::ALL[0])
@@ -45,7 +47,7 @@ impl Plugin for ProbePlugin {
 }
 
 /// Umgebungslicht, etwas heller als der Himmel selbst, damit Schatten Zeichnung behalten.
-const ENV_INTENSITY: f32 = 1_100.0;
+const ENV_INTENSITY: f32 = 1_900.0;
 const SKY_BRIGHTNESS: f32 = 1_500.0;
 /// Belichtung der Bevy-Kamera (EV100 9,7): Der Nebel rechnet erst nach der Belichtung.
 const EXPOSURE: f32 = 1.0 / 998.0;
@@ -56,34 +58,28 @@ const SUN_DIRECTION: Vec3 = Vec3::new(0.5526, 0.3594, -0.752);
 const SHADOW_DISTANCE: f32 = 45.0;
 /// Kantenlänge der Bodentextur in der Natur (Angabe von Poly Haven).
 const GROUND_TILE: f32 = 3.15;
-const CHUNK: f32 = 32.0;
+/// Höhe des Baummodells in Metern, wird auf die Höhe aus den Traildaten skaliert.
+const TREE_MODEL_HEIGHT: f32 = 9.5;
 
-/// Eine Einstellung der Grafikprobe. Die Messfahrt vergleicht alle miteinander.
+/// Eine Grafikeinstellung. Die Messfahrt vergleicht alle miteinander.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct Variant {
     pub name: &'static str,
-    pub trees: usize,
-    /// Blattwerk aus Karten mit Alpha-Maske statt aus Kegeln (teurer, näher am späteren Wald).
+    /// Blattwerk aus Karten mit Alpha-Maske statt aus Kegeln.
     pub leaf_cards: bool,
-    /// Bäume in 32-m-Blöcken zusammengefasst statt einzeln.
-    pub merged: bool,
     pub shadows: bool,
     pub bloom: bool,
-    pub msaa: bool,
 }
 
 const BASE: Variant = Variant {
-    name: "Referenz: 500 Bäume, Schatten, Bloom, MSAA",
-    trees: 500,
-    leaf_cards: false,
-    merged: false,
+    name: "Referenz: alles an",
+    leaf_cards: true,
     shadows: true,
     bloom: true,
-    msaa: true,
 };
 
 impl Variant {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 4] = [
         BASE,
         Self {
             name: "ohne Schatten",
@@ -96,34 +92,8 @@ impl Variant {
             ..BASE
         },
         Self {
-            name: "FXAA statt MSAA",
-            msaa: false,
-            ..BASE
-        },
-        // Vor der Variante mit Schatten: So sind die Übersetzungszeiten der Shader für Bild und
-        // Schattenkarte getrennt zu sehen.
-        Self {
-            name: "500 Blattwerk-Bäume ohne Schatten",
-            leaf_cards: true,
-            shadows: false,
-            ..BASE
-        },
-        Self {
-            name: "500 Blattwerk-Bäume mit Schatten",
-            leaf_cards: true,
-            ..BASE
-        },
-        Self {
-            name: "2000 Blattwerk-Bäume, einzeln",
-            trees: 2000,
-            leaf_cards: true,
-            ..BASE
-        },
-        Self {
-            name: "2000 Blattwerk-Bäume, in Blöcken",
-            trees: 2000,
-            leaf_cards: true,
-            merged: true,
+            name: "einfache Bäume",
+            leaf_cards: false,
             ..BASE
         },
     ];
@@ -188,7 +158,7 @@ impl LoadInfo {
 }
 
 #[derive(Resource)]
-struct ProbeAssets {
+struct SceneAssets {
     /// Bodentexturen: Farbe, Normalen, AO/Rauheit/Metall.
     ground: [Handle<Image>; 3],
     sky: Handle<Image>,
@@ -199,10 +169,11 @@ struct ProbeAssets {
 }
 
 #[derive(Component)]
-struct ProbeTree;
+struct SceneTree;
 
 fn setup(
     mut commands: Commands,
+    sim: Res<SimState>,
     assets: Res<AssetServer>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut images: ResMut<Assets<Image>>,
@@ -231,25 +202,23 @@ fn setup(
         load("arm", false),
     ];
 
-    let size = sim::PLATE_HALF * 2.0;
-    let plane = Mesh::from(Plane3d::default().mesh().size(size, size))
-        .with_generated_tangents()
-        .expect("Ebene hat Normalen und UVs");
-    commands.spawn((
-        Mesh3d(meshes.add(plane)),
-        MeshMaterial3d(materials.add(trail_material(StandardMaterial {
-            base_color_texture: Some(ground[0].clone()),
-            normal_map_texture: Some(ground[1].clone()),
-            metallic_roughness_texture: Some(ground[2].clone()),
-            occlusion_texture: Some(ground[2].clone()),
-            perceptual_roughness: 1.0,
-            metallic: 0.0,
-            // Trockener Waldboden: weniger Glanz, sonst glitzert er im Gegenlicht.
-            reflectance: 0.2,
-            uv_transform: Affine2::from_scale(Vec2::splat(size / GROUND_TILE)),
-            ..default()
-        }))),
-    ));
+    let ground_material = materials.add(trail_material(StandardMaterial {
+        base_color_texture: Some(ground[0].clone()),
+        normal_map_texture: Some(ground[1].clone()),
+        metallic_roughness_texture: Some(ground[2].clone()),
+        perceptual_roughness: 1.0,
+        metallic: 0.0,
+        // Trockener Waldboden: weniger Glanz, sonst glitzert er im Gegenlicht.
+        reflectance: 0.2,
+        ..default()
+    }));
+    let course = sim.0.course();
+    for surface in [&course.trail, &course.hill] {
+        commands.spawn((
+            Mesh3d(meshes.add(surface_mesh(surface))),
+            MeshMaterial3d(ground_material.clone()),
+        ));
+    }
 
     commands.spawn((
         DirectionalLight {
@@ -270,7 +239,7 @@ fn setup(
 
     let mut leaf_image = leaf_texture();
     mips::generate(&mut leaf_image);
-    commands.insert_resource(ProbeAssets {
+    commands.insert_resource(SceneAssets {
         ground,
         sky: assets.load("env/sky.jpg"),
         diffuse: assets.load("env/diffuse.ktx2"),
@@ -295,17 +264,17 @@ fn setup(
 fn finish_loading(
     mut commands: Commands,
     server: Res<AssetServer>,
-    probe: Res<ProbeAssets>,
+    scene: Res<SceneAssets>,
     mut images: ResMut<Assets<Image>>,
     mut info: ResMut<LoadInfo>,
     mut stage: ResMut<LoadStage>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut cameras: Query<(Entity, &mut Camera), With<Camera3d>>,
 ) {
-    let all = probe
+    let all = scene
         .ground
         .iter()
-        .chain([&probe.sky, &probe.diffuse, &probe.specular]);
+        .chain([&scene.sky, &scene.diffuse, &scene.specular]);
     let mut waiting = false;
     for handle in all {
         match server.load_state(handle) {
@@ -325,7 +294,7 @@ fn finish_loading(
     }
 
     let start = Instant::now();
-    for handle in &probe.ground {
+    for handle in &scene.ground {
         if !images
             .get_mut(handle)
             .is_some_and(|mut i| mips::generate(&mut i))
@@ -335,7 +304,7 @@ fn finish_loading(
     }
     info.mips_ms = start.elapsed().as_secs_f64() * 1000.0;
 
-    if let Some(mut sky) = images.get_mut(&probe.sky) {
+    if let Some(mut sky) = images.get_mut(&scene.sky) {
         // Die JPEG-Datei enthält die sechs Würfelseiten übereinander.
         if sky.reinterpret_stacked_2d_as_array(6).is_ok() {
             sky.texture_view_descriptor = Some(TextureViewDescriptor {
@@ -348,13 +317,13 @@ fn finish_loading(
         settings.is_active = true;
         commands.entity(camera).insert((
             Skybox {
-                image: Some(probe.sky.clone()),
+                image: Some(scene.sky.clone()),
                 brightness: SKY_BRIGHTNESS,
                 ..default()
             },
             EnvironmentMapLight {
-                diffuse_map: probe.diffuse.clone(),
-                specular_map: probe.specular.clone(),
+                diffuse_map: scene.diffuse.clone(),
+                specular_map: scene.specular.clone(),
                 intensity: ENV_INTENSITY,
                 ..default()
             },
@@ -369,8 +338,8 @@ fn finish_loading(
     commands.spawn((
         WarmUpOnly,
         Mesh3d(meshes.add(leaf_cards_mesh())),
-        MeshMaterial3d(probe.leaves.clone()),
-        Transform::from_xyz(0.0, 0.0, -14.0),
+        MeshMaterial3d(scene.leaves.clone()),
+        Transform::from_xyz(0.0, -1.0, -14.0),
     ));
     info.warmup_ms = since_page_start_ms();
     *stage = LoadStage::WarmUp { frames: 0, calm: 0 };
@@ -434,12 +403,14 @@ fn since_page_start_ms() -> f64 {
     0.0
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_variant(
     mut commands: Commands,
     variant: Res<Variant>,
-    probe: Res<ProbeAssets>,
+    sim: Res<SimState>,
+    scene: Res<SceneAssets>,
     mut meshes: ResMut<Assets<Mesh>>,
-    trees: Query<Entity, With<ProbeTree>>,
+    trees: Query<Entity, With<SceneTree>>,
     cameras: Query<Entity, With<Camera3d>>,
     mut suns: Query<&mut DirectionalLight>,
 ) {
@@ -448,11 +419,7 @@ fn apply_variant(
     }
     for camera in &cameras {
         let mut camera = commands.entity(camera);
-        if variant.msaa {
-            camera.insert(Msaa::Sample4).remove::<Fxaa>();
-        } else {
-            camera.insert((Msaa::Off, Fxaa::default()));
-        }
+        camera.insert(Msaa::Sample4);
         // HDR bleibt in beiden Fällen an, damit nur der Bloom selbst verglichen wird.
         camera.insert(bevy::camera::Hdr);
         if variant.bloom {
@@ -469,35 +436,55 @@ fn apply_variant(
         commands.entity(tree).despawn();
     }
     // Ein Baum besteht aus einem festen Teil (Stamm, Kegel) und den Blattkarten.
-    let mut parts = vec![(trunk_mesh(variant.leaf_cards), probe.solid.clone())];
+    let mut parts = vec![(trunk_mesh(variant.leaf_cards), scene.solid.clone())];
     if variant.leaf_cards {
-        parts.push((leaf_cards_mesh(), probe.leaves.clone()));
+        parts.push((leaf_cards_mesh(), scene.leaves.clone()));
     }
-    let places = tree_places(variant.trees);
     for (mesh, material) in parts {
-        if variant.merged {
-            for merged in merge_chunks(&mesh, &places) {
-                commands.spawn((
-                    ProbeTree,
-                    Mesh3d(meshes.add(merged)),
-                    MeshMaterial3d(material.clone()),
-                ));
-            }
-        } else {
-            let mesh = meshes.add(mesh);
-            for place in &places {
-                commands.spawn((
-                    ProbeTree,
-                    Mesh3d(mesh.clone()),
-                    MeshMaterial3d(material.clone()),
-                    *place,
-                ));
-            }
+        let mesh = meshes.add(mesh);
+        for tree in &sim.0.course().trees {
+            commands.spawn((
+                SceneTree,
+                Mesh3d(mesh.clone()),
+                MeshMaterial3d(material.clone()),
+                Transform::from_translation(Vec3::from_array(tree.pos))
+                    .with_rotation(Quat::from_rotation_y(tree.yaw))
+                    .with_scale(Vec3::splat(tree.height / TREE_MODEL_HEIGHT)),
+            ));
         }
     }
 }
 
-/// Kleiner Zufallsgenerator mit festem Startwert: Jede Messung sieht denselben Wald.
+/// Übernimmt ein Netz aus `track`. Die Textur liegt von oben auf (x nach rechts, z nach unten).
+fn surface_mesh(surface: &SurfaceMesh) -> Mesh {
+    let uvs: Vec<[f32; 2]> = surface
+        .positions
+        .iter()
+        .map(|p| [p[0] / GROUND_TILE, p[2] / GROUND_TILE])
+        .collect();
+    let tangents: Vec<[f32; 4]> = surface
+        .normals
+        .iter()
+        .map(|n| {
+            let n = Vec3::from_array(*n);
+            let t = (Vec3::X - n * n.x).normalize_or(Vec3::X);
+            [t.x, t.y, t.z, -1.0]
+        })
+        .collect();
+    let indices = surface.indices.iter().flatten().copied().collect();
+    Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::RENDER_WORLD,
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, surface.positions.clone())
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, surface.normals.clone())
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, tangents)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, surface.colors.clone())
+    .with_inserted_indices(Indices::U32(indices))
+}
+
+/// Kleiner Zufallsgenerator mit festem Startwert für die Blatttextur.
 struct Lcg(u32);
 
 impl Lcg {
@@ -505,37 +492,6 @@ impl Lcg {
         self.0 = self.0.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         (self.0 >> 8) as f32 / (1 << 24) as f32
     }
-}
-
-/// Verteilt Bäume beiderseits einer 5 m breiten Schneise nach Norden.
-fn tree_places(count: usize) -> Vec<Transform> {
-    let mut rng = Lcg(7);
-    (0..count)
-        .map(|_| {
-            let side = if rng.next() < 0.5 { -1.0 } else { 1.0 };
-            let x = side * (2.5 + rng.next() * 67.0);
-            let z = 20.0 - rng.next() * 200.0;
-            Transform::from_xyz(x, 0.0, z)
-                .with_rotation(Quat::from_rotation_y(rng.next() * std::f32::consts::TAU))
-                .with_scale(Vec3::splat(0.75 + rng.next() * 0.6))
-        })
-        .collect()
-}
-
-fn merge_chunks(mesh: &Mesh, places: &[Transform]) -> Vec<Mesh> {
-    let mut chunks: Vec<((i32, i32), Mesh)> = Vec::new();
-    for place in places {
-        let key = (
-            (place.translation.x / CHUNK).floor() as i32,
-            (place.translation.z / CHUNK).floor() as i32,
-        );
-        let part = mesh.clone().transformed_by(*place);
-        match chunks.iter_mut().find(|(k, _)| *k == key) {
-            Some((_, chunk)) => chunk.merge(&part).expect("gleiche Vertex-Attribute"),
-            None => chunks.push((key, part)),
-        }
-    }
-    chunks.into_iter().map(|(_, m)| m).collect()
 }
 
 fn colored(mesh: impl Into<Mesh>, color: Color) -> Mesh {

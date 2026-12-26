@@ -3,7 +3,7 @@
 // Bildraten wertlos.
 //
 // Aufruf aus mtb3d/:  node e2e/smoke.mjs [dist-Verzeichnis] [--dev] [--bench]
-//   --dev    Dev-Build: zusätzlich Kamera-Panel (F2) und jede Grafikvariante (F7) fotografieren
+//   --dev    Dev-Build: zusätzlich Regler (F2) und jeden Abschnitt des Testhangs fotografieren
 //   --gpu    echte GPU benutzen (Homeserver: integrierte AMD-Grafik), 1920 × 1080,
 //            ohne Begrenzung auf die Bildwiederholrate, also mit sichtbarer Reserve
 //   --bench  Dev-Build: Messfahrt (F6) komplett durchlaufen lassen
@@ -91,12 +91,13 @@ try {
     await shot("03-panel");
     await page.keyboard.press("F2");
     await page.keyboard.press("KeyR");
-    for (let i = 1; i < 8; i++) {
-      await page.keyboard.press("F7");
-      await page.waitForTimeout(2_500);
-      await shot(`04-variante-${i}`);
+    // Jeder Abschnitt des Testhangs kurz nach dem Anlauf.
+    for (let i = 2; i <= 8; i++) {
+      await page.keyboard.press(`Digit${i}`);
+      await page.waitForTimeout(1_600);
+      await shot(`04-abschnitt-${i}`);
     }
-    await page.keyboard.press("F7");
+    await page.keyboard.press("Enter");
   }
   if (bench) {
     const done = waitLog("Messung: fertig", 180_000);
