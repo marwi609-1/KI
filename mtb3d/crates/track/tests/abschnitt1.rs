@@ -117,6 +117,33 @@ fn jeder_trail_hat_einen_zielbereich() {
 }
 
 #[test]
+fn felsen_liegen_neben_dem_trail() {
+    for (desc, c) in all() {
+        assert!(c.rocks.len() > 100, "{}: {}", desc.id, c.rocks.len());
+        assert!(c.rocks.iter().any(|r| r.size > 1.5));
+        let grid = c.terrain.as_ref().unwrap();
+        let half = |s: f32| {
+            let i = desc.points.len() as f32 * s / c.length;
+            desc.points[(i as usize).min(desc.points.len() - 1)].width * 0.5
+        };
+        for r in &c.rocks {
+            assert!((0.05..=2.5).contains(&r.size), "{}", r.size);
+            assert!((r.pos[1] - grid.sample(r.pos[0], r.pos[2])).abs() < 1e-3);
+            // Der fahrbare Teil bleibt überall frei, auch in der nächsten Kehre.
+            for p in c.stations.iter().step_by(4) {
+                let away = (p.pos[0] - r.pos[0]).hypot(p.pos[2] - r.pos[2]);
+                assert!(
+                    away > half(p.s) + 1.0 + r.size * 0.5,
+                    "{} bei {}",
+                    desc.id,
+                    p.s
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn baeume_stehen_neben_dem_trail_und_auf_dem_boden() {
     for (desc, c) in all() {
         let grid = c.terrain.as_ref().unwrap();

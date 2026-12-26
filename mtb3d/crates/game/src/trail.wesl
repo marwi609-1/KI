@@ -101,7 +101,11 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     var roughness_in = pbr_bindings::material.perceptual_roughness;
     var metallic = pbr_bindings::material.metallic;
     var occlusion = 1.0;
-    let surface_normal = normalize(in.world_normal) * select(-1.0, 1.0, is_front);
+    // Bäume und Felsen (thickness > 0, siehe `nature.rs`) haben gerundete Normalen, die auf
+    // beiden Seiten einer Karte gelten.
+    let translucency = pbr_bindings::material.thickness;
+    let surface_normal = normalize(in.world_normal)
+        * select(-1.0, 1.0, is_front || translucency > 0.0);
     var N = surface_normal;
 @if(VERTEX_TANGENTS && VERTEX_UVS_A) {
     let arm = textureSample(
@@ -146,6 +150,13 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         * lighting::F_Schlick_vec(F0, 1.0, saturate(dot(L, H)));
     let shadow = sun_shadow(in.world_position, surface_normal, distance, in.position.xy);
     var light_out = (diffuse_color / PI + specular) * sun_color * NdotL * shadow;
+
+@if(MAY_DISCARD && VERTEX_COLORS) {
+    // Nadeln (Vertex-Alpha 1, Holz und Stein 0,5) scheinen im Gegenlicht durch.
+    let through = translucency * saturate(in.color.a * 2.0 - 1.0);
+    let glow_through = 0.4 * saturate(-dot(N, L)) + 0.45 * pow(saturate(dot(-V, L)), 8.0);
+    light_out += diffuse_color * vec3<f32>(0.85, 1.0, 0.35) / PI * sun_color * shadow * through * glow_through;
+}
 
 @if(ENVIRONMENT_MAP) {
     // Himmelslicht. Bevys Würfeltexturen sind linkshändig, daher das negative Z.

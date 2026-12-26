@@ -122,6 +122,18 @@ pub struct Tree {
     pub yaw: f32,
 }
 
+/// Felsen neben dem Trail.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rock {
+    /// Mitte am Boden.
+    pub pos: [f32; 3],
+    /// Größte Breite in Metern. Die Höhe über dem Boden ist etwa ein Drittel davon.
+    pub size: f32,
+    pub yaw: f32,
+    /// Zufallswert 0..1 für die Form.
+    pub look: f32,
+}
+
 /// Ein Hindernis auf dem Trail, für die Sprungprüfung.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Jump {
@@ -152,6 +164,7 @@ pub struct Course {
     pub terrain: Option<HeightGrid>,
     pub jumps: Vec<Jump>,
     pub trees: Vec<Tree>,
+    pub rocks: Vec<Rock>,
     pub checkpoints: Vec<Checkpoint>,
     pub length: f32,
     /// Zielbereich. Der Testhang hat keinen.
@@ -713,6 +726,7 @@ impl Course {
             trail: vec![trail_mesh(&rows, &testhang_columns())],
             hill: vec![hill_mesh(&rows)],
             trees: plant_trees(&rows, segments),
+            rocks: Vec::new(),
             checkpoints: Vec::new(),
             terrain: None,
             jumps: Vec::new(),

@@ -186,6 +186,13 @@ pub struct ForestDesc {
     pub clearance: f32,
     /// Breite des Waldstreifens je Seite in Metern.
     pub depth: f32,
+    /// Felsen je 100 m Trail, kleine und große zusammen.
+    #[serde(default = "rocks")]
+    pub rocks_per_100m: f32,
+}
+
+fn rocks() -> f32 {
+    26.0
 }
 
 impl Default for ForestDesc {
@@ -195,6 +202,7 @@ impl Default for ForestDesc {
             per_100m: 45.0,
             clearance: 1.5,
             depth: 55.0,
+            rocks_per_100m: rocks(),
         }
     }
 }

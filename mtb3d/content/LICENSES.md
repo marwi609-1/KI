@@ -7,5 +7,7 @@
 | `textures/ground_*.jpg`, Laub | [Poly Haven: Forest Leaves 04](https://polyhaven.com/a/forest_leaves_04) (1k) | Rob Tuytel | CC0 | 26.12.2026 | wie oben |
 | `textures/ground_*.jpg`, Moos | [Poly Haven: Forrest Ground 01](https://polyhaven.com/a/forrest_ground_01) (1k) | Rob Tuytel | CC0 | 26.12.2026 | wie oben |
 | `env/sky.jpg`, `env/*.ktx2` | [Poly Haven: Table Mountain 1 (Pure Sky)](https://polyhaven.com/a/table_mountain_1_puresky) (HDRI, 4k) | Greg Zaal, Jarod Guest | CC0 | 26.12.2026 | mit `tools/env/bake_env.py` umgerechnet: gedreht, Sonne gekappt, Dunst und Waldkämme ergänzt |
+| `models/nature.glb`, `textures/nature_*.jpg`, Bäume | [Poly Haven: Fir Sapling Medium](https://polyhaven.com/a/fir_sapling_medium) (1k) | Rob Tuytel, Rico Cilliers | CC0 | 26.12.2026 | mit `tools/nature/bake_nature.py` Astfächer und ganze Bäume abgebildet, Netze neu gebaut |
+| `models/nature.glb`, `textures/nature_color.jpg`, Felsen | [Poly Haven: Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) (1k) | Kless Gyzen | CC0 | 26.12.2026 | mit `tools/nature/bake_nature.py` auf 260 Dreiecke je Fels vereinfacht |
 | `textures/signs.jpg` | eigene Zeichnung (`tools/signs/bake_signs.py`), Schrift Fira Sans | – | wie der Code | 26.12.2026 | – |
 | `fonts/FiraSans-SemiBold-subset.ttf` | [Fira Sans](https://github.com/mozilla/Fira) | Mozilla, Carrois | SIL OFL 1.1 (`fonts/OFL.txt`) | aus `trucks/` | auf Latin-1 reduziert |

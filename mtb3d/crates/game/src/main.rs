@@ -14,6 +14,7 @@ mod hud;
 mod input;
 mod look;
 mod mips;
+mod nature;
 mod scene;
 mod sim_bridge;
 mod sound;
@@ -57,6 +58,7 @@ fn main() {
         look::LookPlugin,
         tracks::TracksPlugin,
         scene::ScenePlugin,
+        nature::NaturePlugin,
         finish::FinishPlugin,
         cockpit::CockpitPlugin,
         camera::EgoCameraPlugin,

@@ -36,6 +36,43 @@ pub fn generate(image: &mut Image) -> bool {
     true
 }
 
+/// Wie [`generate`] für ein Bild mit Alpha-Maske. Beim Verkleinern verlieren dünne Nadeln Alpha,
+/// Bäume würden in der Ferne kahl. Deshalb wird Alpha je Stufe so verstärkt, dass gleich viele
+/// Punkte über der Schwelle liegen wie im Original.
+pub fn generate_masked(image: &mut Image, cutoff: f32) -> bool {
+    let (mut w, mut h) = (image.width() as usize, image.height() as usize);
+    if !generate(image) {
+        return false;
+    }
+    let Some(data) = image.data.as_mut() else {
+        return false;
+    };
+    let limit = (cutoff * 255.0) as usize;
+    let (mut start, mut wanted) = (0, None);
+    while start < data.len() {
+        let level = &mut data[start..start + w * h * 4];
+        let mut histogram = [0usize; 256];
+        for texel in level.chunks_exact(4) {
+            histogram[usize::from(texel[3])] += 1;
+        }
+        // Anteil der sichtbaren Punkte, wenn die Schwelle bei `from` läge.
+        let share = |from: usize| histogram[from..].iter().sum::<usize>() as f32 / (w * h) as f32;
+        match wanted {
+            None => wanted = Some(share(limit)),
+            Some(wanted) => {
+                let reached = (1..=limit).rev().find(|a| share(*a) >= wanted);
+                let gain = limit as f32 / reached.unwrap_or(limit) as f32;
+                for texel in level.chunks_exact_mut(4) {
+                    texel[3] = (f32::from(texel[3]) * gain).min(255.0) as u8;
+                }
+            }
+        }
+        start += w * h * 4;
+        (w, h) = ((w / 2).max(1), (h / 2).max(1));
+    }
+    true
+}
+
 /// Hängt eine Schicht mit allen verkleinerten Stufen an und liefert deren Anzahl.
 fn push_levels(data: &mut Vec<u8>, layer: &[u8], mut w: usize, mut h: usize, srgb: bool) -> u32 {
     let mut start = data.len();

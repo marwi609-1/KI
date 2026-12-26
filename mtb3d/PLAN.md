@@ -338,9 +338,35 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - Jeder Trail bekommt ihn von selbst, auch einer aus Blender: `track` hängt 75 m Auslauf an, breiter und flacher werdend (`track/src/finish.rs`). Die Ziellinie liegt 30 m hinter dem letzten Punkt der Datei.
   - Hinter der Linie bremst das Bike von selbst, lenken geht weiter. Nach 12 s oder mit Enter geht es zurück an den Start. Banden und Bogen sind fest. Zeit und Bestzeit folgen in Phase 4.
   - Alle Schilder stecken in einer Textur (`tools/signs/bake_signs.py`, 119 KB). Der Name kommt aus `game/src/main.rs`, nach einer Umbenennung neu ausführen.
-  - Bildrate am Ziel wie im Wald (Server, 1920 × 1080, je zwei Läufe: 54,5 und 61,5 gegen 58 bis 62 FPS). Keine neue Shaderfassung. Urteil von Marco offen.
+  - Bildrate am Ziel wie im Wald (Server, 1920 × 1080, je zwei Läufe: 54,5 und 61,5 gegen 58 bis 62 FPS). Keine neue Shaderfassung. Von Marco abgenommen (26.12.2026).
 - Der Release-Build nutzt seit dem 26.12.2026 `lto = "thin"`. Mit `"fat"` brauchte er über 8 GB, der Homeserver brach ihn zweimal wegen Speichermangel ab. Jetzt sind es rund 4,4 GB. Das WASM wächst dadurch von 26,8 auf 28,9 MB (Grenze 31,46 MB).
-- [ ] Schatten (kosten auf dem Laptop am meisten, zusammen mit den neuen Bäumen lösen), Bäume und Felsen, Lenker und Hände, Gras.
+- [x] **Bäume, Felsen und ihre Schatten** (26.12.2026), Modelle von Poly Haven (CC0), umgebaut mit `tools/nature/bake_nature.py`:
+  - Drei Fichten mit Ästen in Etagen, 482 bis 550 Dreiecke. Die Astbilder stammen von einer Tanne mit einzelnen Nadeln. Ab 75 m genügt ein Bild desselben Baums auf drei gekreuzten Flächen (24 Dreiecke).
+  - Sieben Felsen mit je rund 260 Dreiecken. `track` legt sie neben den Trail, einzelne große mit kleinen am Fuß (`rocks_per_100m` in den Traildaten, sonst 26). Ab 70 cm Breite sind sie fest.
+  - Alles teilt sich ein Material, eine Textur und die Shaderfassung des Ziels. Nadeln scheinen im Gegenlicht durch. Download: 0,83 MB.
+  - Schatten werfen jetzt die Äste selbst. Reichweite weiter 45 m.
+  - Release-Build auf dem Server im Laptop-Format (2547 × 1145), alles an:
+
+  | Trail | FPS vorher | FPS nachher | 95 % nachher | sichtbare Objekte |
+  |---|---|---|---|---|
+  | Abschnitt 1 | 43,8 | 44,9 | 25,5 ms | 390 |
+  | Flowtrail | 44,5 | 38,2 | 29,5 ms | 360 |
+  | Steilhang | 44,2 | 39,9 | 28,0 ms | 451 |
+
+  - „Vorher“ ist der Stand vor der Zeichenweite. Reserve, falls nötig: Fernbild schon ab 50 m. Aussehen von Marco abgenommen (26.12.2026).
+  - Messung Laptop danach (26.12.2026, GTX 1650, 2547 × 1145), alle drei Trails nacheinander in einer Sitzung, bereit nach 4,2 s:
+
+  | Einstellung | Abschnitt 1 | Flowtrail | Steilhang |
+  |---|---|---|---|
+  | alles an | 60,0 FPS, 95 %: 18,3 ms | 59,9 FPS, 95 %: 17,6 ms | **35,4 FPS, 95 %: 34,6 ms** |
+  | ohne Schatten | 60,0 | 58,6 | 38,7 |
+  | ohne Bloom | 60,0 | 56,9 | 37,2 |
+  | einfache Bäume | 60,0 | 53,7 | 36,7 |
+
+  - Der Steilhang liegt unter der Grenze von 50 FPS. Die Werte sinken über die Sitzung, auch bei einfacheren Einstellungen. Laut Marco hat der Laptop zurzeit Grafikprobleme, deshalb bleibt alles vorerst so (Entscheidung Marco, 26.12.2026).
+  - [ ] Steilhang neu messen, wenn der Laptop wieder in Ordnung ist, direkt nach dem Start. Bleibt es unter 50 FPS, auch prüfen, ob sich beim Trailwechsel etwas ansammelt.
+  - Offen vor dem Teilen des Test-Links (Phase 5): Bei einem öffentlichen Artifact-Link liefert der Server `.glb`-Dateien nicht aus, das Spiel würde nicht starten. Dann das Modell in ein anderes Format packen oder anders hosten.
+- [ ] Lenker und Hände, Gras.
 
 ### Phase 4: Ganzer Trail, Zeitfahren und HUD
 
@@ -362,7 +388,7 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - Offen: Freilauf-Klicken, von beiden Quellen möglich.
 - **Musik** (Wunsch Marco, 26.12.2026): Jeder Trail hat ein eigenes Stück, von Marco mit ElevenLabs gemacht. Originale in `quellen/musik/`.
   - [x] `content/music/<trail>.mp3`, erzeugt mit `tools/music/bake_music.py`: nahtlose Schleife auf ganze Takte, gleiche Lautheit, 128 kbit/s, 1,1 bis 1,5 MB je Stück. Lädt erst nach dem Start und nur für den laufenden Trail. Zählt nicht zum Tonbudget von 1,5 MB, aber zum Download von 20 MB.
-  - [x] Zuordnung nach Tempo, Vorschlag Claude: Abschnitt 1 = „Instrumental bi…“ (70 BPM), Flowtrail = „Instrumental li…“ (174 BPM), Steilhang = „Instrumental pu…“ (170 BPM). Marco entscheidet.
+  - [x] Zuordnung nach Tempo, Vorschlag Claude: Abschnitt 1 = „Instrumental bi…“ (70 BPM), Flowtrail = „Instrumental li…“ (174 BPM), Steilhang = „Instrumental pu…“ (170 BPM). Von Marco abgenommen (26.12.2026).
   - [x] Regler „Musik“ im Panel F2, Taste M schaltet sie mit stumm. Lautstärke von Marco eingestellt (26.12.2026, zweite Runde mit Musik): alles 2,5-mal so laut wie vorher, die Musik klar vor dem Rollen.
   - [x] Lizenz geklärt (26.12.2026, Musikbedingungen vom 09.10.2026, Starter-Tarif): Im Spiel erlaubt, ohne Namensnennung. „Studio Games“ sind ausgenommen, das betrifft nur Spiele mit Einnahmen ab 500.000 $. Die MP3s zum Herunterladen anzubieten gilt als „Music Library“ und ist verboten. Deshalb bleibt `content/music/` **dauerhaft** aus dem öffentlichen Repo, die Stücke kommen nur mit dem gebauten Spiel. Vor einer öffentlichen Veröffentlichung des Spiels die Bedingungen noch einmal lesen.
   - [ ] Ohne diese Dateien läuft das Spiel, meldet aber einen Ladefehler, und der Browsertest schlägt fehl.
@@ -377,10 +403,10 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [ ] Zuerst mit Marcos Joy-Con im Browser prüfen, ob die Vibration dort überhaupt ankommt. Das hängt von Browser und Controller ab.
   - [ ] An der Tastatur gibt es keine Vibration. Mit Marco klären, ob dort stattdessen das Bild kurz wackeln soll.
 - **TODO Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026), baut auf dem kurzen Startbildschirm aus Phase 4 auf:
-  - [ ] Titelbild mit Spielname und Melodie.
+  - [ ] Titelbild mit Spielname und Titelmusik. Die Musik ist da (26.12.2026): „Instrumental at“ in `quellen/musik/`, 60 s, mit ElevenLabs selbst gemacht, bleibt wie die anderen Stücke nur lokal. Aufbereiten mit `tools/music/bake_music.py`.
   - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen.
   - [ ] Ablauf: Der Browser erlaubt Ton erst nach einer Eingabe. Also erst „Taste drücken“, dann Melodie und Ansage.
-  - [ ] Herkunft von Melodie und Stimme klären (z. B. ElevenLabs), Lizenz und Credits wie beim Ton. Zählt zum Tonbudget von 1,5 MB.
+  - [ ] Stimme, falls gewünscht: Lizenz und Credits wie beim Ton, zählt zum Tonbudget von 1,5 MB.
 - Staub und Erde an den Rädern, Landestoß an Lenker und Kamera.
 - Ladebildschirm mit Fortschritt, Hinweis auf Touch-Geräten, letzte Optimierung.
 - **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.

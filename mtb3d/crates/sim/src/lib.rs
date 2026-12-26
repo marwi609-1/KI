@@ -159,6 +159,13 @@ impl Sim {
                 ColliderBuilder::cylinder(half, tree.radius).friction(0.2),
             );
         }
+        for rock in course.rocks.iter().filter(|r| r.size > SOLID_ROCK) {
+            let [x, y, z] = rock.pos;
+            world.insert(
+                RigidBodyBuilder::fixed().translation(Vector::new(x, y, z)),
+                ColliderBuilder::cylinder(rock.size * 0.28, rock.size * 0.36).friction(0.4),
+            );
+        }
         if let Some(finish) = &course.finish {
             insert_finish(&mut world, finish);
         }
@@ -378,6 +385,9 @@ impl Sim {
         self.tick
     }
 }
+
+/// Ab dieser Breite in Metern hält ein Fels das Bike auf, kleinere sind nur zu sehen.
+const SOLID_ROCK: f32 = 0.7;
 
 /// Bremskraft hinter dem Ziel (0..1), sanft genug zum Zuschauen.
 const FINISH_BRAKE: f32 = 0.6;

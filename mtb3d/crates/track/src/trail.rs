@@ -3,7 +3,7 @@
 use std::f32::consts::{PI, TAU};
 
 use crate::course::{
-    Checkpoint, Column, Course, DS, Feature, Jump, Lcg, Profile, Row, Tree, cross_section,
+    Checkpoint, Column, Course, DS, Feature, Jump, Lcg, Profile, Rock, Row, Tree, cross_section,
     smoothstep, split_rows, stations, trail_mesh,
 };
 use crate::finish::{self, RUN_OUT, with_run_out};
@@ -45,11 +45,13 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
     let band = trail_mesh(&rows, &columns);
 
     let trees = plant(desc, &rows, &terrain);
+    let rocks = scatter_rocks(desc, &rows, &terrain, &trees);
     let mut course = Course {
         name: desc.display_name.clone(),
         trail: split_rows(&band, columns.len(), CHUNK_ROWS),
         hill: terrain.meshes(&rows, &trees),
         trees,
+        rocks,
         checkpoints: Vec::new(),
         jumps: desc
             .features
@@ -371,20 +373,80 @@ fn checkpoints(desc: &TrailDesc, course: &Course) -> Vec<Checkpoint> {
     out
 }
 
+/// Nächste Stelle des Trails: Abstand vom Rand des Bands, Reihe und Abstand nach rechts.
+fn nearest(rows: &[Row], x: f32, z: f32) -> (f32, &Row, f32) {
+    let row = rows
+        .iter()
+        .step_by(4)
+        .min_by(|a, b| {
+            let d = |r: &Row| (r.x - x).powi(2) + (r.z - z).powi(2);
+            d(a).total_cmp(&d(b))
+        })
+        .unwrap_or(&rows[0]);
+    let u = (x - row.x) * row.heading.cos() - (z - row.z) * row.heading.sin();
+    ((row.x - x).hypot(row.z - z) - row.profile.band, row, u)
+}
+
+/// Legt Felsen neben den Trail: einzelne große, darum herum kleine.
+fn scatter_rocks(
+    desc: &TrailDesc,
+    rows: &[Row],
+    terrain: &HeightGrid,
+    trees: &[Tree],
+) -> Vec<Rock> {
+    let forest = &desc.forest;
+    // Eigene Zufallszahlen, damit sich der Wald nicht verschiebt.
+    let mut rng = Lcg(forest.seed.wrapping_mul(31).wrapping_add(5));
+    let end = rows[rows.len() - 1].s - RUN_OUT;
+    let last = rows.partition_point(|r| r.s <= end).max(2) - 1;
+    let wanted = (end / 100.0 * forest.rocks_per_100m) as usize;
+    let mut rocks: Vec<Rock> = Vec::with_capacity(wanted);
+    let mut group = ([0.0f32; 2], 0.0f32, 0u32);
+    for _ in 0..wanted * 12 {
+        if rocks.len() >= wanted {
+            break;
+        }
+        let [along, out, side, yaw, big, look] = std::array::from_fn(|_| rng.next());
+        let (x, z, size) = if group.2 > 0 {
+            // Kleiner Fels am Fuß des letzten großen.
+            group.2 -= 1;
+            let (sin, cos) = (yaw * 2.0 * PI).sin_cos();
+            let away = group.1 * (0.5 + 0.5 * out);
+            (
+                group.0[0] + cos * away,
+                group.0[1] + sin * away,
+                group.1 * (0.2 + 0.25 * big),
+            )
+        } else {
+            let row = &rows[(along * last as f32) as usize];
+            let u = row.profile.band + 0.5 + out.powi(3) * forest.depth * 0.6;
+            let u = if side < 0.5 { -u } else { u };
+            let (sin, cos) = row.heading.sin_cos();
+            (row.x + cos * u, row.z - sin * u, 0.4 + big.powi(3) * 2.1)
+        };
+        let free = nearest(rows, x, z).0 > 0.3 + size * 0.5
+            && terrain.contains(x, z, 2.0)
+            && trees
+                .iter()
+                .all(|t| (t.pos[0] - x).hypot(t.pos[2] - z) > 0.4 + size * 0.5);
+        if !free {
+            continue;
+        }
+        rocks.push(Rock {
+            pos: [x, terrain.sample(x, z), z],
+            size,
+            yaw: yaw * 2.0 * PI,
+            look,
+        });
+        if group.2 == 0 && size > 0.9 {
+            group = ([x, z], size, 3);
+        }
+    }
+    rocks
+}
+
 fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
-    // Nächste Stelle des Trails: Abstand vom Rand des Bands und Höhe der Oberfläche.
-    let nearest = |x: f32, z: f32| {
-        let row = rows
-            .iter()
-            .step_by(4)
-            .min_by(|a, b| {
-                let d = |r: &Row| (r.x - x).powi(2) + (r.z - z).powi(2);
-                d(a).total_cmp(&d(b))
-            })
-            .unwrap_or(&rows[0]);
-        let u = (x - row.x) * row.heading.cos() - (z - row.z) * row.heading.sin();
-        ((row.x - x).hypot(row.z - z) - row.profile.band, row, u)
-    };
+    let nearest = |x, z| nearest(rows, x, z);
     let mut trees: Vec<Tree> = desc
         .trees
         .iter()
@@ -410,6 +472,7 @@ fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
         per_100m,
         clearance,
         depth,
+        ..
     } = desc.forest;
     let mut rng = Lcg(seed);
     let length = rows[rows.len() - 1].s - RUN_OUT;
