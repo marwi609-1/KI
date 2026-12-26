@@ -1,4 +1,4 @@
-//! Tuning-Panel (nur Feature `dev`, Taste F2): Regler für Bike und Kamera plus Messwerte.
+//! Tuning-Panel (nur Feature `dev`, Taste F2): Regler für Bike, Kamera und Ton plus Messwerte.
 //!
 //! Änderungen wirken sofort, gelten aber nur bis zum Neuladen. „Alles kopieren“ legt die Werte
 //! in die Zwischenablage, von dort kommen sie nach `content/bikes/<id>.json` und `camera.rs`.
@@ -11,6 +11,7 @@ use sim::{BikeSpec, BikeState};
 
 use crate::camera::EgoCamera;
 use crate::sim_bridge::{BikeView, SimState};
+use crate::sound::SoundSettings;
 
 pub struct TuningPlugin;
 
@@ -49,6 +50,7 @@ fn panel_ui(
     mut open: ResMut<PanelOpen>,
     mut camera: ResMut<EgoCamera>,
     mut sim: ResMut<SimState>,
+    mut sound: ResMut<SoundSettings>,
     view: Res<BikeView>,
 ) -> Result {
     if !open.0 {
@@ -56,6 +58,7 @@ fn panel_ui(
     }
     let mut spec = sim.0.spec().clone();
     let mut cam = *camera;
+    let mut volume = *sound;
     egui::Window::new("Fahrgefühl einstellen")
         .open(&mut open.0)
         .default_pos([12.0, 150.0])
@@ -65,14 +68,26 @@ fn panel_ui(
         .show(contexts.ctx_mut()?, |ui| {
             ui.horizontal(|ui| {
                 if ui.button("Alles kopieren").clicked() {
-                    ui.ctx().copy_text(format!("{}\n\n{cam:?}", spec.to_json()));
+                    ui.ctx()
+                        .copy_text(format!("{}\n\n{cam:?}\n\n{volume:?}", spec.to_json()));
                 }
                 if ui.button("Standardwerte").clicked() {
                     spec = BikeSpec::default();
                     cam = EgoCamera::default();
+                    volume = SoundSettings::default();
                 }
             });
             telemetry(ui, &view.state);
+            group(
+                ui,
+                "Ton (M = aus)",
+                true,
+                vec![
+                    (&mut volume.master, 0.0..=5.0, "Gesamt"),
+                    (&mut volume.wind, 0.0..=20.0, "Wind"),
+                    (&mut volume.roll, 0.0..=3.0, "Rollen"),
+                ],
+            );
             bike_groups(ui, &mut spec);
             camera_group(ui, &mut cam);
         });
@@ -82,6 +97,7 @@ fn panel_ui(
         warn!("Wert abgelehnt: {e}");
     }
     *camera = cam;
+    sound.set_if_neq(volume);
     Ok(())
 }
 

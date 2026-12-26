@@ -20,7 +20,7 @@ Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, 
 | Inhalte | Gelände und Trailkurve aus Blender, Werte als JSON unter `content/` |
 | Vorrang bei Konflikten | Fahrgefühl vor Bildrate vor Grafik. Geringer Aufwand vor Realismus |
 
-**Bewusst nicht enthalten:** In-Game-Editor, Gegner, Tricksystem, Ragdoll, mehrere Bikes, Wetter, Tageszeiten, Online-Bestenliste, Grafikmenü. Das hält den Aufwand unter dem von `trucks` (6 statt 13 Phasen). Aufwendiger als dort sind die Grafik, denn `trucks` hat bisher weder Texturen noch Modelle, und der Trailbau: 3 km müssen abwechslungsreich sein. Das ist vor allem Arbeit in Blender.
+**Bewusst nicht enthalten:** In-Game-Editor, Gegner, Tricksystem (außer dem Backflip, siehe Phase 5), Ragdoll, mehrere Bikes, Wetter, Tageszeiten, Online-Bestenliste, Grafikmenü. Das hält den Aufwand unter dem von `trucks` (6 statt 13 Phasen). Aufwendiger als dort sind die Grafik, denn `trucks` hat bisher weder Texturen noch Modelle, und der Trailbau: 3 km müssen abwechslungsreich sein. Das ist vor allem Arbeit in Blender.
 
 ## 2. Architektur
 
@@ -319,12 +319,18 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 ### Phase 5: Feinschliff
 
 - **TODO Ton** (Entscheidung Marco, 26.12.2026), ersetzt die ursprünglich geplanten CC0-Sounds:
-  - [ ] **Vom Spiel selbst erzeugt:** Wind (lauter und heller mit dem Tempo) und Rollen (nach Tempo, Untergrund und Bodenkontakt, in der Luft still). Kostet keinen Download.
+  - [x] **Vom Spiel selbst erzeugt:** Wind (lauter und heller mit dem Tempo) und Rollen (nach Tempo, Federdruck, Rutschen und Bodenkontakt, in der Luft still, neben dem Trail dumpfer). Kostet keinen Download. `game/src/sound.rs`, Web Audio, Regler im Panel F2. Gebaut am 26.12.2026, Lautstärken von Marco im Panel eingestellt (26.12.2026): insgesamt rund ein Achtel des ersten Entwurfs, Rollen im Vordergrund, Wind kaum hörbar. Die ElevenLabs-Sounds richten sich danach. Kostet keine messbare Bildrate (Server, je drei Läufe: 56 bis 57 FPS mit und ohne Ton). Der Server lag damit an diesem Abend niedriger als bei den Messungen davor (62,5), Ursache offen. Unterschiede je Untergrund folgen mit Phase 3.
   - [ ] **Von ElevenLabs:** Landung (mehrere Varianten, Lautstärke nach Aufprall), Sturz, Wald als Schleife. Marco hat 30.000 Credits.
   - [ ] Vor dem Erzeugen: Credits je Sound nachsehen und eine kurze Liste mit Marco abstimmen. Lizenz des Tarifs prüfen, denn die Dateien liegen im öffentlichen Repo. Ergebnis in `content/LICENSES.md`. `CLAUDE.md` erlaubt bisher nur CC0 oder Eigenes, dort braucht es eine Ausnahme.
   - [ ] API-Schlüssel nur in `.env` (ignoriert), nie im Spiel oder Repo. Erzeugt wird einmalig auf dem Server, das Spiel lädt nur fertige Dateien. Budget 1,5 MB.
-  - [ ] Browser geben Ton erst nach einem Tastendruck oder Klick frei. Dazu eine Taste zum Stummschalten.
+  - [x] Browser geben Ton erst nach einem Tastendruck oder Klick frei, Gamepad-Knöpfe zählen nicht überall. Taste M schaltet stumm. In einem verdeckten Tab ruht der Ton.
   - Offen: Freilauf-Klicken, von beiden Quellen möglich.
+- **TODO Backflip** (Wunsch Marco, 26.12.2026), einzige Ausnahme von „kein Tricksystem“:
+  - [ ] Eigene Tricktaste auf Tastatur und Gamepad, wirkt nur in der Luft. Belegung mit Marco abstimmen.
+  - [ ] Volle Rückwärtsdrehung innerhalb der Flugzeit. Normales Nicken schafft nur 110°/s, bei rund 1 s Flug sind etwa 360°/s nötig. Drehtempo als Wert in `content/bikes/enduro.json`.
+  - [ ] Die Landehilfe darf nicht gegen den Flip arbeiten, und eine Sturzprüfung bei zu wenig oder zu viel Drehung (heute ab 55°) muss bleiben. Reicht die Höhe nicht, stürzt man.
+  - [ ] Ego-Kamera: ob der Blick ganz mitdreht oder ruhiger bleibt, mit Marco testen (Übelkeit).
+  - [ ] Tests: Flip gelingt an einem großen Sprung und misslingt an einem kleinen. Prüfen, welche Sprünge auf Flowtrail und Steilhang genug Flugzeit haben.
 - **TODO Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026), baut auf dem kurzen Startbildschirm aus Phase 4 auf:
   - [ ] Titelbild mit Spielname und Melodie.
   - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen.

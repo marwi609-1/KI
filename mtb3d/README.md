@@ -63,6 +63,7 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | A (Süd) |
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
+| Ton aus und an | M | – |
 | Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten | – |
 | Nächste Strecke (nur `dev`): Abschnitt 1, Flowtrail, Steilhang, Testhang | 9 | – |
 | Trail aus Blender laden (nur `dev`) | JSON und PNG ins Fenster ziehen | – |

@@ -63,6 +63,10 @@ web-sys = { version = "0.3", features = [
   "Window", "Performance", "Event", "EventTarget",
   # Abfrage, ob die Grafikkarte fertig ist (gpu_wait.rs).
   "Document", "Element", "HtmlCanvasElement", "WebGl2RenderingContext", "WebGlSync",
+  # Wind und Rollen (sound.rs).
+  "BaseAudioContext", "AudioContext", "AudioNode", "AudioParam", "AudioDestinationNode",
+  "AudioScheduledSourceNode", "AudioBuffer", "AudioBufferSourceNode", "BiquadFilterNode",
+  "BiquadFilterType", "GainNode",
   # Dateien ins Fenster ziehen (workshop.rs).
   "DragEvent", "DataTransfer", "File", "FileList", "Blob",
 ] }

@@ -12,7 +12,7 @@
 // Screenshots landen in e2e/screenshots/ (nicht versioniert).
 
 import { createServer } from "node:http";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { createRequire } from "node:module";
 
@@ -53,6 +53,59 @@ const browser = await chromium.launch({
     : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 const page = await browser.newPage({ viewport: gpu ? { width: 1920, height: 1080 } : { width: 960, height: 540 } });
+// Hört am Ausgang des Spiels mit: Lautstärke gesamt und getrennt nach tief und hell.
+await page.addInitScript(() => {
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (target, ...rest) {
+    if (target instanceof AudioDestinationNode) {
+      const tap = new AnalyserNode(this.context, { fftSize: 2048, smoothingTimeConstant: 0 });
+      connect.call(this, tap);
+      window.soundLevels = () => {
+        const wave = new Float32Array(tap.fftSize);
+        const bins = new Float32Array(tap.frequencyBinCount);
+        tap.getFloatTimeDomainData(wave);
+        tap.getFloatFrequencyData(bins);
+        const hz = this.context.sampleRate / tap.fftSize;
+        const band = (from, to) => {
+          let sum = 0;
+          for (let i = Math.ceil(from / hz); i < to / hz; i++) sum += 10 ** (bins[i] / 10);
+          return Math.sqrt(sum);
+        };
+        return {
+          state: this.context.state,
+          rms: Math.sqrt(wave.reduce((a, v) => a + v * v, 0) / wave.length),
+          peak: wave.reduce((a, v) => Math.max(a, Math.abs(v)), 0),
+          low: band(20, 250),
+          mid: band(250, 1000),
+          high: band(1500, 6000),
+        };
+      };
+    }
+    return connect.call(this, target, ...rest);
+  };
+});
+/// Mittelt den Ton über eine Weile und liefert auch jede Einzelmessung.
+const listen = (ms) =>
+  page.evaluate(async (ms) => {
+    if (!window.soundLevels) return null;
+    const all = [];
+    for (const end = performance.now() + ms; performance.now() < end; ) {
+      all.push({ t: performance.now(), ...window.soundLevels() });
+      await new Promise((ok) => setTimeout(ok, 25));
+    }
+    const mean = (key) => all.reduce((a, s) => a + s[key], 0) / all.length;
+    return {
+      state: all.at(-1).state,
+      rms: mean("rms"),
+      peak: Math.max(...all.map((s) => s.peak)),
+      low: mean("low"), mid: mean("mid"), high: mean("high"),
+      all,
+    };
+  }, ms);
+const expect = (ok, text) => {
+  if (!ok) errors.push(`Ton: ${text}`);
+};
+const levels = {};
 const errors = [];
 const logs = [];
 page.on("console", (msg) => {
@@ -77,9 +130,21 @@ try {
   await page.waitForTimeout(3_000);
   await shot("01-start");
 
+  expect((await listen(50)) === null, "läuft schon vor der ersten Eingabe");
   await page.locator("canvas#game").click();
+  await page.waitForTimeout(500);
+  levels.stand = await listen(500);
   await page.keyboard.down("KeyW");
   await page.waitForTimeout(3_000);
+  levels.fahrt = await listen(800);
+  await page.keyboard.press("KeyM");
+  await page.waitForTimeout(400);
+  levels.stumm = await listen(300);
+  await page.keyboard.press("KeyM");
+  expect(levels.fahrt?.state === "running", "läuft nach dem Klick nicht");
+  expect(levels.fahrt?.rms > 0.0005, "beim Fahren zu leise");
+  expect(levels.stand?.rms < levels.fahrt?.rms * 0.3, "im Stand zu laut");
+  expect(levels.stumm?.rms < 0.00005, "Taste M schaltet nicht stumm");
   await page.keyboard.down("KeyD");
   await page.waitForTimeout(1_500);
   await shot("02-kurve");
@@ -98,6 +163,14 @@ try {
       await page.waitForTimeout(1_600);
       await shot(`04-checkpoint-${i}`);
     }
+    // Table bei 168 m: am Boden rollt es, in der Luft bleibt nur der Wind.
+    await page.keyboard.press("Digit2");
+    levels.sprung = await listen(8_000);
+    const lows = levels.sprung.all.map((s) => s.low);
+    // Leiseste Viertelsekunde im tiefen Bereich. Ganz still wird es dort nicht, der Wind bleibt.
+    const quiet = lows.slice(0, -10).map((_, i) => lows.slice(i, i + 10).reduce((x, v) => x + v) / 10);
+    expect(Math.min(...quiet) < levels.sprung.low * 0.35, "Rollen verstummt im Sprung nicht");
+    expect(levels.sprung.rms > levels.fahrt.rms, "wird mit dem Tempo nicht lauter");
     // Alle Strecken durchschalten, je zwei Blicke. Danach läuft der Testhang.
     for (const name of ["Flowtrail", "Steilhang", "Testhang"]) {
       const shown = waitLog(`Strecke ${name}`, 10_000);
@@ -144,6 +217,16 @@ try {
   failed = true;
   console.error(`Fehler: ${err.message}`);
 }
+
+for (const [name, l] of Object.entries(levels)) {
+  if (!l) continue;
+  const n = (v) => v.toFixed(5);
+  console.log(
+    `Ton ${name}: gesamt ${n(l.rms)}, Spitze ${n(l.peak)}, tief ${n(l.low)}, mittel ${n(l.mid)}, hell ${n(l.high)}`,
+  );
+  expect(l.peak < 0.95, `${name} übersteuert`);
+}
+if (levels.sprung) await writeFile(join(shots, "ton-sprung.json"), JSON.stringify(levels.sprung.all));
 
 await browser.close();
 server.close();

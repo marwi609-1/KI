@@ -1,4 +1,4 @@
-//! Bevy-App: Darstellung, Kamera, Eingabe und HUD.
+//! Bevy-App: Darstellung, Kamera, Eingabe, Ton und HUD.
 //!
 //! Die Spiel-Logik liegt in der Crate `sim`. Diese Crate liest nur deren Zustand,
 //! zeichnet ihn und reicht Eingaben weiter (siehe `CLAUDE.md`).
@@ -15,6 +15,7 @@ mod look;
 mod mips;
 mod scene;
 mod sim_bridge;
+mod sound;
 mod tracks;
 #[cfg(feature = "dev")]
 mod tuning;
@@ -58,6 +59,7 @@ fn main() {
         cockpit::CockpitPlugin,
         camera::EgoCameraPlugin,
         hud::HudPlugin,
+        sound::SoundPlugin,
     ));
 
     #[cfg(feature = "dev")]
