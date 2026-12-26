@@ -31,7 +31,7 @@ fn ride(course: &Course, speeds: &[f32]) {
                     max_speed,
                     ..Default::default()
                 };
-                let end = s.course().length - 20.0;
+                let end = s.course().goal();
                 for _ in 0..300 * TICK_HZ {
                     let input = pilot.drive(&s);
                     s.step(&input);
@@ -45,6 +45,65 @@ fn ride(course: &Course, speeds: &[f32]) {
             });
         }
     });
+}
+
+#[test]
+fn hinter_dem_ziel_bremst_das_bike_von_selbst() {
+    for course in [course(), trail!("flow"), trail!("steilhang")] {
+        for speed in [5.0, 12.0, 18.0] {
+            let mut s = Sim::new(course.clone(), BikeSpec::default());
+            s.start_at(s.course().goal() - 15.0, speed);
+            assert_eq!(s.finished(), None);
+            // Wer einfach weiter tritt, kommt trotzdem vor den Banden zum Stehen.
+            for _ in 0..12 * TICK_HZ {
+                s.step(&ControlInput {
+                    pedal: 1.0,
+                    ..Default::default()
+                });
+                assert_eq!(s.state().crash, None, "{} mit {speed} m/s", course.name);
+            }
+            assert!(s.finished().is_some_and(|t| t > 5.0));
+            assert!(s.state().speed.abs() < 0.3, "{}", s.state().speed);
+            assert!(s.progress().0 < s.course().length - 5.0);
+        }
+    }
+}
+
+#[test]
+fn sturz_hinter_dem_ziel_fuehrt_nicht_zurueck() {
+    let mut s = Sim::new(course(), BikeSpec::default());
+    let goal = s.course().goal();
+    s.start_at(goal - 15.0, 14.0);
+    let mut crashed = false;
+    for _ in 0..8 * TICK_HZ {
+        s.step(&ControlInput {
+            steer: 0.3,
+            ..Default::default()
+        });
+        crashed |= s.state().crash.is_some();
+    }
+    assert!(crashed, "die Bande muss getroffen werden");
+    assert!(s.finished().is_some() && s.progress().0 > goal);
+}
+
+#[test]
+fn banden_am_ziel_halten_das_bike_auf() {
+    let mut s = Sim::new(course(), BikeSpec::default());
+    let (at, end) = (s.course().goal() - 15.0, 4 * TICK_HZ);
+    s.start_at(at, 9.0);
+    let mut widest = 0.0f32;
+    for _ in 0..end {
+        s.step(&ControlInput {
+            steer: 1.0,
+            pedal: 1.0,
+            ..Default::default()
+        });
+        if s.state().crash.is_some() {
+            break;
+        }
+        widest = widest.max(s.progress().1.abs());
+    }
+    assert!(widest < 5.6, "{widest} m neben der Mitte");
 }
 
 #[test]

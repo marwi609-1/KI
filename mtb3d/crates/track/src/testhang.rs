@@ -113,7 +113,7 @@ mod tests {
         let c = build();
         for mesh in [&c.trail[0], &c.hill[0]] {
             assert_eq!(mesh.positions.len(), mesh.normals.len());
-            assert_eq!(mesh.positions.len(), mesh.colors.len());
+            assert_eq!(mesh.positions.len(), mesh.layers.len());
             assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
             let max = *mesh.indices.iter().flatten().max().unwrap() as usize;
             assert!(max < mesh.positions.len());

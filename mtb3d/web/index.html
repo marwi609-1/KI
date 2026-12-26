@@ -4,7 +4,24 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Peer's Bike Simulator</title>
-    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren mit Tastatur oder Gamepad auf einer Testfläche mit Wald, dazu eine Messfahrt für die Bildrate." />
+    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren mit Tastatur oder Gamepad auf drei Trails mit Sprüngen, Wald, Musik und Zieleinlauf mit Zuschauern, dazu eine Messfahrt für die Bildrate." />
+    <script>
+      // Hochauflösende Bildschirme: höchstens so viele Bildpunkte rechnen wie bei 2560 × 1440,
+      // den Rest skaliert der Browser. winit liest die Auflösung aus `devicePixelRatio`, außer
+      // der Browser kennt `devicePixelContentBoxSize`, deshalb wird das hier entfernt.
+      // Bezug ist der Bildschirm, nicht das Fenster, damit der Wert beim Umgrößen gleich bleibt.
+      {
+        const limit = Math.sqrt((2560 * 1440) / (screen.width * screen.height));
+        const real = Object.getOwnPropertyDescriptor(window, "devicePixelRatio")?.get;
+        if (real && real.call(window) > limit) {
+          Object.defineProperty(window, "devicePixelRatio", {
+            configurable: true,
+            get: () => Math.min(real.call(window), limit),
+          });
+          delete globalThis.ResizeObserverEntry?.prototype.devicePixelContentBoxSize;
+        }
+      }
+    </script>
     <link data-trunk rel="rust" href="../crates/game/Cargo.toml" data-bin="game" data-wasm-opt="z" />
     <link data-trunk rel="copy-dir" href="../content" data-target-path="assets" />
     <style>

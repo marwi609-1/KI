@@ -4,6 +4,7 @@
 //! [`testhang`] ist die Teststrecke aus Phase 1.
 
 pub mod course;
+pub mod finish;
 pub mod schema;
 pub mod terrain;
 pub mod testhang;

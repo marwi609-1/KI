@@ -6,11 +6,15 @@ WebGL2 kann das nicht zur Laufzeit (kein Compute), deshalb offline:
 - specular.ktx2 Umgebungslicht, glänzend, je Mip-Stufe rauer (128², RGB9E5, zstd)
 - env.json      Sonnenrichtung, Helligkeitsfaktor des Himmels, Dunstfarbe (linear)
 
-Am Horizont geht der Himmel in eine einheitliche Dunstfarbe über. Der Nebel im Spiel nutzt
-dieselbe Farbe, sonst steht das Panorama des HDRI als dunkle Kante hinter dem Gelände.
+Am Horizont geht der Himmel in Dunst über, zur Sonne hin wärmer. Der Nebel im Spiel rechnet mit
+denselben Werten (env.json), sonst sieht man die Kante zwischen Gelände und Himmel. Vor dem
+Dunst stehen ferne Waldkämme, unter dem Horizont liegt Waldboden statt des Panoramas.
+Das Umgebungslicht ist so skaliert, dass eine Fläche nach oben die Helligkeit 1 bekommt.
 
 Aufruf (Python ab 3.14 wegen compression.zstd):
-    uv run --python 3.15 --with numpy --with pillow tools/env/bake_env.py <hdri.hdr> <zielordner>
+    uv run --python 3.15 --with numpy --with pillow tools/env/bake_env.py <hdri.hdr> <zielordner> <sonne>
+
+<sonne>: Himmelsrichtung der Sonne in Grad, 0 = Norden (−Z), 90 = Osten.
 """
 
 import json
@@ -22,9 +26,16 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-SKY_SIZE, SPEC_SIZE, SPEC_LEVELS, DIFF_SIZE = 512, 128, 6, 32
+SKY_SIZE, SPEC_SIZE, SPEC_LEVELS, DIFF_SIZE = 1024, 128, 6, 32
 # Höhenwinkel in Grad: darunter nur Dunst, darüber nur Himmel.
-HAZE_FULL, HAZE_NONE = 9.0, 30.0
+HAZE_FULL, HAZE_NONE = 1.0, 15.0
+# Aufhellung des Dunstes zur Sonne hin (linear) und wie eng sie um die Sonne liegt.
+GLOW, GLOW_EXPONENT = np.array([0.30, 0.20, 0.10], np.float32), 8.0
+# Ferne Waldkämme, von hinten nach vorn: Höhe in Grad, Schwankung, Anteil Waldfarbe.
+RIDGES = [(5.2, 2.0, 0.16), (3.6, 1.6, 0.26), (2.0, 1.3, 0.38)]
+FOREST = np.array([0.035, 0.055, 0.05], np.float32)
+# Mittlere Farbe des Waldbodens für das Licht von unten.
+GROUND_ALBEDO = np.array([0.12, 0.095, 0.06], np.float32)
 
 
 def read_hdr(path):
@@ -141,6 +152,27 @@ def write_ktx2(path, levels):
     Path(path).write_bytes(head + dfd + body)
 
 
+def add_ridges(s, dirs, haze):
+    """Zeichnet die Waldkämme in den Himmel. Nach unten verschwinden sie im Dunst."""
+    elevation = np.degrees(np.arcsin(np.clip(dirs[..., 1], -1, 1)))
+    azimuth = np.arctan2(dirs[..., 0], -dirs[..., 2])
+    rng = np.random.default_rng(7)
+    pixel = 90.0 / SKY_SIZE
+    for height, swing, strength in RIDGES:
+        line = np.full_like(azimuth, height)
+        # Ganzzahlige Wellenzahlen, damit der Kamm rundum schließt.
+        for waves, size in ((2, 0.5), (3, 0.4), (5, 0.3), (9, 0.16), (17, 0.08), (37, 0.03)):
+            line += swing * size * np.sin(azimuth * waves + rng.uniform(0, 6.28))
+        # Baumspitzen: schmale Zacken.
+        for waves in (331, 547, 823):
+            line += 0.07 * np.abs(np.sin(azimuth * waves / 2 + rng.uniform(0, 6.28)))
+        inside = np.clip((line - elevation) / pixel + 0.5, 0, 1)
+        low = np.clip(elevation / np.maximum(line, 0.1), 0, 1)
+        k = (inside * strength * low * (2 - low))[..., None]
+        s = s * (1 - inside[..., None]) + (haze * (1 - k) + FOREST * k) * inside[..., None]
+    return s
+
+
 def main():
     src_path, out = sys.argv[1], Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
@@ -150,20 +182,40 @@ def main():
     bright = lum >= np.quantile(lum, 0.99995)
     sun = (dirs[bright] * lum[bright][:, None]).sum(0)
     sun /= np.linalg.norm(sun)
+    # Panorama so drehen, dass die Sonne in der gewünschten Richtung steht.
+    turn = np.radians(float(sys.argv[3])) - np.arctan2(sun[0], -sun[2])
+    shift = round(turn / (2 * np.pi) * img.shape[1])
+    img, lum = np.roll(img, shift, 1), np.roll(lum, shift, 1)
+    side = np.hypot(sun[0], sun[2])
+    sun = np.array([side * np.sin(np.radians(float(sys.argv[3]))), sun[1],
+                    -side * np.cos(np.radians(float(sys.argv[3])))])
     # Die Sonne selbst liefert das gerichtete Licht, im Umgebungslicht würde sie doppelt zählen.
     limit = float(np.quantile(lum, 0.99))
     img *= np.minimum(1.0, limit / np.maximum(lum, 1e-9))[..., None]
 
-    sky = sample(img, cube_dirs(SKY_SIZE))
-    white = float(np.quantile(sky.max(-1), 0.995))
+    cube = cube_dirs(SKY_SIZE)
+    sky = sample(img, cube)
+    white = float(np.quantile(sky[cube[..., 1] > 0].max(-1), 0.99))
     elevation = np.degrees(np.arcsin(np.clip(dirs[..., 1], -1, 1)))
-    band = (elevation > 12) & (elevation < 35)
-    open_sky = band & (lum > np.quantile(lum[band], 0.4))
-    haze = np.clip(np.median(img[open_sky], 0) / white * 1.15, 0, 1)
-    e = np.degrees(np.arcsin(cube_dirs(SKY_SIZE)[..., 1:2]))
+    # Dunst: mittlere Farbe über dem Horizont, abseits der Sonne.
+    band = (elevation > 2) & (elevation < 14) & (dirs @ sun < 0.5)
+    haze = np.median(img[band], 0) / white
+    # Dunst streut alle Farben: heller und blasser als der Himmel dahinter.
+    haze = np.clip(1.6 * (0.45 * haze + 0.55 * haze.mean()), 0, 1).astype(np.float32)
+    glow = GLOW * (np.clip(cube @ sun, 0, 1) ** GLOW_EXPONENT)[..., None]
+    e = np.degrees(np.arcsin(cube[..., 1:2]))
     k = np.clip((e - HAZE_FULL) / (HAZE_NONE - HAZE_FULL), 0, 1)
     k = k * k * (3 - 2 * k)
-    s = np.clip(sky / white, 0, 1) * k + haze * (1 - k)
+    # Die sonnenferne Seite etwas anheben, 8 Bit und Bildschirm schaffen den Umfang nicht.
+    s = np.clip(sky / white, 0, 1) ** 0.8 * k + (haze + glow) * (1 - k)
+    s = np.clip(add_ridges(s, cube, haze + glow), 0, 1)
+
+    # Unter dem Horizont liegt Waldboden, sonst käme von unten blaues Himmelslicht.
+    up = np.clip(dirs[..., 1:2], 0, 1)
+    area = np.sqrt(np.clip(1 - dirs[..., 1:2] ** 2, 0, 1))
+    skylight = (img * up * area).sum((0, 1)) / (up * area).sum()
+    img = np.where(dirs[..., 1:2] < 0, GROUND_ALBEDO * skylight * 2.5, img)
+    img = img / float(skylight @ np.array([0.2126, 0.7152, 0.0722]))
     srgb = np.where(s <= 0.0031308, s * 12.92, 1.055 * s ** (1 / 2.4) - 0.055)
     Image.fromarray((srgb.reshape(-1, SKY_SIZE, 3) * 255 + 0.5).astype(np.uint8)).save(
         out / "sky.jpg", quality=88, subsampling=0, optimize=True
@@ -188,7 +240,8 @@ def main():
     write_ktx2(out / "specular.ktx2", levels)
 
     info = {"sun_direction": [round(float(v), 4) for v in sun], "sky_scale": round(white, 4),
-            "haze_linear": [round(float(v), 4) for v in haze]}
+            "haze_linear": [round(float(v), 4) for v in haze],
+            "glow_linear": [round(float(v), 4) for v in GLOW], "glow_exponent": GLOW_EXPONENT}
     (out / "env.json").write_text(json.dumps(info) + "\n")
     print(info, {f.name: f.stat().st_size for f in sorted(out.iterdir())})
 

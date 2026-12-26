@@ -124,6 +124,8 @@ pub struct Sim {
     along: f32,
     across: f32,
     checkpoint: usize,
+    /// Zeit seit der Ziellinie in Sekunden.
+    finished: Option<f32>,
     tick: u64,
 }
 
@@ -157,6 +159,9 @@ impl Sim {
                 ColliderBuilder::cylinder(half, tree.radius).friction(0.2),
             );
         }
+        if let Some(finish) = &course.finish {
+            insert_finish(&mut world, finish);
+        }
         let bike = insert_bike(&mut world, &spec);
         let mut sim = Self {
             world,
@@ -168,6 +173,7 @@ impl Sim {
             along: 0.0,
             across: 0.0,
             checkpoint: 0,
+            finished: None,
             tick: 0,
         };
         sim.go_to_checkpoint(0, 0.0);
@@ -176,14 +182,21 @@ impl Sim {
 
     /// Rückt die Simulation um genau einen Takt ([`DT`]) vor.
     pub fn step(&mut self, input: &ControlInput) {
-        let input = input.clamped();
+        let mut input = input.clamped();
         self.tick += 1;
+        if let Some(time) = &mut self.finished {
+            // Hinter dem Ziel rollt das Bike aus, lenken geht noch.
+            *time += DT;
+            input.pedal = 0.0;
+            input.brake = FINISH_BRAKE;
+        }
         if input.reset {
             self.reset();
         }
         if self.state.crash.is_some() {
             self.state.crash_time += DT;
-            if self.state.crash_time >= self.spec.crash.duration {
+            // Wer schon im Ziel ist, muss nach einem Sturz nicht noch einmal zurück.
+            if self.finished.is_none() && self.state.crash_time >= self.spec.crash.duration {
                 self.reset();
             }
         }
@@ -222,6 +235,13 @@ impl Sim {
         {
             self.checkpoint += 1;
         }
+        if self.finished.is_none()
+            && self.state.crash.is_none()
+            && let Some(finish) = &self.course.finish
+            && self.along >= finish.s
+        {
+            self.finished = Some(0.0);
+        }
         let ground = self.course.at(self.along).pos[1];
         if pos[1] < ground - 25.0 {
             self.crash(CrashReason::LeftTrail);
@@ -259,6 +279,7 @@ impl Sim {
         let station = self.course.at(s);
         self.along = s;
         self.across = 0.0;
+        self.finished = None;
         let here = self.course.at(s + 0.6).pos;
         let back = self.course.at(s - 0.6).pos;
         let slope = ((here[1] - back[1]) / 1.2).atan();
@@ -347,9 +368,41 @@ impl Sim {
         self.checkpoint
     }
 
+    /// Zeit in Sekunden, seit das Bike über die Ziellinie ist.
+    pub fn finished(&self) -> Option<f32> {
+        self.finished
+    }
+
     /// Anzahl der bisher ausgeführten Takte.
     pub fn tick(&self) -> u64 {
         self.tick
+    }
+}
+
+/// Bremskraft hinter dem Ziel (0..1), sanft genug zum Zuschauen.
+const FINISH_BRAKE: f32 = 0.6;
+
+/// Banden und die Füße des Zielbogens.
+fn insert_finish(world: &mut PhysicsWorld, finish: &track::finish::Finish) {
+    use track::finish::{ARCH_RADIUS, BOARD_DEPTH, BOARD_HEIGHT};
+    for board in &finish.boards {
+        let (a, b) = (Vector::from_array(board.from), Vector::from_array(board.to));
+        let along = b - a;
+        let turn = Rotation::from_rotation_y((-along.z).atan2(along.x))
+            * Rotation::from_rotation_z(along.y.atan2(along.x.hypot(along.z)));
+        let middle = (a + b) * 0.5 + Vector::Y * BOARD_HEIGHT * 0.5;
+        let shape =
+            ColliderBuilder::cuboid(along.length() * 0.5, BOARD_HEIGHT * 0.5, BOARD_DEPTH * 0.5);
+        world.insert(
+            RigidBodyBuilder::fixed().pose(RPose::from_parts(middle, turn)),
+            shape.friction(0.2),
+        );
+    }
+    for [x, y, z] in finish.arch {
+        world.insert(
+            RigidBodyBuilder::fixed().translation(Vector::new(x, y + 2.0, z)),
+            ColliderBuilder::cylinder(2.0, ARCH_RADIUS).friction(0.2),
+        );
     }
 }
 

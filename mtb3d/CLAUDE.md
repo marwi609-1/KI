@@ -14,10 +14,10 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 1. `track` und `sim` hängen **nie** von Bevy ab. Die Simulation läuft headless (`cargo test`).
 2. Die öffentliche API von `sim` nutzt einfache Typen (`[f32; 3]`, `[f32; 4]`, eigene Structs), keine Rapier- oder Bevy-Typen.
 3. Fester Takt: `sim::step` rückt immer genau `sim::DT` (1/60 s) vor. Bevy ruft es in `FixedUpdate` auf, die Darstellung interpoliert.
-4. Keine Strecken- oder Bikewerte im Code, sondern unter `content/`. Ausnahmen: der Testhang als Test-Fixture (`track/src/testhang.rs`) und, bis Phase 3, die einfache Szene `game/src/scene.rs`.
+4. Keine Strecken- oder Bikewerte im Code, sondern unter `content/`. Ausnahmen: der Testhang als Test-Fixture (`track/src/testhang.rs`), der Zielbereich, den jeder Trail automatisch bekommt (`track/src/finish.rs`), und, bis Phase 3, die einfache Szene `game/src/scene.rs`.
 5. Entwicklerwerkzeuge nur hinter dem Feature `dev` der Crate `game`.
 6. Code aus `trucks/` wird kopiert, nie importiert.
-7. Flächen in der Welt nutzen `TrailMaterial` (`game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden.
+7. Flächen in der Welt nutzen `TrailMaterial`, der Boden `GroundMaterial` (beide `game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden.
 
 ## Konventionen
 
@@ -25,12 +25,12 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 - Y nach oben, Norden = −Z, Osten = +X. Bike-Vorwärts = lokales −Z.
 - Trail: `s` = waagerechter Weg vom Start, `u` = Abstand nach rechts. Blender (X Ost, Y Nord, Z oben) wird im Export umgerechnet.
 - Lenkung, Lenkwinkel und Schräglage: positiv = rechts. Quaternionen als `[x, y, z, w]`.
-- Anzeigename nur in `game/src/main.rs` und `web/index.html`, sonst überall `mtb3d`.
+- Anzeigename nur in `game/src/main.rs` und `web/index.html`, sonst überall `mtb3d`. Banden und Flaggen übernehmen ihn über `tools/signs/bake_signs.py`.
 - Schrift: Fira Sans SemiBold (OFL), auf Latin-1 reduziert. Bevys eingebaute Schrift hat keine Umlaute und bleibt aus.
 
 ## Assets
 
-- Jede Datei aus fremder Quelle steht mit Quelle, Autor, Lizenz, Datum und Änderungen in `content/LICENSES.md`. Nur CC0 oder Eigenes, Ausnahme ist die Schrift (OFL).
+- Jede Datei aus fremder Quelle steht mit Quelle, Autor, Lizenz, Datum und Änderungen in `content/LICENSES.md`. Nur CC0 oder Eigenes, Ausnahme ist die Schrift (OFL). Die Musik (ElevenLabs) liegt nur lokal in `content/music/`, von Git ausgeschlossen.
 - Originaltexturen, HDRIs und `.blend`-Dateien bleiben lokal (`quellen/`, `blender/`, beide ignoriert).
 - Dateien werden zur Laufzeit geladen, nicht eingebettet, damit das WASM unter der Artifact-Grenze bleibt.
 

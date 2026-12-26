@@ -1,9 +1,10 @@
 //! Szene: Strecke mit Bodentextur, Bäume, Himmel, Sonne, Nebel und der Ladevorgang.
 //!
-//! Noch schlicht: eine Bodentextur, Vertexfarben zur Orientierung, Bäume aus Grundkörpern. In
-//! Phase 3 kommen Untergründe und Modelle, deshalb stehen hier noch Zahlen im Code.
+//! Der Boden mischt vier Texturen nach den Anteilen aus `track`. Bäume bestehen noch aus
+//! Grundkörpern, deshalb stehen hier noch Zahlen im Code (Phase 3).
 
 use bevy::asset::{LoadState, RenderAssetUsages};
+use bevy::camera::visibility::VisibilityRange;
 use bevy::image::{
     ImageAddressMode, ImageFilterMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor,
 };
@@ -20,7 +21,7 @@ use bevy::render::render_resource::{
 
 use sim::track::course::SurfaceMesh;
 
-use crate::look::{TrailMaterial, trail_material};
+use crate::look::{GroundMaterial, GroundShader, TrailMaterial, trail_material};
 use crate::sim_bridge::SimState;
 use crate::tracks::CourseRevision;
 use crate::{gpu_wait, mips};
@@ -31,7 +32,10 @@ impl Plugin for ScenePlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(DirectionalLightShadowMap { size: 2048 })
             .insert_resource(Variant::ALL[0])
-            .insert_resource(LoadInfo::default())
+            .insert_resource(LoadInfo {
+                started_ms: since_page_start_ms(),
+                ..default()
+            })
             .insert_resource(LoadStage::Files)
             .add_systems(Startup, setup)
             .add_systems(
@@ -50,17 +54,28 @@ impl Plugin for ScenePlugin {
 }
 
 /// Umgebungslicht, etwas heller als der Himmel selbst, damit Schatten Zeichnung behalten.
-const ENV_INTENSITY: f32 = 1_900.0;
+const ENV_INTENSITY: f32 = 800.0;
 const SKY_BRIGHTNESS: f32 = 1_500.0;
 /// Belichtung der Bevy-Kamera (EV100 9,7): Der Nebel rechnet erst nach der Belichtung.
 const EXPOSURE: f32 = 1.0 / 998.0;
 /// Dunstfarbe am Horizont, linear (aus `env.json`).
-const HAZE: Vec3 = Vec3::new(0.2683, 0.3153, 0.4198);
-const SUN_DIRECTION: Vec3 = Vec3::new(0.5526, 0.3594, -0.752);
+const HAZE: Vec3 = Vec3::new(0.3153, 0.355, 0.4344);
+/// Aufhellung des Dunstes zur Sonne hin, wie im Himmelsbild (aus `env.json`).
+const HAZE_GLOW: Vec3 = Vec3::new(0.3, 0.2, 0.1);
+const HAZE_GLOW_EXPONENT: f32 = 8.0;
+/// Richtung zur Sonne: Himmelsrichtung wie im Bild, aber 20° statt 13° hoch. Bei 13° liegt der
+/// halbe Trail im Schatten.
+const SUN_DIRECTION: Vec3 = Vec3::new(0.5523, 0.342, -0.7602);
+const SUN_COLOR: LinearRgba = LinearRgba::rgb(1.0, 0.74, 0.46);
+const SUN_ILLUMINANCE: f32 = 10_500.0;
+/// Ab hier lässt der Dunst noch 5 % durch, in Metern.
+const FOG_DISTANCE: f32 = 260.0;
+/// Bäume und Zuschauer hinter diesem Abstand entfallen, der Dunst verdeckt sie zu 98 %.
+pub const DRAW_DISTANCE: f32 = 300.0;
 /// Reichweite der Echtzeitschatten in Metern (nur eine Kaskade in WebGL2).
 const SHADOW_DISTANCE: f32 = 45.0;
-/// Kantenlänge der Bodentextur in der Natur (Angabe von Poly Haven).
-const GROUND_TILE: f32 = 3.15;
+/// Schichten im Stapel der Bodentexturen: Erde, Steine, Laub, Moos.
+const GROUND_LAYERS: u32 = 4;
 /// Höhe des Baummodells in Metern, wird auf die Höhe aus den Traildaten skaliert.
 const TREE_MODEL_HEIGHT: f32 = 9.5;
 
@@ -133,6 +148,8 @@ struct WarmUpOnly;
 /// Messwerte vom Laden, für HUD und Messfahrt.
 #[derive(Resource, Default)]
 pub struct LoadInfo {
+    /// Zeit vom Seitenaufruf bis zum Programmstart (Download und Übersetzen) in Millisekunden.
+    pub started_ms: f64,
     /// Zeit vom Seitenaufruf bis zum fertigen Bild in Millisekunden.
     pub ready_ms: Option<f64>,
     /// Rechenzeit für die Mipmaps der Bodentexturen in Millisekunden.
@@ -150,8 +167,9 @@ impl LoadInfo {
             _ if self.failed => "Texturen konnten nicht geladen werden".into(),
             None => "lädt Texturen …".into(),
             Some(ms) => format!(
-                "bereit nach {:.1} s, davon Shader {:.1} + {:.1} s, Mipmaps {:.0} ms",
+                "bereit nach {:.1} s, davon Download und Start {:.1} s, Shader {:.1} + {:.1} s, Mipmaps {:.0} ms",
                 ms / 1000.0,
+                self.started_ms / 1000.0,
                 self.warmup_ms / 1000.0,
                 self.gpu_ms / 1000.0,
                 self.mips_ms
@@ -161,15 +179,18 @@ impl LoadInfo {
 }
 
 #[derive(Resource)]
-struct SceneAssets {
-    /// Bodentexturen: Farbe, Normalen, AO/Rauheit/Metall.
-    ground: [Handle<Image>; 3],
-    ground_material: Handle<TrailMaterial>,
+pub struct SceneAssets {
+    /// Bodentexturen: Farbe, Normalen mit Höhe.
+    ground: [Handle<Image>; 2],
+    ground_material: Handle<GroundMaterial>,
     sky: Handle<Image>,
     diffuse: Handle<Image>,
     specular: Handle<Image>,
     leaves: Handle<TrailMaterial>,
     solid: Handle<TrailMaterial>,
+    signs: Handle<Image>,
+    /// Alles am Ziel. Dieselbe Shaderfassung wie `leaves`, damit nichts nachgeladen werden muss.
+    pub signs_material: Handle<TrailMaterial>,
 }
 
 #[derive(Component)]
@@ -184,6 +205,7 @@ fn setup(
     assets: Res<AssetServer>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<TrailMaterial>>,
+    grounds: Res<Assets<GroundMaterial>>,
 ) {
     let load = |file: &str, is_srgb: bool| -> Handle<Image> {
         assets
@@ -200,28 +222,14 @@ fn setup(
                     ..default()
                 });
             })
-            .load(format!("textures/forest_ground_04_{file}.jpg"))
+            .load(format!("textures/ground_{file}.jpg"))
     };
-    let ground = [
-        load("diff", true),
-        load("nor_gl", false),
-        load("arm", false),
-    ];
+    let ground = [load("color", true), load("shape", false)];
 
-    let ground_material = materials.add(trail_material(StandardMaterial {
-        base_color_texture: Some(ground[0].clone()),
-        normal_map_texture: Some(ground[1].clone()),
-        metallic_roughness_texture: Some(ground[2].clone()),
-        perceptual_roughness: 1.0,
-        metallic: 0.0,
-        // Trockener Waldboden: weniger Glanz, sonst glitzert er im Gegenlicht.
-        reflectance: 0.2,
-        ..default()
-    }));
     commands.spawn((
         DirectionalLight {
-            color: Color::srgb(1.0, 0.86, 0.68),
-            illuminance: 9_000.0,
+            color: SUN_COLOR.into(),
+            illuminance: SUN_ILLUMINANCE,
             shadow_maps_enabled: true,
             ..default()
         },
@@ -239,8 +247,19 @@ fn setup(
     mips::generate(&mut leaf_image);
     commands.insert_resource(SceneAssets {
         ground,
-        ground_material,
+        // Entsteht erst, wenn die Texturen geladen und zu Stapeln umgebaut sind.
+        ground_material: grounds.reserve_handle(),
         sky: assets.load("env/sky.jpg"),
+        signs: assets
+            .load_builder()
+            .with_settings(|s: &mut ImageLoaderSettings| {
+                s.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
+                    anisotropy_clamp: 8,
+                    ..ImageSamplerDescriptor::linear()
+                });
+            })
+            .load("textures/signs.jpg"),
+        signs_material: materials.reserve_handle(),
         diffuse: assets.load("env/diffuse.ktx2"),
         specular: assets.load("env/specular.ktx2"),
         leaves: materials.add(trail_material(StandardMaterial {
@@ -268,13 +287,16 @@ fn finish_loading(
     mut info: ResMut<LoadInfo>,
     mut stage: ResMut<LoadStage>,
     mut meshes: ResMut<Assets<Mesh>>,
+    mut grounds: ResMut<Assets<GroundMaterial>>,
+    mut materials: ResMut<Assets<TrailMaterial>>,
     course: Res<CourseRevision>,
     mut cameras: Query<(Entity, &mut Camera), With<Camera3d>>,
 ) {
-    let all = scene
-        .ground
-        .iter()
-        .chain([&scene.sky, &scene.diffuse, &scene.specular]);
+    let all =
+        scene
+            .ground
+            .iter()
+            .chain([&scene.sky, &scene.diffuse, &scene.specular, &scene.signs]);
     // Der Trail muss stehen, damit auch er hinter dem Ladebildschirm einmal gezeichnet wird.
     let mut waiting = course.0 == 0;
     for handle in all {
@@ -296,13 +318,38 @@ fn finish_loading(
 
     let start = Instant::now();
     for handle in &scene.ground {
-        if !images
-            .get_mut(handle)
-            .is_some_and(|mut i| mips::generate(&mut i))
-        {
-            warn!("Mipmaps konnten nicht erzeugt werden");
+        let ready = images.get_mut(handle).is_some_and(|mut i| {
+            i.reinterpret_stacked_2d_as_array(GROUND_LAYERS).is_ok() && mips::generate(&mut i)
+        });
+        if !ready {
+            warn!("Bodentexturen konnten nicht vorbereitet werden");
         }
     }
+    let [color, shape] = scene.ground.clone();
+    let ground = GroundMaterial {
+        base: StandardMaterial {
+            perceptual_roughness: 0.95,
+            // Trockener Waldboden: weniger Glanz, sonst glitzert er im Gegenlicht.
+            reflectance: 0.2,
+            ..default()
+        },
+        extension: GroundShader { color, shape },
+    };
+    let _ = grounds.insert(&scene.ground_material, ground);
+    if let Some(mut signs) = images.get_mut(&scene.signs) {
+        mips::generate(&mut signs);
+    }
+    let _ = materials.insert(
+        &scene.signs_material,
+        trail_material(StandardMaterial {
+            base_color_texture: Some(scene.signs.clone()),
+            alpha_mode: AlphaMode::Mask(0.4),
+            double_sided: true,
+            cull_mode: None,
+            perceptual_roughness: 0.8,
+            ..default()
+        }),
+    );
     info.mips_ms = start.elapsed().as_secs_f64() * 1000.0;
 
     if let Some(mut sky) = images.get_mut(&scene.sky) {
@@ -330,9 +377,12 @@ fn finish_loading(
             },
             DistanceFog {
                 color: Color::LinearRgba(LinearRgba::from_vec3(HAZE * SKY_BRIGHTNESS * EXPOSURE)),
-                directional_light_color: Color::srgba(1.0, 0.8, 0.55, 0.12),
-                directional_light_exponent: 12.0,
-                falloff: FogFalloff::from_visibility_squared(230.0),
+                // Der Shader multipliziert mit dem Sonnenlicht, das hier herausgerechnet wird.
+                directional_light_color: Color::LinearRgba(LinearRgba::from_vec3(
+                    HAZE_GLOW * SKY_BRIGHTNESS / (SUN_COLOR.to_vec3() * SUN_ILLUMINANCE),
+                )),
+                directional_light_exponent: HAZE_GLOW_EXPONENT,
+                falloff: FogFalloff::from_visibility_squared(FOG_DISTANCE),
             },
         ));
     }
@@ -484,27 +534,15 @@ fn spawn_trees(
                 Transform::from_translation(Vec3::from_array(tree.pos))
                     .with_rotation(Quat::from_rotation_y(tree.yaw))
                     .with_scale(Vec3::splat(tree.height / TREE_MODEL_HEIGHT)),
+                VisibilityRange::abrupt(0.0, DRAW_DISTANCE),
             ));
         }
     }
 }
 
-/// Übernimmt ein Netz aus `track`. Die Textur liegt von oben auf (x nach rechts, z nach unten).
+/// Übernimmt ein Netz aus `track`. Die Vertexfarbe trägt die Anteile der Untergründe, die
+/// Textur legt der Shader nach der Lage in der Welt darauf.
 fn surface_mesh(surface: &SurfaceMesh) -> Mesh {
-    let uvs: Vec<[f32; 2]> = surface
-        .positions
-        .iter()
-        .map(|p| [p[0] / GROUND_TILE, p[2] / GROUND_TILE])
-        .collect();
-    let tangents: Vec<[f32; 4]> = surface
-        .normals
-        .iter()
-        .map(|n| {
-            let n = Vec3::from_array(*n);
-            let t = (Vec3::X - n * n.x).normalize_or(Vec3::X);
-            [t.x, t.y, t.z, -1.0]
-        })
-        .collect();
     let indices = surface.indices.iter().flatten().copied().collect();
     Mesh::new(
         PrimitiveTopology::TriangleList,
@@ -512,9 +550,7 @@ fn surface_mesh(surface: &SurfaceMesh) -> Mesh {
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, surface.positions.clone())
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, surface.normals.clone())
-    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, tangents)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, surface.colors.clone())
+    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, surface.layers.clone())
     .with_inserted_indices(Indices::U32(indices))
 }
 

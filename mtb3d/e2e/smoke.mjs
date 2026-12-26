@@ -116,6 +116,13 @@ page.on("pageerror", (err) => {
   if (!String(err).includes("Using exceptions for control flow")) errors.push(String(err));
 });
 page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+// Die Musik wartet, bis die Fahrgeräusche gemessen sind.
+let playMusic;
+const musicAllowed = new Promise((ok) => (playMusic = ok));
+await page.route("**/assets/music/*", async (route) => {
+  await musicAllowed;
+  await route.continue().catch(() => {});
+});
 
 const waitLog = (text, timeout) =>
   page.waitForEvent("console", { predicate: (m) => m.text().includes(text), timeout });
@@ -171,12 +178,27 @@ try {
     const quiet = lows.slice(0, -10).map((_, i) => lows.slice(i, i + 10).reduce((x, v) => x + v) / 10);
     expect(Math.min(...quiet) < levels.sprung.low * 0.35, "Rollen verstummt im Sprung nicht");
     expect(levels.sprung.rms > levels.fahrt.rms, "wird mit dem Tempo nicht lauter");
+    // Musik: Am Start steht das Bike, zu hören ist nur das Stück. Jeder Trail hat ein eigenes.
+    await page.keyboard.press("Enter");
+    playMusic();
+    await page.waitForTimeout(2_500);
+    levels.musik = await listen(2_000);
+    expect(levels.musik.rms > 0.015, "keine Musik");
+    await page.keyboard.press("KeyM");
+    await page.waitForTimeout(800);
+    levels.musikStumm = await listen(300);
+    expect(levels.musikStumm.rms < 1e-4, "M schaltet die Musik nicht stumm");
+    await page.keyboard.press("KeyM");
     // Alle Strecken durchschalten, je zwei Blicke. Danach läuft der Testhang.
     for (const name of ["Flowtrail", "Steilhang", "Testhang"]) {
       const shown = waitLog(`Strecke ${name}`, 10_000);
       await page.keyboard.press("Digit9");
       await shown;
       await page.waitForTimeout(1_500);
+      if (levels.musik) {
+        const l = (levels[`musik ${name}`] = await listen(1_000));
+        expect(l.rms > 0.015 === (name !== "Testhang"), `falsche Musik auf ${name}`);
+      }
       await shot(`05-${name.toLowerCase()}`);
       await page.keyboard.press("Digit5");
       await page.waitForTimeout(1_600);

@@ -7,6 +7,7 @@
 mod bench;
 mod camera;
 mod cockpit;
+mod finish;
 mod fonts;
 mod gpu_wait;
 mod hud;
@@ -56,6 +57,7 @@ fn main() {
         look::LookPlugin,
         tracks::TracksPlugin,
         scene::ScenePlugin,
+        finish::FinishPlugin,
         cockpit::CockpitPlugin,
         camera::EgoCameraPlugin,
         hud::HudPlugin,

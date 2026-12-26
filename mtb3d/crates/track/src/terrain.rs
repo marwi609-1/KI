@@ -1,6 +1,6 @@
 //! Gelände als Höhenraster, gelesen aus einem 16-Bit-PNG.
 
-use crate::course::{Row, SurfaceMesh, cross_section, smoothstep};
+use crate::course::{Row, SurfaceMesh, Tree, cross_section, forest_floor, smoothstep};
 use crate::schema::TerrainDesc;
 
 /// Kantenlänge eines gezeichneten Geländestücks in Zellen.
@@ -210,7 +210,8 @@ impl HeightGrid {
     }
 
     /// Netze für die Darstellung, nur in Sichtweite des Trails.
-    pub(crate) fn meshes(&self, trail: &[Row]) -> Vec<SurfaceMesh> {
+    pub(crate) fn meshes(&self, trail: &[Row], trees: &[Tree]) -> Vec<SurfaceMesh> {
+        let shade = self.tree_shade(trees);
         let mut out = Vec::new();
         for r0 in (0..self.rows - 1).step_by(CHUNK) {
             for c0 in (0..self.cols - 1).step_by(CHUNK) {
@@ -220,14 +221,31 @@ impl HeightGrid {
                     d2 < DRAW_DISTANCE * DRAW_DISTANCE
                 });
                 if visible {
-                    out.push(self.chunk(c0, r0));
+                    out.push(self.chunk(c0, r0, &shade));
                 }
             }
         }
         out
     }
 
-    fn chunk(&self, c0: usize, r0: usize) -> SurfaceMesh {
+    /// Wie nah an einem Baum jeder Gitterpunkt liegt: 1 am Stamm, 0 außerhalb der Krone.
+    fn tree_shade(&self, trees: &[Tree]) -> Vec<f32> {
+        let mut shade = vec![0.0f32; self.heights.len()];
+        for tree in trees {
+            let reach = tree.height * 0.4;
+            for r in self.span(tree.pos[2], 1, reach, self.rows) {
+                for c in self.span(tree.pos[0], 0, reach, self.cols) {
+                    let [x, z] = self.position(c, r);
+                    let d = (x - tree.pos[0]).hypot(z - tree.pos[2]);
+                    let here = &mut shade[r * self.cols + c];
+                    *here = here.max(1.0 - smoothstep(0.3 * reach, reach, d));
+                }
+            }
+        }
+        shade
+    }
+
+    fn chunk(&self, c0: usize, r0: usize, shade: &[f32]) -> SurfaceMesh {
         let c1 = (c0 + CHUNK).min(self.cols - 1);
         let r1 = (r0 + CHUNK).min(self.rows - 1);
         let mut mesh = SurfaceMesh::default();
@@ -237,11 +255,13 @@ impl HeightGrid {
                 let n = self.normal(c, r);
                 mesh.positions.push([x, self.heights[r * self.cols + c], z]);
                 mesh.normals.push(n);
-                // Wiese, an steilen Stellen Erde.
-                let steep = smoothstep(0.93, 0.8, n[1]);
-                let mix = |a: f32, b: f32| a + (b - a) * steep;
-                mesh.colors
-                    .push([mix(0.4, 0.62), mix(0.5, 0.5), mix(0.28, 0.4), 1.0]);
+                let mut layers = forest_floor(x, z, n[1]);
+                // Unter Bäumen liegen Nadeln, dort ist es dunkler.
+                let shade = shade[r * self.cols + c];
+                layers[1] += shade * 1.2;
+                layers[2] *= 1.0 - 0.8 * shade;
+                layers[3] = 1.0 - 0.45 * shade;
+                mesh.layers.push(layers);
             }
         }
         let width = c1 - c0 + 1;

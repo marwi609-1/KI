@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 2 (Trail aus Blender). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Lenker, Arme, Bäume und Boden sind noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 3 (Grafik). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Boden, Licht und Himmel sind gestaltet, Lenker, Arme und Bäume noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
@@ -14,6 +14,9 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `content/` | Trails (`tracks/*.json` und `.png`), Bikewerte (`bikes/*.json`), Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
 | `tools/blender/` | Blender-Add-on für Trails, Anleitung in [`tools/blender/README.md`](tools/blender/README.md) |
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
+| `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Die Musik selbst liegt nicht im Repo (Lizenz, siehe `PLAN.md`) |
+| `tools/signs/` | Zeichnet Zielbanner, Banden und Flaggen mit dem Spielnamen |
+| `tools/textures/` | Baut die Bodentexturen aus vier Poly-Haven-Texturen |
 | `web/`, `e2e/` | Einstiegsseite, Browser-Smoke-Test, Größenprüfung |
 
 ## Bauen und starten
@@ -64,7 +67,7 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
 | Ton aus und an | M | – |
-| Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten | – |
+| Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten, 0 kurz vor das Ziel | – |
 | Nächste Strecke (nur `dev`): Abschnitt 1, Flowtrail, Steilhang, Testhang | 9 | – |
 | Trail aus Blender laden (nur `dev`) | JSON und PNG ins Fenster ziehen | – |
 | Regler für Bike und Kamera (nur `dev`) | F2 | – |

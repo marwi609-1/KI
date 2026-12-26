@@ -37,7 +37,8 @@ opt-level = 1
 # WASM-Release: auf Größe optimiert.
 [profile.release]
 opt-level = "z"
-lto = "fat"
+# Nicht "fat": So braucht der Bau über 8 GB und der Homeserver hat ihn zweimal wegen Speichermangel abgebrochen.
+lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = "debuginfo"

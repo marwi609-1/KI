@@ -53,7 +53,7 @@ fn abschnitt_ist_vollstaendig() {
     assert_eq!(c.jumps.len(), 4);
     for mesh in c.trail.iter().chain(&c.hill) {
         assert_eq!(mesh.positions.len(), mesh.normals.len());
-        assert_eq!(mesh.positions.len(), mesh.colors.len());
+        assert_eq!(mesh.positions.len(), mesh.layers.len());
         assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
         let max = *mesh.indices.iter().flatten().max().unwrap() as usize;
         assert!(max < mesh.positions.len());
@@ -71,21 +71,48 @@ fn abschnitt_ist_vollstaendig() {
 fn gelaende_sticht_nicht_durch_das_band_und_schliesst_am_rand_an() {
     for (_, c) in all() {
         let grid = c.terrain.as_ref().unwrap();
-        let cols = 23;
+        // Je Seite zwei Spalten Schürze, dazwischen 21 Spalten Band.
+        let (cols, skirt) = (25, 2);
         let mut widest = 0.0f32;
         for mesh in &c.trail {
             for row in mesh.positions.chunks_exact(cols) {
-                for p in &row[1..cols - 1] {
+                for p in &row[skirt..cols - skirt] {
                     let ground = grid.sample(p[0], p[2]);
                     assert!(ground < p[1] + 0.02, "Gelände {ground} über Band {p:?}");
                 }
-                for p in [row[1], row[cols - 2]] {
+                for p in [row[skirt], row[cols - skirt - 1]] {
                     widest = widest.max(p[1] - grid.sample(p[0], p[2]));
                 }
             }
         }
         // Die Schürze reicht 1,5 m unter den Rand, so bleibt nirgends ein Spalt offen.
         assert!(widest < 1.3, "Spalt am Rand {widest} m");
+    }
+}
+
+#[test]
+fn jeder_trail_hat_einen_zielbereich() {
+    for (desc, c) in all() {
+        let finish = c.finish.as_ref().unwrap();
+        assert!(finish.boards.len() > 20 && finish.crowd.len() > 60);
+        assert!(finish.s > c.length - 50.0 && c.goal() == finish.s);
+        // Flach genug zum Ausrollen, auch hinter einem Steilstück.
+        let grade = (c.at(c.length - 20.0).pos[1] - c.at(c.length).pos[1]) / 20.0;
+        assert!((0.0..0.1).contains(&grade), "{}: {grade}", desc.id);
+        let grid = c.terrain.as_ref().unwrap();
+        for fan in &finish.crowd {
+            // Gesucht wird nur in der Nähe, daher vom Ende aus. Hier ist der Trail gerade.
+            let (s, u) = c.locate(fan.pos, finish.s + 20.0);
+            assert!(
+                u.abs() > 5.4 || s > c.length - 4.0,
+                "Zuschauer auf dem Trail"
+            );
+            assert!(fan.pos[1] > grid.sample(fan.pos[0], fan.pos[2]) - 0.05);
+            // Keine Bäume in der Menge.
+            for t in &c.trees {
+                assert!((t.pos[0] - fan.pos[0]).hypot(t.pos[2] - fan.pos[2]) > 1.0);
+            }
+        }
     }
 }
 

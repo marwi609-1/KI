@@ -307,6 +307,41 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 - Reihenfolge: Boden, Licht und Himmel, Nebel, Schatten, Bäume und Felsen, Lenker und Hände, Gras. Nach jedem Schritt eine Messfahrt, der Wert kommt in diesen Plan.
 - **Abnahme:** Marco gefällt der Look, ausdrücklich auch Lenker, Hände und Arme, Bildrate und Downloadgröße liegen im Budget.
 
+**Stand Phase 3:** begonnen am 26.12.2026. Vergleich immer auf dem Server gegen den Stand davor, abwechselnd gemessen (Abschnitt 1, alles an, 1920 × 1080).
+
+| Schritt | FPS vorher | FPS nachher | 95 % nachher | 99 % nachher |
+|---|---|---|---|---|
+| 1. Boden | 57,2 / 59,6 | 57,1 / 57,0 | 23,2 / 23,1 ms | 26,4 / 24,9 ms |
+| 2. Licht, Himmel, Nebel | 56,3 / 57,3 | 55,5 / 57,2 | 23,3 / 22,2 ms | 24,4 / 22,9 ms |
+
+- [x] **Boden:** vier Schichten (Erde, Steine, Laub, Moos) als Textur-Stapel. `track` liefert je Punkt die Anteile: Mitte festgefahren, zum Rand Laub, außen Waldboden, mehr Steine in engen Kurven und an steilen Stellen, Nadeln und Schatten unter Bäumen. Gilt gleich für alle Trails, weil er aus den Traildaten entsteht. Texturen 2,9 MB.
+- Die dunkle Kante zwischen Trailband und Gelände ist weg: Das Band läuft außen flach aus.
+- Der Boden ist eine eigene Materialart (`GroundMaterial`), weil WebGL2 keine leeren Textur-Stapel zulässt.
+- Messung Marcos Laptop mit neuem Boden (26.12.2026, GTX 1650, 3820 × 1718): bereit nach 12,1 s, davon 2,0 s Shader, längster Hänger danach 0,03 s. Beide Zielwerte für das Laden sind erreicht.
+
+| Einstellung (Laptop) | FPS | 95 % | 99 % |
+|---|---|---|---|
+| alles an | 55,3 | 32,3 ms | 40,8 ms |
+| ohne Schatten | 59,5 | 19,0 ms | 22,1 ms |
+| ohne Bloom | 54,5 | 25,8 ms | 28,5 ms |
+| einfache Bäume | 56,6 | 24,5 ms | 38,7 ms |
+
+- Der 95-%-Wert lag damit über der Eingreifgrenze von 28 ms. Abhilfe:
+- [x] **Auflösung begrenzt:** höchstens so fein wie 2560 × 1440 auf dem ganzen Bildschirm, den Rest skaliert der Browser (`web/index.html`). Auf dem Laptop 2547 × 1145 statt 3820 × 1718. Auf dem Server im selben Format 46 statt 24 FPS, 95 %: 24 statt 86 ms. Wirkung auf dem Laptop noch zu messen.
+- Messung Laptop danach (26.12.2026, mit Himmel, Zielbereich und Musik), Abschnitt 1, 2547 × 1145: **59,6 FPS, 95 %: 18,5 ms, 99 %: 22,9 ms** mit allem an. Ohne Schatten 60,0, ohne Bloom 59,9, einfache Bäume 60,0. Ziel erreicht.
+- Flowtrail und Steilhang auf dem Laptop noch messen, dort stehen mehr Bäume.
+- [x] **Zeichenweite:** Bäume und Zuschauer hinter 300 m entfallen, dort verdeckt sie der Dunst zu 98 %. Flowtrail 476 statt 1165 sichtbare Objekte, Steilhang 618 statt 1384. Auf dem Server wurde es dadurch nicht schneller, dort bremst die Grafikkarte. Die Messung nennt jetzt den Trail und trennt Download und Start vom übrigen Laden.
+- Einmal war das Spiel auf dem Laptop erst nach 97,7 s bereit (davon 6,9 s Shader, 1,5 s Mipmaps), sonst nach 4 bis 12 s. Ursache offen.
+- [x] **Licht, Himmel, Nebel:** tiefe Nachmittagssonne, Wolken, ferne Waldkämme. Der Dunst reichte vorher bis 30° über den Horizont, deshalb war der Himmel nur grau. Nebel und Himmel rechnen jetzt mit denselben Werten, zur Sonne hin wärmer. Urteil von Marco steht aus.
+- Steile Flächen, auch die Wände der Steilkurven, zeigen Erde und Steine statt Laub.
+- [x] **Zielbereich** (Wunsch Marco, 26.12.2026): Zielbogen mit „ZIEL“, Ziellinie, Banden und jubelnde Zuschauer mit Flaggen, beides mit dem Spielnamen.
+  - Jeder Trail bekommt ihn von selbst, auch einer aus Blender: `track` hängt 75 m Auslauf an, breiter und flacher werdend (`track/src/finish.rs`). Die Ziellinie liegt 30 m hinter dem letzten Punkt der Datei.
+  - Hinter der Linie bremst das Bike von selbst, lenken geht weiter. Nach 12 s oder mit Enter geht es zurück an den Start. Banden und Bogen sind fest. Zeit und Bestzeit folgen in Phase 4.
+  - Alle Schilder stecken in einer Textur (`tools/signs/bake_signs.py`, 119 KB). Der Name kommt aus `game/src/main.rs`, nach einer Umbenennung neu ausführen.
+  - Bildrate am Ziel wie im Wald (Server, 1920 × 1080, je zwei Läufe: 54,5 und 61,5 gegen 58 bis 62 FPS). Keine neue Shaderfassung. Urteil von Marco offen.
+- Der Release-Build nutzt seit dem 26.12.2026 `lto = "thin"`. Mit `"fat"` brauchte er über 8 GB, der Homeserver brach ihn zweimal wegen Speichermangel ab. Jetzt sind es rund 4,4 GB. Das WASM wächst dadurch von 26,8 auf 28,9 MB (Grenze 31,46 MB).
+- [ ] Schatten (kosten auf dem Laptop am meisten, zusammen mit den neuen Bäumen lösen), Bäume und Felsen, Lenker und Hände, Gras.
+
 ### Phase 4: Ganzer Trail, Zeitfahren und HUD
 
 - Ausbau auf ca. 3 km, erst mit bestätigtem Fahrgefühl und Look. Vier bis fünf Teile mit eigenem Charakter, z. B. offener Start, Flowtrail, Wurzelwald, Sprunglinie, Zielhang. Dazwischen ruhige Stellen zum Durchatmen.
@@ -320,23 +355,33 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 
 - **TODO Ton** (Entscheidung Marco, 26.12.2026), ersetzt die ursprünglich geplanten CC0-Sounds:
   - [x] **Vom Spiel selbst erzeugt:** Wind (lauter und heller mit dem Tempo) und Rollen (nach Tempo, Federdruck, Rutschen und Bodenkontakt, in der Luft still, neben dem Trail dumpfer). Kostet keinen Download. `game/src/sound.rs`, Web Audio, Regler im Panel F2. Gebaut am 26.12.2026, Lautstärken von Marco im Panel eingestellt (26.12.2026): insgesamt rund ein Achtel des ersten Entwurfs, Rollen im Vordergrund, Wind kaum hörbar. Die ElevenLabs-Sounds richten sich danach. Kostet keine messbare Bildrate (Server, je drei Läufe: 56 bis 57 FPS mit und ohne Ton). Der Server lag damit an diesem Abend niedriger als bei den Messungen davor (62,5), Ursache offen. Unterschiede je Untergrund folgen mit Phase 3.
-  - [ ] **Von ElevenLabs:** Landung (mehrere Varianten, Lautstärke nach Aufprall), Sturz, Wald als Schleife. Marco hat 30.000 Credits.
+  - [ ] **Von ElevenLabs:** Landung (mehrere Varianten, Lautstärke nach Aufprall), Sturz, Wald als Schleife. Guthaben am 26.12.2026: 37.644 von 40.000 Credits (Starter-Tarif).
   - [ ] Vor dem Erzeugen: Credits je Sound nachsehen und eine kurze Liste mit Marco abstimmen. Lizenz des Tarifs prüfen, denn die Dateien liegen im öffentlichen Repo. Ergebnis in `content/LICENSES.md`. `CLAUDE.md` erlaubt bisher nur CC0 oder Eigenes, dort braucht es eine Ausnahme.
   - [ ] API-Schlüssel nur in `.env` (ignoriert), nie im Spiel oder Repo. Erzeugt wird einmalig auf dem Server, das Spiel lädt nur fertige Dateien. Budget 1,5 MB.
   - [x] Browser geben Ton erst nach einem Tastendruck oder Klick frei, Gamepad-Knöpfe zählen nicht überall. Taste M schaltet stumm. In einem verdeckten Tab ruht der Ton.
   - Offen: Freilauf-Klicken, von beiden Quellen möglich.
+- **Musik** (Wunsch Marco, 26.12.2026): Jeder Trail hat ein eigenes Stück, von Marco mit ElevenLabs gemacht. Originale in `quellen/musik/`.
+  - [x] `content/music/<trail>.mp3`, erzeugt mit `tools/music/bake_music.py`: nahtlose Schleife auf ganze Takte, gleiche Lautheit, 128 kbit/s, 1,1 bis 1,5 MB je Stück. Lädt erst nach dem Start und nur für den laufenden Trail. Zählt nicht zum Tonbudget von 1,5 MB, aber zum Download von 20 MB.
+  - [x] Zuordnung nach Tempo, Vorschlag Claude: Abschnitt 1 = „Instrumental bi…“ (70 BPM), Flowtrail = „Instrumental li…“ (174 BPM), Steilhang = „Instrumental pu…“ (170 BPM). Marco entscheidet.
+  - [x] Regler „Musik“ im Panel F2, Taste M schaltet sie mit stumm. Lautstärke von Marco eingestellt (26.12.2026, zweite Runde mit Musik): alles 2,5-mal so laut wie vorher, die Musik klar vor dem Rollen.
+  - [x] Lizenz geklärt (26.12.2026, Musikbedingungen vom 09.10.2026, Starter-Tarif): Im Spiel erlaubt, ohne Namensnennung. „Studio Games“ sind ausgenommen, das betrifft nur Spiele mit Einnahmen ab 500.000 $. Die MP3s zum Herunterladen anzubieten gilt als „Music Library“ und ist verboten. Deshalb bleibt `content/music/` **dauerhaft** aus dem öffentlichen Repo, die Stücke kommen nur mit dem gebauten Spiel. Vor einer öffentlichen Veröffentlichung des Spiels die Bedingungen noch einmal lesen.
+  - [ ] Ohne diese Dateien läuft das Spiel, meldet aber einen Ladefehler, und der Browsertest schlägt fehl.
 - **TODO Backflip** (Wunsch Marco, 26.12.2026), einzige Ausnahme von „kein Tricksystem“:
   - [ ] Eigene Tricktaste auf Tastatur und Gamepad, wirkt nur in der Luft. Belegung mit Marco abstimmen.
   - [ ] Volle Rückwärtsdrehung innerhalb der Flugzeit. Normales Nicken schafft nur 110°/s, bei rund 1 s Flug sind etwa 360°/s nötig. Drehtempo als Wert in `content/bikes/enduro.json`.
   - [ ] Die Landehilfe darf nicht gegen den Flip arbeiten, und eine Sturzprüfung bei zu wenig oder zu viel Drehung (heute ab 55°) muss bleiben. Reicht die Höhe nicht, stürzt man.
   - [ ] Ego-Kamera: ob der Blick ganz mitdreht oder ruhiger bleibt, mit Marco testen (Übelkeit).
   - [ ] Tests: Flip gelingt an einem großen Sprung und misslingt an einem kleinen. Prüfen, welche Sprünge auf Flowtrail und Steilhang genug Flugzeit haben.
+- **TODO Vibration bei Sturz** (Wunsch Marco, 26.12.2026):
+  - [ ] Beim Sturz vibriert der Controller, Stärke nach Aufprall. Bevys eigene Vibration tut im Browser nichts (`gilrs-core` 0.6.8), also direkt über die Gamepad-Schnittstelle des Browsers.
+  - [ ] Zuerst mit Marcos Joy-Con im Browser prüfen, ob die Vibration dort überhaupt ankommt. Das hängt von Browser und Controller ab.
+  - [ ] An der Tastatur gibt es keine Vibration. Mit Marco klären, ob dort stattdessen das Bild kurz wackeln soll.
 - **TODO Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026), baut auf dem kurzen Startbildschirm aus Phase 4 auf:
   - [ ] Titelbild mit Spielname und Melodie.
   - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen.
   - [ ] Ablauf: Der Browser erlaubt Ton erst nach einer Eingabe. Also erst „Taste drücken“, dann Melodie und Ansage.
   - [ ] Herkunft von Melodie und Stimme klären (z. B. ElevenLabs), Lizenz und Credits wie beim Ton. Zählt zum Tonbudget von 1,5 MB.
-- Staub und Erde an den Rädern, Landestoß an Lenker und Kamera, Vibration am Gamepad, sofern der Browser sie zulässt.
+- Staub und Erde an den Rädern, Landestoß an Lenker und Kamera.
 - Ladebildschirm mit Fortschritt, Hinweis auf Touch-Geräten, letzte Optimierung.
 - **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.
 

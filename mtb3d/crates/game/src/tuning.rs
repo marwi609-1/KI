@@ -86,6 +86,7 @@ fn panel_ui(
                     (&mut volume.master, 0.0..=5.0, "Gesamt"),
                     (&mut volume.wind, 0.0..=20.0, "Wind"),
                     (&mut volume.roll, 0.0..=3.0, "Rollen"),
+                    (&mut volume.music, 0.0..=5.0, "Musik"),
                 ],
             );
             bike_groups(ui, &mut spec);

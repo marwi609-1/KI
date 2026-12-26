@@ -7,6 +7,7 @@
 
 use std::f32::consts::{PI, TAU};
 
+use crate::finish::Finish;
 use crate::terrain::HeightGrid;
 
 /// Abstand der Stützstellen entlang der Mitte in Metern.
@@ -95,8 +96,9 @@ impl Segment {
 pub struct SurfaceMesh {
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
-    /// Lineare Farbe, wird mit der Bodentextur multipliziert.
-    pub colors: Vec<[f32; 4]>,
+    /// Untergrund: Anteile von Steinen, Laub und Moos (der Rest ist festgefahrene Erde), dazu die
+    /// Helligkeit.
+    pub layers: Vec<[f32; 4]>,
     pub indices: Vec<[u32; 3]>,
 }
 
@@ -152,6 +154,8 @@ pub struct Course {
     pub trees: Vec<Tree>,
     pub checkpoints: Vec<Checkpoint>,
     pub length: f32,
+    /// Zielbereich. Der Testhang hat keinen.
+    pub finish: Option<Finish>,
 }
 
 /// Maße des Querschnitts, alle Abstände von der Mitte in Metern.
@@ -429,6 +433,7 @@ fn testhang_columns() -> Vec<Column> {
 
 pub(crate) fn trail_mesh(rows: &[Row], columns: &[Column]) -> SurfaceMesh {
     let mut mesh = SurfaceMesh::default();
+    let mut offsets = Vec::with_capacity(rows.len() * columns.len());
     for row in rows {
         let (sin, cos) = row.heading.sin_cos();
         let band = row.profile.band;
@@ -443,27 +448,79 @@ pub(crate) fn trail_mesh(rows: &[Row], columns: &[Column]) -> SurfaceMesh {
                 }
             };
             mesh.positions.push([row.x + cos * u, y, row.z - sin * u]);
-            // Mitte hell und festgefahren, Rand dunkler und grüner, Hindernisse rötlich.
-            let p = &row.profile;
-            let edge = smoothstep(p.feature.0 - 0.6, p.rise + 0.5, u.abs());
-            let raised = if u.abs() < p.feature.1 {
-                (row.feature * 1.5).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            let center = [
-                0.95 + 0.2 * raised,
-                0.82 - 0.1 * raised,
-                0.68 - 0.2 * raised,
-            ];
-            let side = [0.42, 0.5, 0.3];
-            let c = |k: usize| center[k] + (side[k] - center[k]) * edge;
-            mesh.colors.push([c(0), c(1), c(2), 1.0]);
+            offsets.push(u);
         }
     }
     grid_indices(&mut mesh, rows.len(), columns.len());
     mesh.normals = smooth_normals(&mesh);
+    // Die Schürze übernimmt das Licht vom Rand des Bands, sonst liegt dort eine dunkle Kante.
+    let edges = columns
+        .iter()
+        .position(|c| !matches!(c, Column::Skirt(..)))
+        .zip(
+            columns
+                .iter()
+                .rposition(|c| !matches!(c, Column::Skirt(..))),
+        );
+    if let Some((left, right)) = edges {
+        for normals in mesh.normals.chunks_exact_mut(columns.len()) {
+            // Der Rand selbst grenzt an die Schürze, eine Spalte weiter innen stimmt das Licht.
+            let (l, r) = (normals[left + 1], normals[right - 1]);
+            if left > 0 {
+                normals[..=left].fill(l);
+                normals[right..].fill(r);
+            }
+        }
+    }
+    mesh.layers = offsets
+        .iter()
+        .enumerate()
+        .map(|(i, &u)| {
+            let floor = forest_floor(
+                mesh.positions[i][0],
+                mesh.positions[i][2],
+                mesh.normals[i][1],
+            );
+            band_layers(&rows[i / columns.len()], u, floor)
+        })
+        .collect();
     mesh
+}
+
+/// Waldboden neben dem Trail: Laub und Moos im Wechsel, an steilen Stellen Erde und Steine.
+/// `up` ist der senkrechte Anteil der Normalen.
+pub(crate) fn forest_floor(x: f32, z: f32, up: f32) -> [f32; 4] {
+    let patches = (x * 0.083 + (z * 0.047).sin() * 1.7).sin() * (z * 0.071 + 0.8).cos()
+        + 0.5 * (x * 0.21 - z * 0.17).sin();
+    let moss = 0.45 + 0.35 * patches.clamp(-1.0, 1.0);
+    let steep = smoothstep(0.93, 0.82, up);
+    let grown = 1.0 - 0.75 * steep;
+    [0.3 * steep, (1.0 - moss) * grown, moss * grown, 1.0]
+}
+
+/// Untergrund auf dem Trailband: in der Mitte festgefahren, außen Laub, dann Waldboden.
+fn band_layers(row: &Row, u: f32, floor: [f32; 4]) -> [f32; 4] {
+    let p = &row.profile;
+    let out = u.abs();
+    let half = p.feature.0;
+    let litter = smoothstep(half - 1.1, half + 0.5, out);
+    let forest = smoothstep(half + 0.4, p.band - 0.4, out);
+    // In engen Kurven fährt sich die Erde bis auf die Steine aus.
+    let worn = smoothstep(1.0 / 45.0, 1.0 / 16.0, row.curvature.abs());
+    let patches = ((row.s * 0.11).sin() + (row.s * 0.047 + 1.3).sin()) * 0.5;
+    let stones = (0.26 + 0.3 * worn + 0.25 * patches) * (1.0 - litter);
+    let on_trail = [stones.max(0.0), 0.75 * litter, 0.1 * litter, 1.0];
+    let mut mix: [f32; 4] =
+        std::array::from_fn(|k| on_trail[k] + (floor[k] - on_trail[k]) * forest);
+    // Schanzen sind aus frischer, dunklerer Erde gebaut.
+    if out < p.feature.1 {
+        let built = (row.feature * 1.5).clamp(0.0, 1.0);
+        for share in &mut mix[..3] {
+            *share *= 1.0 - 0.8 * built;
+        }
+        mix[3] = 1.0 - 0.25 * built;
+    }
+    mix
 }
 
 /// Teilt ein Gitternetz in Stücke von `step` Reihen. Normalen bleiben, damit keine Naht entsteht.
@@ -477,7 +534,7 @@ pub(crate) fn split_rows(mesh: &SurfaceMesh, cols: usize, step: usize) -> Vec<Su
             let mut part = SurfaceMesh {
                 positions: mesh.positions[range.clone()].to_vec(),
                 normals: mesh.normals[range.clone()].to_vec(),
-                colors: mesh.colors[range].to_vec(),
+                layers: mesh.layers[range].to_vec(),
                 indices: Vec::new(),
             };
             grid_indices(&mut part, last - first + 1, cols);
@@ -565,7 +622,7 @@ fn hill_mesh(rows: &[Row]) -> SurfaceMesh {
         for c in 0..cols {
             let (x, z) = (x0 + c as f32 * HILL_CELL, z1 - r as f32 * HILL_CELL);
             mesh.positions.push([x, hill_height(rows, x, z).0, z]);
-            mesh.colors.push([0.4, 0.5, 0.28, 1.0]);
+            mesh.layers.push(forest_floor(x, z, 1.0));
         }
     }
     grid_indices(&mut mesh, lines, cols);
@@ -659,6 +716,7 @@ impl Course {
             checkpoints: Vec::new(),
             terrain: None,
             jumps: Vec::new(),
+            finish: None,
             length: rows.last().map_or(0.0, |r| r.s),
             stations: stations(&rows),
         };
@@ -678,6 +736,11 @@ impl Course {
             at += seg.length;
         }
         Ok(course)
+    }
+
+    /// Hier ist die Fahrt zu Ende: an der Ziellinie, ohne Zielbereich kurz vor dem Bandende.
+    pub fn goal(&self) -> f32 {
+        self.finish.as_ref().map_or(self.length - 20.0, |f| f.s)
     }
 
     /// Punkt der Mittellinie bei `s`, außerhalb des Trails der erste oder letzte.

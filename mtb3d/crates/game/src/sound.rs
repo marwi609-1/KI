@@ -1,13 +1,18 @@
-//! Fahrgeräusche: Wind und Rollen, vom Spiel selbst erzeugt, ohne Sounddateien.
+//! Fahrgeräusche und Musik. Wind und Rollen erzeugt das Spiel selbst, ohne Sounddateien.
 //!
 //! Der Browser spielt Rauschen in Schleife und filtert es. Hier werden je Bild nur Lautstärken
 //! und Filter nachgeführt. Das Abspielen läuft in einem eigenen Thread des Browsers und knackt
 //! deshalb auch bei Rucklern im Bild nicht.
+//!
+//! Jeder Trail hat ein eigenes Stück, `content/music/<trail>.mp3`. Es lädt erst, wenn das Spiel
+//! bereit ist, und nur für den laufenden Trail.
 
 use bevy::prelude::*;
 use sim::BikeState;
 
+use crate::scene::LoadInfo;
 use crate::sim_bridge::{self, BikeView, SimState};
+use crate::tracks::{Playlist, TrackFile};
 
 pub struct SoundPlugin;
 
@@ -17,7 +22,9 @@ impl Plugin for SoundPlugin {
             .add_systems(Startup, engine::listen)
             .add_systems(
                 Update,
-                (mute, update).chain().after(sim_bridge::interpolate),
+                (mute, update, play_music)
+                    .chain()
+                    .after(sim_bridge::interpolate),
             );
     }
 }
@@ -28,6 +35,7 @@ pub struct SoundSettings {
     pub master: f32,
     pub wind: f32,
     pub roll: f32,
+    pub music: f32,
     pub muted: bool,
 }
 
@@ -37,6 +45,7 @@ impl Default for SoundSettings {
             master: 1.0,
             wind: 1.0,
             roll: 1.0,
+            music: 1.0,
             muted: false,
         }
     }
@@ -45,12 +54,14 @@ impl Default for SoundSettings {
 /// Tempo in m/s, bei dem Wind und Rollen ihre normale Lautstärke haben (rund 50 km/h).
 const REFERENCE_SPEED: f32 = 14.0;
 
-/// Von Marco am 26.12.2026 im Panel eingestellt: insgesamt leise, Rollen im Vordergrund, Wind nur
+/// Von Marco am 26.12.2026 im Panel eingestellt: Musik im Vordergrund, dann das Rollen, Wind nur
 /// als Hauch. Neue Sounds richten sich nach dieser Lautstärke.
-const MASTER_LEVEL: f32 = 0.1;
+const MASTER_LEVEL: f32 = 0.25;
 const WIND_LEVEL: f32 = 0.045;
 const RUMBLE_LEVEL: f32 = 0.99;
 const GRAVEL_LEVEL: f32 = 0.66;
+/// Die Stücke sind auf −16 LUFS gebracht.
+const MUSIC_LEVEL: f32 = 1.6;
 
 /// Zielwerte für den Klang eines Augenblicks. Frequenzen in Hertz.
 #[derive(Clone, Copy, Debug, Default)]
@@ -65,6 +76,7 @@ struct Mix {
     gravel: f32,
     gravel_hz: f32,
     gravel_rate: f32,
+    music: f32,
 }
 
 fn mix(state: &BikeState, off_trail: f32, time: f32, set: &SoundSettings) -> Mix {
@@ -104,6 +116,7 @@ fn mix(state: &BikeState, off_trail: f32, time: f32, set: &SoundSettings) -> Mix
         gravel: GRAVEL_LEVEL * (rolling * (1.0 - 0.6 * off_trail) + slide) * set.roll,
         gravel_hz: (1500.0 + 900.0 * v.min(1.6)) * (1.0 - 0.4 * off_trail),
         gravel_rate: 0.45 + 0.6 * v.min(1.8),
+        music: MUSIC_LEVEL * set.music,
     }
 }
 
@@ -125,6 +138,34 @@ fn update(
     engine::apply(&mix(&view.state, off_trail, time.elapsed_secs(), &settings));
 }
 
+/// Holt das Stück des laufenden Trails und übergibt es an den Browser.
+fn play_music(
+    load: Res<LoadInfo>,
+    server: Res<AssetServer>,
+    files: Res<Assets<TrackFile>>,
+    list: Res<Playlist>,
+    mut playing: Local<Option<&'static str>>,
+    mut waiting: Local<Option<Handle<TrackFile>>>,
+) {
+    if load.ready_ms.is_none() {
+        return;
+    }
+    let track = list.track_id();
+    if *playing != track {
+        *playing = track;
+        engine::stop_music();
+        *waiting = track.map(|id| server.load(format!("music/{id}.mp3")));
+    }
+    // Vor der ersten Eingabe gibt es noch keinen Ton, dann wartet das Stück.
+    if engine::is_awake()
+        && let Some(file) = waiting.as_ref().and_then(|handle| files.get(handle))
+    {
+        engine::start_music(&file.0);
+        // Die Rohdaten werden nicht mehr gebraucht.
+        *waiting = None;
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 mod engine {
     use std::cell::RefCell;
@@ -132,9 +173,10 @@ mod engine {
     use bevy::prelude::warn;
     use wasm_bindgen::prelude::Closure;
     use wasm_bindgen::{JsCast, JsValue};
+    use wasm_bindgen_futures::{JsFuture, spawn_local};
     use web_sys::{
-        AudioBuffer, AudioBufferSourceNode, AudioContext, AudioParam, BiquadFilterNode,
-        BiquadFilterType, GainNode,
+        AudioBuffer, AudioBufferSourceNode, AudioContext, AudioParam, AudioScheduledSourceNode,
+        BiquadFilterNode, BiquadFilterType, GainNode,
     };
 
     use super::Mix;
@@ -142,6 +184,11 @@ mod engine {
     /// So schnell folgt der Klang den Zielwerten, in Sekunden: Abheben hört man sofort.
     const FAST: f64 = 0.025;
     const SLOW: f64 = 0.12;
+    /// Ein- und Ausblenden der Musik.
+    const MUSIC_FADE: f64 = 0.6;
+    /// Überblendung am Anfang und Reserve am Ende jedes Stücks, siehe `tools/music/bake_music.py`.
+    const LOOP_START: f64 = 2.0;
+    const LOOP_TAIL: f64 = 0.5;
 
     struct Voice {
         source: AudioBufferSourceNode,
@@ -155,6 +202,12 @@ mod engine {
         wind: Voice,
         rumble: Voice,
         gravel: Voice,
+        /// Lautstärke aller Stücke.
+        music: GainNode,
+        /// Das laufende Stück mit seiner eigenen Blende.
+        song: Option<(AudioBufferSourceNode, GainNode)>,
+        /// Zählt Trailwechsel, damit ein spät fertiges Stück nicht zum falschen Trail läuft.
+        request: u32,
     }
 
     thread_local! {
@@ -224,6 +277,41 @@ mod engine {
         });
     }
 
+    pub fn is_awake() -> bool {
+        ENGINE.with_borrow(Option::is_some)
+    }
+
+    pub fn stop_music() {
+        ENGINE.with_borrow_mut(|slot| {
+            if let Some(engine) = slot {
+                engine.stop_music();
+            }
+        });
+    }
+
+    /// Der Browser entpackt das Stück nebenher, ohne das Bild anzuhalten.
+    pub fn start_music(bytes: &[u8]) {
+        let data = js_sys::Uint8Array::from(bytes).buffer();
+        let Some((request, decoding)) = ENGINE.with_borrow(|slot| {
+            let engine = slot.as_ref()?;
+            Some((engine.request, engine.context.decode_audio_data(&data)))
+        }) else {
+            return;
+        };
+        spawn_local(async move {
+            let decoded = async { JsFuture::from(decoding?).await?.dyn_into::<AudioBuffer>() };
+            let result = decoded.await.and_then(|buffer| {
+                ENGINE.with_borrow_mut(|slot| match slot {
+                    Some(engine) if engine.request == request => engine.start_music(&buffer),
+                    _ => Ok(()),
+                })
+            });
+            if let Err(error) = result {
+                warn!("Keine Musik: {error:?}");
+            }
+        });
+    }
+
     impl Engine {
         fn new() -> Result<Self, JsValue> {
             let context = AudioContext::new()?;
@@ -257,13 +345,46 @@ mod engine {
             // Langsamer abgespielt, damit Wind und Grollen nicht im Gleichtakt rauschen.
             rumble.source.playback_rate().set_value(0.73);
             let gravel = voice(&stones, BiquadFilterType::Bandpass, 0.6)?;
+            let music = context.create_gain()?;
+            music.gain().set_value(0.0);
+            music.connect_with_audio_node(&master)?;
             Ok(Self {
                 context,
                 master,
                 wind,
                 rumble,
                 gravel,
+                music,
+                song: None,
+                request: 0,
             })
+        }
+
+        fn stop_music(&mut self) {
+            self.request += 1;
+            if let Some((source, gain)) = self.song.take() {
+                let now = self.context.current_time();
+                let _ = gain.gain().set_target_at_time(0.0, now, MUSIC_FADE / 3.0);
+                let source: &AudioScheduledSourceNode = &source;
+                let _ = source.stop_with_when(now + MUSIC_FADE * 2.0);
+            }
+        }
+
+        fn start_music(&mut self, buffer: &AudioBuffer) -> Result<(), JsValue> {
+            let source = self.context.create_buffer_source()?;
+            source.set_buffer(Some(buffer));
+            source.set_loop(true);
+            source.set_loop_start(LOOP_START);
+            source.set_loop_end(buffer.duration() - LOOP_TAIL);
+            let gain = self.context.create_gain()?;
+            gain.gain().set_value(0.0);
+            source.connect_with_audio_node(&gain)?;
+            gain.connect_with_audio_node(&self.music)?;
+            let now = self.context.current_time();
+            gain.gain().set_target_at_time(1.0, now, MUSIC_FADE / 3.0)?;
+            source.start()?;
+            self.song = Some((source, gain));
+            Ok(())
         }
 
         fn apply(&self, m: &Mix) {
@@ -279,6 +400,7 @@ mod engine {
             to(self.gravel.gain.gain(), m.gravel, FAST);
             to(self.gravel.filter.frequency(), m.gravel_hz, SLOW);
             to(self.gravel.source.playback_rate(), m.gravel_rate, SLOW);
+            to(self.music.gain(), m.music, SLOW);
         }
     }
 
@@ -337,4 +459,9 @@ mod engine {
 mod engine {
     pub fn listen() {}
     pub fn apply(_: &super::Mix) {}
+    pub fn is_awake() -> bool {
+        false
+    }
+    pub fn stop_music() {}
+    pub fn start_music(_: &[u8]) {}
 }

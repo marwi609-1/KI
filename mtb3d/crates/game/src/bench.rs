@@ -124,6 +124,7 @@ fn measure(
     adapter: Res<RenderAdapterInfo>,
     window: Query<&Window, With<PrimaryWindow>>,
     meshes: Query<&ViewVisibility, With<Mesh3d>>,
+    sim: Res<SimState>,
     mut bench: ResMut<Bench>,
     mut variant: ResMut<Variant>,
     mut input: ResMut<PlayerInput>,
@@ -193,8 +194,9 @@ fn measure(
         })
         .unwrap_or_default();
     bench.report = Some(format!(
-        "{} · Phase 2\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
+        "{} · Phase 3 · {}\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
         crate::GAME_TITLE,
+        sim.0.course().name,
         adapter.name,
         adapter.backend,
         load.summary(),

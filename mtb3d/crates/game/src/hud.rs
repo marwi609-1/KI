@@ -46,7 +46,7 @@ const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
      R letzter Checkpoint · Enter Neustart · M Ton aus/an";
-const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 9 nächste Strecke\n\
+const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 0 vor das Ziel · 9 nächste Strecke\n\
      F2 Regler · F6 Messfahrt\n\
      Trail aus Blender: JSON und PNG zusammen ins Fenster ziehen";
 
@@ -113,7 +113,7 @@ fn spawn_hud(mut commands: Commands) {
         .spawn(Node {
             position_type: PositionType::Absolute,
             width: percent(100),
-            top: percent(30),
+            top: percent(14),
             justify_content: JustifyContent::Center,
             ..default()
         })
@@ -162,6 +162,7 @@ fn update_help(view: Res<BikeView>, mut help: Query<&mut Visibility, With<HelpTe
 fn update_message(
     time: Res<Time>,
     view: Res<BikeView>,
+    sim: Res<SimState>,
     mut pump: Local<(f32, f32)>,
     mut text: Query<&mut Text, With<Message>>,
 ) {
@@ -174,7 +175,9 @@ fn update_message(
             *shown_until = now + 0.7;
         }
     }
-    let message = if let Some(reason) = state.crash {
+    let message = if sim.0.finished().is_some() {
+        "Im Ziel! · Enter = noch einmal".to_string()
+    } else if let Some(reason) = state.crash {
         crash_text(reason).to_string()
     } else if now < *shown_until {
         format!("Pumpen +{:.1} km/h", *last * 3.6)

@@ -20,6 +20,53 @@ import bevy_pbr::render::{
 
 const PI: f32 = 3.14159265;
 
+// Nur der Boden (GROUND, siehe `GroundMaterial`) bindet und benutzt diese Texturen.
+@group(constants::MATERIAL_BIND_GROUP) @binding(100) var ground_color: texture_2d_array<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(101) var ground_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(102) var ground_shape: texture_2d_array<f32>;
+
+// Kantenlänge der Bodentexturen in der Natur, in Metern.
+const GROUND_TILE: f32 = 2.0;
+
+struct Ground {
+    color: vec3<f32>,
+    // Neigung der Oberfläche nach Osten und Süden.
+    tilt: vec2<f32>,
+}
+
+// Mischt die zwei stärksten der vier Schichten. Hohe Stellen (Steine, Halme) setzen sich
+// gegen niedrige durch, dadurch entstehen natürliche Ränder statt weicher Verläufe.
+fn sample_ground(place: vec2<f32>, shares: vec4<f32>) -> Ground {
+    let uv = place / GROUND_TILE;
+    // Dieselbe Höhe stark vergrößert bricht die Wiederholung und die Ränder auf.
+    let wide = textureSample(ground_shape, ground_sampler, uv * 0.053, 3).b;
+    let broad = textureSample(ground_shape, ground_sampler, uv * 0.171 + vec2<f32>(0.37), 0).b;
+    let rough_edge = (wide - 0.5) * 0.55 + (broad - 0.5) * 0.35;
+    let earth = max(1.0 - shares.x - shares.y - shares.z, 0.0);
+    let w = vec4<f32>(earth, shares.x + rough_edge * 0.5, shares.y - rough_edge * 0.6, shares.z + rough_edge * 0.6);
+
+    var first = 0;
+    for (var i = 1; i < 4; i++) {
+        if w[i] > w[first] { first = i; }
+    }
+    var second = select(0, 1, first == 0);
+    for (var i = 0; i < 4; i++) {
+        if i != first && w[i] > w[second] { second = i; }
+    }
+    let shape_a = textureSample(ground_shape, ground_sampler, uv, first).rgb;
+    let shape_b = textureSample(ground_shape, ground_sampler, uv, second).rgb;
+    let color_a = textureSample(ground_color, ground_sampler, uv, first).rgb;
+    let color_b = textureSample(ground_color, ground_sampler, uv, second).rgb;
+    let lead = (w[second] + 0.45 * shape_b.b) - (w[first] + 0.45 * shape_a.b);
+    let t = smoothstep(-0.14, 0.14, lead);
+
+    var out: Ground;
+    out.color = mix(color_a, color_b, t) * (0.72 + 0.56 * wide) * shares.w;
+    let n = mix(shape_a.rg, shape_b.rg, t) * 2.0 - 1.0;
+    out.tilt = vec2<f32>(n.x, -n.y);
+    return out;
+}
+
 fn sun_shadow(world_position: vec4<f32>, normal: vec3<f32>, distance: f32, frag_coord: vec2<f32>) -> f32 {
     let light = &view_bindings::lights.directional_lights[0];
     if ((*light).flags & DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) == 0u {
@@ -41,8 +88,10 @@ fn sun_shadow(world_position: vec4<f32>, normal: vec3<f32>, distance: f32, frag_
 
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
+    let to_eye = view_bindings::view.world_position.xyz - in.world_position.xyz;
+    let distance = max(length(to_eye), 0.0001);
     var base = pbr_bindings::material.base_color;
-    @if(VERTEX_COLORS)
+    @if(VERTEX_COLORS && !GROUND)
     base *= in.color;
     @if(VERTEX_UVS_A)
     let uv = (pbr_bindings::material.uv_transform * vec3<f32>(in.uv, 1.0)).xy;
@@ -66,13 +115,19 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     N = normalize(Nt.x * in.world_tangent.xyz + Nt.y * B + Nt.z * in.world_normal);
 }
 
+@if(GROUND) {
+    let ground = sample_ground(in.world_position.xz, in.color);
+    base = vec4<f32>(ground.color, 1.0);
+    // In der Ferne flimmern feine Normalen nur, deshalb laufen sie aus.
+    let detail = 1.0 - 0.85 * smoothstep(12.0, 60.0, distance);
+    N = normalize(surface_normal + vec3<f32>(ground.tilt.x, 0.0, ground.tilt.y) * detail);
+}
+
     @if(MAY_DISCARD)
     if base.a < pbr_bindings::material.alpha_cutoff {
         discard;
     }
 
-    let to_eye = view_bindings::view.world_position.xyz - in.world_position.xyz;
-    let distance = max(length(to_eye), 0.0001);
     let V = to_eye / distance;
     let NdotV = max(dot(N, V), 0.0001);
     let roughness = lighting::perceptualRoughnessToRoughness(roughness_in);

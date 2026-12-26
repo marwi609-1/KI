@@ -6,6 +6,7 @@ use crate::course::{
     Checkpoint, Column, Course, DS, Feature, Jump, Lcg, Profile, Row, Tree, cross_section,
     smoothstep, split_rows, stations, trail_mesh,
 };
+use crate::finish::{self, RUN_OUT, with_run_out};
 use crate::schema::{ForestDesc, TrailDesc, TrailPoint};
 use crate::terrain::HeightGrid;
 
@@ -17,6 +18,8 @@ const GRADES: std::ops::RangeInclusive<f32> = -0.18..=0.45;
 const CHECKPOINT_STEP: f32 = 100.0;
 /// Anlauf, der zwischen Checkpoint und nächstem Hindernis frei bleibt.
 const RUN_UP: f32 = 35.0;
+/// Freier Streifen für die Zuschauer neben dem Auslauf in Metern.
+const CROWD_SPACE: f32 = 4.0;
 /// Reihen je Stück des Trailbands (50 m).
 const CHUNK_ROWS: usize = 200;
 
@@ -35,16 +38,18 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
     }
     terrain.fit_to_trail(&rows);
 
-    let mut columns = vec![Column::Skirt(-0.6, 1.5)];
+    // Außen läuft das Band flach ins Gelände aus, erst darunter fällt es steil ab.
+    let mut columns = vec![Column::Skirt(-1.8, 1.5), Column::Skirt(-1.3, 0.3)];
     columns.extend((-10..=10).map(|i| Column::Band(i as f32 / 10.0)));
-    columns.push(Column::Skirt(0.6, 1.5));
+    columns.extend([Column::Skirt(1.3, 0.3), Column::Skirt(1.8, 1.5)]);
     let band = trail_mesh(&rows, &columns);
 
+    let trees = plant(desc, &rows, &terrain);
     let mut course = Course {
         name: desc.display_name.clone(),
         trail: split_rows(&band, columns.len(), CHUNK_ROWS),
-        hill: terrain.meshes(&rows),
-        trees: plant(desc, &rows, &terrain),
+        hill: terrain.meshes(&rows, &trees),
+        trees,
         checkpoints: Vec::new(),
         jumps: desc
             .features
@@ -57,6 +62,7 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
             .collect(),
         length: rows.last().map_or(0.0, |r| r.s),
         stations: stations(&rows),
+        finish: Some(finish::build(&rows, &terrain)),
         terrain: Some(terrain),
     };
     course.checkpoints = checkpoints(desc, &course);
@@ -133,7 +139,7 @@ fn smooth(values: &[f32], meters: f32) -> Vec<f32> {
 }
 
 fn rows(desc: &TrailDesc) -> Vec<Row> {
-    let line = resample(&desc.points);
+    let line = resample(&with_run_out(&desc.points));
     let n = line.len();
     let base = smooth(&line.iter().map(|p| p.pos[1]).collect::<Vec<_>>(), 4.0);
     let mut headings: Vec<f32> = Vec::with_capacity(n);
@@ -219,7 +225,7 @@ fn rows(desc: &TrailDesc) -> Vec<Row> {
 
 /// Prüft, ob der Trail im Gelände fahrbar ist. Nennt je Fehlerart nur die schlimmste Stelle.
 fn check(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid, errors: &mut Vec<String>) {
-    let length = rows[rows.len() - 1].s;
+    let length = rows[rows.len() - 1].s - RUN_OUT;
     if length < 80.0 {
         errors.push(format!(
             "Der Trail ist nur {length:.0} m lang, nötig sind 80 m"
@@ -352,7 +358,7 @@ fn checkpoints(desc: &TrailDesc, course: &Course) -> Vec<Checkpoint> {
     };
     add(3.0);
     let mut target = CHECKPOINT_STEP;
-    while target < course.length - 60.0 {
+    while target < course.length - RUN_OUT - 60.0 {
         // Die nächste freie Stelle vor oder hinter der gewünschten.
         let free = (0..50)
             .flat_map(|i| [target - i as f32, target + i as f32])
@@ -406,13 +412,20 @@ fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
         depth,
     } = desc.forest;
     let mut rng = Lcg(seed);
-    let length = rows[rows.len() - 1].s;
-    let wanted = trees.len() + (length / 100.0 * per_100m) as usize;
+    let length = rows[rows.len() - 1].s - RUN_OUT;
+    // Am Auslauf entstehen die Bäume erst danach, so bleibt der Wald am Trail, wie er ist.
+    let trail_rows = rows.partition_point(|r| r.s <= length);
+    let on_trail = trees.len() + (length / 100.0 * per_100m) as usize;
+    let wanted = on_trail + (RUN_OUT / 100.0 * per_100m) as usize;
     for _ in 0..wanted * 12 {
         if trees.len() >= wanted {
             break;
         }
-        let row = &rows[(rng.next() * (rows.len() - 1) as f32) as usize];
+        let row = if trees.len() < on_trail {
+            &rows[(rng.next() * (trail_rows - 1) as f32) as usize]
+        } else {
+            &rows[trail_rows + (rng.next() * (rows.len() - trail_rows) as f32) as usize]
+        };
         // Am Trail dichter als weiter weg: Nahe Bäume machen das Tempo sichtbar.
         let out = clearance + rng.next().powi(2) * depth;
         let u = (row.profile.band + out) * if rng.next() < 0.5 { -1.0 } else { 1.0 };
@@ -421,7 +434,17 @@ fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
         let crowded = trees
             .iter()
             .any(|t| (t.pos[0] - x).powi(2) + (t.pos[2] - z).powi(2) < 9.0);
-        if crowded || !terrain.contains(x, z, 2.0) || nearest(x, z).0 < clearance {
+        if crowded || !terrain.contains(x, z, 2.0) {
+            continue;
+        }
+        // Am Ziel stehen Zuschauer, dort bleibt mehr Platz.
+        let (outside, near, _) = nearest(x, z);
+        let needed = if near.s > length {
+            CROWD_SPACE
+        } else {
+            clearance
+        };
+        if outside < needed {
             continue;
         }
         trees.push(Tree {

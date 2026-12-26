@@ -81,7 +81,7 @@ pub fn check_ride(course: &Course, spec: &BikeSpec) -> RideReport {
 
     sim.go_to_checkpoint(0, 0.0);
     let pilot = Autopilot::default();
-    let end = course.length - 20.0;
+    let end = course.goal();
     // Großzügig: im Schnitt 3 m/s müssen reichen.
     for tick in 0..(course.length / 3.0) as u32 * TICK_HZ {
         let input = pilot.drive(&sim);

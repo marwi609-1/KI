@@ -43,9 +43,10 @@ impl Plugin for TracksPlugin {
 #[derive(Resource)]
 pub struct CourseRevision(pub u32);
 
-/// Rohe Bytes einer Trail-Datei. Das PNG ist kein Bild für die Grafikkarte, sondern ein Raster.
+/// Rohe Bytes einer Datei: Trail oder Musik. Das PNG eines Trails ist kein Bild für die
+/// Grafikkarte, sondern ein Raster.
 #[derive(Asset, TypePath)]
-struct TrackFile(Vec<u8>);
+pub struct TrackFile(pub Vec<u8>);
 
 #[derive(TypePath)]
 struct TrackFileLoader;
@@ -73,8 +74,14 @@ pub struct Playlist {
     files: Vec<[Handle<TrackFile>; 2]>,
     #[cfg(feature = "dev")]
     dropped: Option<Course>,
-    #[cfg(feature = "dev")]
     current: usize,
+}
+
+impl Playlist {
+    /// Kennung des laufenden Trails. Testhang und hineingezogene Trails haben keine.
+    pub fn track_id(&self) -> Option<&'static str> {
+        TRACKS.get(self.current).copied()
+    }
 }
 
 #[cfg(feature = "dev")]
@@ -95,7 +102,6 @@ fn request(mut commands: Commands, assets: Res<AssetServer>) {
             .collect(),
         #[cfg(feature = "dev")]
         dropped: None,
-        #[cfg(feature = "dev")]
         current: 0,
     });
 }

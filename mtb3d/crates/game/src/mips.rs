@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use bevy::image::Image;
 use bevy::render::render_resource::TextureFormat;
 
-/// Ergänzt alle Mip-Stufen eines einfachen 2D-Bildes mit 8 Bit je Kanal (RGBA).
+/// Ergänzt alle Mip-Stufen eines Bildes mit 8 Bit je Kanal (RGBA), auch für Texturstapel.
 /// Farbbilder (sRGB) werden linear gemittelt. Gibt `false` zurück, wenn das Bild nicht passt.
 pub fn generate(image: &mut Image) -> bool {
     let srgb = match image.texture_descriptor.format {
@@ -13,19 +13,37 @@ pub fn generate(image: &mut Image) -> bool {
         TextureFormat::Rgba8Unorm => false,
         _ => return false,
     };
-    let (mut w, mut h) = (image.width() as usize, image.height() as usize);
+    let (w, h) = (image.width() as usize, image.height() as usize);
+    let layers = image.texture_descriptor.size.depth_or_array_layers as usize;
     if image.texture_descriptor.mip_level_count != 1 {
         return false;
     }
-    let Some(data) = image.data.as_mut().filter(|d| d.len() == w * h * 4) else {
+    let Some(data) = image
+        .data
+        .as_mut()
+        .filter(|d| d.len() == w * h * 4 * layers)
+    else {
         return false;
     };
-    let mut start = 0;
+    // Reihenfolge der Daten: Schicht für Schicht, darin alle Stufen.
+    let mut out = Vec::with_capacity(data.len() * 4 / 3 + 64);
+    let mut levels = 1;
+    for layer in data.chunks_exact(w * h * 4) {
+        levels = push_levels(&mut out, layer, w, h, srgb);
+    }
+    *data = out;
+    image.texture_descriptor.mip_level_count = levels;
+    true
+}
+
+/// Hängt eine Schicht mit allen verkleinerten Stufen an und liefert deren Anzahl.
+fn push_levels(data: &mut Vec<u8>, layer: &[u8], mut w: usize, mut h: usize, srgb: bool) -> u32 {
+    let mut start = data.len();
+    data.extend_from_slice(layer);
     let mut levels = 1;
     while w > 1 || h > 1 {
         let (nw, nh) = ((w / 2).max(1), (h / 2).max(1));
         let next = data.len();
-        data.reserve(nw * nh * 4);
         for y in 0..nh {
             let (y0, y1) = ((y * 2).min(h - 1), (y * 2 + 1).min(h - 1));
             for x in 0..nw {
@@ -49,8 +67,7 @@ pub fn generate(image: &mut Image) -> bool {
         (start, w, h) = (next, nw, nh);
         levels += 1;
     }
-    image.texture_descriptor.mip_level_count = levels;
-    true
+    levels
 }
 
 fn average_srgb(texels: [u8; 4]) -> u8 {

@@ -33,8 +33,10 @@ impl Plugin for SimBridgePlugin {
 
 /// Weiter bewegt sich das Bike in einem Takt nie. Darüber war es ein Neustart.
 const TELEPORT: f32 = 2.0;
-/// So weit vor dem Ende der Strecke geht es zurück an den Start, in Metern.
-const FINISH: f32 = 14.0;
+/// So viele Sekunden nach der Ziellinie geht es zurück an den Start.
+const CELEBRATE: f32 = 12.0;
+/// Strecken ohne Ziel (Testhang) springen so weit vor dem Ende zurück, in Metern.
+const NO_FINISH: f32 = 14.0;
 
 /// Die laufende Simulation.
 #[derive(Resource)]
@@ -104,7 +106,8 @@ fn step_sim(
     }
     sim.step(&input.0);
     cost.0 += (start.elapsed().as_secs_f32() * 1000.0 - cost.0) * 0.02;
-    if sim.progress().0 > sim.course().length - FINISH {
+    let over = sim.course().finish.is_none() && sim.progress().0 > sim.course().length - NO_FINISH;
+    if over || sim.finished().is_some_and(|time| time > CELEBRATE) {
         sim.go_to_checkpoint(0, 0.0);
     }
     // Einmalige Befehle gelten nur für einen Schritt.

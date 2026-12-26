@@ -5,6 +5,8 @@
 # Blender-Quellen und Originaltexturen bleiben lokal
 /blender
 /quellen
+# Musik (ElevenLabs) darf nicht ins öffentliche Repo, siehe PLAN.md, Phase 5
+/content/music
 *.blend
 *.blend1
 /dist-quick/
