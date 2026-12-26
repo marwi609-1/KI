@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, Fahren auf Zeit. Rust, WebAssembly, Bevy (WebGL2), Rapier. Eigenständiges Projekt, nicht zu verwechseln mit `mtb-trail/`.
 
-**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“). Phase 2 ist gebaut, die Abnahme durch Marco steht aus.
+**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“). Phase 2 ist gebaut: Marco findet Flowtrail und Steilhang gut und die Bildrate auf dem Laptop in Ordnung. Der Blender-Umbau durch Marco ist zurückgestellt, weil Claude die Trails erzeugt.
 
 **Ideengeber** ist Descenders (Nintendo Switch), und zwar nur für das Fahrgefühl: schnell, verzeihend, flüssig, große Sprünge. Nicht übernommen werden Name, Strecken, Look, Fortschrittssystem und zufällig erzeugte Strecken.
 
@@ -288,7 +288,7 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 - Checkpoints entstehen automatisch ca. alle 100 m entlang der Kurve. Mit F4 (Dev) springt man zu jedem davon.
 - **Abnahme:** Marco ändert in Blender eine Kurve und eine Schanze und fährt das Ergebnis nach höchstens 15 Minuten ohne Codeänderung, gerechnet ohne Build. Der Autopilot kommt ohne Sturz ans Ende des Abschnitts.
 
-**Stand Phase 2 (26.12.2026):** gebaut, Abnahme durch Marco offen.
+**Stand Phase 2 (26.12.2026):** gebaut, Fahren und Bildrate von Marco für gut befunden. Der Abnahmepunkt „Marco ändert in Blender eine Kurve und eine Schanze“ ist auf seinen Wunsch zurückgestellt und nicht geprüft: Claude erzeugt die Trails, Marco beurteilt sie beim Fahren.
 
 - Blender-Add-on mit Startszene, Schanzen, Prüfung und Export (0,6 s). JSON und PNG ins Spielfenster ziehen, sofort fahren, ohne Build.
 - Abschnitt 1: 650 m, 105 m Höhe, 16 % Gefälle, Wellen, Table, Double, Drop, zwei Kehren, Slalom. Der Autopilot kommt mit 36 bis 61 km/h ohne Sturz an, normal nach 51 s.
@@ -296,6 +296,9 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 - Sprungprüfung mit 29, 40 und 50 km/h. Sie prüft auch, ob der Anlauf von jedem Checkpoint reicht. So fiel auf, dass man nach einem Sturz am Double festhing: Neustart jetzt mit 25 statt 14 km/h, kürzere Lücke.
 - Bäume stehen näher am Trail (ab 1,5 m neben dem Rand statt rund 7 m), damit das Tempo sichtbar wird.
 - Messung Server (alles an, 1920 × 1080): 63,4 FPS, 95 %: 29,5 ms, 99 %: 39,1 ms. Der 95-%-Wert liegt damit knapp über der Eingreifgrenze von 28 ms, ohne Bloom sind es 27,0 ms. Die Ursache der Spitzen ist vor Phase 3 zu klären. Test-Build 28,7 MB, größte Datei 26,7 von 31,5 MB.
+- Zwei weitere Trails auf Marcos Wunsch, als Startszenen im Add-on: **Flowtrail** (1300 m, 15 %, Kurven ab 27 m Radius, alles rollbar, Autopilot 98 s) und **Steilhang** (1220 m, 19 %, Kurven ab 11 m Radius, 3 m breit, Doubles, Drops, Slalom, Autopilot 92 s). Tests prüfen, dass der Flowtrail jedes Tempo von 22 bis 61 km/h verzeiht und der Steilhang fahrbar bleibt. Marco findet beide gut (26.12.2026). Eine richtige Trailauswahl fehlt noch, bis dahin Taste 9 im Dev-Build.
+- Zweite Messung Server mit diesem Stand (Abschnitt 1, alles an): 62,5 FPS, 95 %: 21,5 ms, 99 %: 37,4 ms. Der 95-%-Wert schwankt zwischen den Läufen (vorher 29,5 ms). Einzelne Blicke auf die neuen Trails lagen bei 51 bis 64 FPS, eine eigene Messfahrt dafür fehlt noch.
+- Dabei behoben: In engen, steilen Kurven stach das Gelände bis 10 cm durch das Band. Die Sprungprüfung hielt das Hinterrad auf der Kante für die Landung.
 - Noch nicht enthalten: Masken für Fels, Wurzeln und Baumdichte. Sie kommen mit den Untergründen in Phase 3.
 
 ### Phase 3: Grafik-Look
@@ -315,7 +318,18 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 
 ### Phase 5: Feinschliff
 
-- Wenige CC0-Sounds: Wind nach Tempo, Freilauf, Reifen je Untergrund, Landung, Sturz.
+- **TODO Ton** (Entscheidung Marco, 26.12.2026), ersetzt die ursprünglich geplanten CC0-Sounds:
+  - [ ] **Vom Spiel selbst erzeugt:** Wind (lauter und heller mit dem Tempo) und Rollen (nach Tempo, Untergrund und Bodenkontakt, in der Luft still). Kostet keinen Download.
+  - [ ] **Von ElevenLabs:** Landung (mehrere Varianten, Lautstärke nach Aufprall), Sturz, Wald als Schleife. Marco hat 30.000 Credits.
+  - [ ] Vor dem Erzeugen: Credits je Sound nachsehen und eine kurze Liste mit Marco abstimmen. Lizenz des Tarifs prüfen, denn die Dateien liegen im öffentlichen Repo. Ergebnis in `content/LICENSES.md`. `CLAUDE.md` erlaubt bisher nur CC0 oder Eigenes, dort braucht es eine Ausnahme.
+  - [ ] API-Schlüssel nur in `.env` (ignoriert), nie im Spiel oder Repo. Erzeugt wird einmalig auf dem Server, das Spiel lädt nur fertige Dateien. Budget 1,5 MB.
+  - [ ] Browser geben Ton erst nach einem Tastendruck oder Klick frei. Dazu eine Taste zum Stummschalten.
+  - Offen: Freilauf-Klicken, von beiden Quellen möglich.
+- **TODO Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026), baut auf dem kurzen Startbildschirm aus Phase 4 auf:
+  - [ ] Titelbild mit Spielname und Melodie.
+  - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen.
+  - [ ] Ablauf: Der Browser erlaubt Ton erst nach einer Eingabe. Also erst „Taste drücken“, dann Melodie und Ansage.
+  - [ ] Herkunft von Melodie und Stimme klären (z. B. ElevenLabs), Lizenz und Credits wie beim Ton. Zählt zum Tonbudget von 1,5 MB.
 - Staub und Erde an den Rädern, Landestoß an Lenker und Kamera, Vibration am Gamepad, sofern der Browser sie zulässt.
 - Ladebildschirm mit Fortschritt, Hinweis auf Touch-Geräten, letzte Optimierung.
 - **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.

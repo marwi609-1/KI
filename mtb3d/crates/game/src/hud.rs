@@ -46,7 +46,7 @@ const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
      R letzter Checkpoint · Enter Neustart";
-const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 9 Testhang oder Trail\n\
+const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 9 nächste Strecke\n\
      F2 Regler · F6 Messfahrt\n\
      Trail aus Blender: JSON und PNG zusammen ins Fenster ziehen";
 

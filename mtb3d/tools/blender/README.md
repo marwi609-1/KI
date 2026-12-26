@@ -6,7 +6,7 @@ Du formst Kurve, Schanzen und Gelände in Blender, exportierst zwei Dateien und 
 
 1. `mtb3d_trail.py` auf den Rechner mit Blender kopieren.
 2. Blender: **Bearbeiten > Einstellungen > Add-ons**, Pfeil oben rechts, **Von Datenträger installieren**, die Datei wählen und den Haken setzen.
-3. Neue leere Datei, Würfel löschen, in der 3D-Ansicht **N** drücken, Reiter **MTB3D**, **Startszene anlegen**. Das ist Abschnitt 1, wie er im Spiel liegt.
+3. Neue leere Datei, Würfel löschen, in der 3D-Ansicht **N** drücken, Reiter **MTB3D**, eine **Startszene** wählen: Abschnitt 1, Flowtrail oder Steilhang. So liegt der Trail auch im Spiel.
 4. Datei speichern. Der Export landet im selben Ordner.
 
 ## Ändern und fahren
@@ -23,9 +23,17 @@ Du formst Kurve, Schanzen und Gelände in Blender, exportierst zwei Dateien und 
 | Neue Schanze oder Baum | 3D-Cursor setzen (**Umschalt+Rechtsklick**), Knopf im Reiter |
 | Gelände formen | Gelände anklicken, Modus **Formen** |
 
-Danach **Exportieren** und `abschnitt1.json` und `abschnitt1.png` **zusammen** ins Spielfenster ziehen. Hast du nur Kurve oder Schanzen geändert, reicht die JSON-Datei, sobald das PNG einmal geladen war. Nach dem Neuladen der Seite gilt wieder der eingebaute Trail.
+Danach **Exportieren** und beide Dateien, z. B. `flow.json` und `flow.png`, **zusammen** ins Spielfenster ziehen. Hast du nur Kurve oder Schanzen geändert, reicht die JSON-Datei, sobald das PNG einmal geladen war. Nach dem Neuladen der Seite gilt wieder der eingebaute Trail.
 
 Das Spiel prüft den Trail und zeigt oben rechts das Ergebnis: ob der Autopilot ankommt und wo er bei jeder Schanze mit drei Tempi landet. Die Meterangaben passen zur Anzeige oben links.
+
+## Die drei Trails
+
+| Trail | Länge | Gefälle | Engste Kurve | Breite | Hindernisse |
+|---|---|---|---|---|---|
+| Abschnitt 1 | 650 m | 16 % | 13 m | 4 m | Wellen, Table, Double, Drop, Slalom |
+| Flowtrail | 1300 m | 15 % | 27 m | 4,6 m | Wellen und Tables, alles rollbar |
+| Steilhang | 1220 m | 19 %, stellenweise 42 % | 11 m | 3 m | drei Doubles, drei Drops, Table, Kuppen, Slalom |
 
 ## Gut zu wissen
 
@@ -41,4 +49,5 @@ Das Spiel prüft den Trail und zeigt oben rechts das Ergebnis: ob der Autopilot 
 python3 tools/blender/mtb3d_trail.py --selbsttest                                      # ohne Blender
 uv run --python 3.11 --with 'bpy==4.2.*' tools/blender/test_blender.py                 # in echtem Blender
 cargo run --release -p sim --example pruefen content/tracks/abschnitt1.json            # Trail prüfen
+uv run --python 3.11 --with 'bpy==4.2.*' tools/blender/mtb3d_trail.py -- szene flow content/tracks   # Trail neu erzeugen
 ```

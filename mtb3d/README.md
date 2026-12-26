@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 2 (Trail aus Blender). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über einen ersten Trailabschnitt von 650 m, dazu gibt es den Testhang aus Phase 1. Lenker, Arme, Bäume und Boden sind noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 2 (Trail aus Blender). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Lenker, Arme, Bäume und Boden sind noch einfache Platzhalter. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
@@ -64,7 +64,7 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
 | Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten | – |
-| Testhang oder Trail (nur `dev`) | 9 | – |
+| Nächste Strecke (nur `dev`): Abschnitt 1, Flowtrail, Steilhang, Testhang | 9 | – |
 | Trail aus Blender laden (nur `dev`) | JSON und PNG ins Fenster ziehen | – |
 | Regler für Bike und Kamera (nur `dev`) | F2 | – |
 | Messfahrt, ca. 1 Minute (nur `dev`) | F6 | – |

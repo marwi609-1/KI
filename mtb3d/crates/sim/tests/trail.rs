@@ -3,26 +3,36 @@
 use sim::{Autopilot, BikeSpec, ControlInput, Pose, Sim, TICK_HZ, check_ride, track};
 use track::course::Course;
 
-fn course() -> Course {
-    let json = include_str!("../../../content/tracks/abschnitt1.json");
-    let png = include_bytes!("../../../content/tracks/abschnitt1.png");
+fn load(json: &str, png: &[u8]) -> Course {
     let desc = track::schema::TrailDesc::from_json(json).unwrap();
     track::trail::build(&desc, png).unwrap()
 }
 
-#[test]
-fn autopilot_kommt_in_jedem_tempo_an() {
+macro_rules! trail {
+    ($id:literal) => {
+        load(
+            include_str!(concat!("../../../content/tracks/", $id, ".json")),
+            include_bytes!(concat!("../../../content/tracks/", $id, ".png")),
+        )
+    };
+}
+
+fn course() -> Course {
+    trail!("abschnitt1")
+}
+
+/// Fährt den Trail mit jedem Tempo einmal ganz ab und erwartet keinen Sturz.
+fn ride(course: &Course, speeds: &[f32]) {
     std::thread::scope(|scope| {
-        // Unter 10 m/s reicht der Schwung nicht über den Double, das ist gewollt.
-        for max_speed in [10.0, 12.0, 14.0, 17.0] {
+        for &max_speed in speeds {
             scope.spawn(move || {
-                let mut s = Sim::new(course(), BikeSpec::default());
+                let mut s = Sim::new(course.clone(), BikeSpec::default());
                 let pilot = Autopilot {
                     max_speed,
                     ..Default::default()
                 };
                 let end = s.course().length - 20.0;
-                for _ in 0..150 * TICK_HZ {
+                for _ in 0..300 * TICK_HZ {
                     let input = pilot.drive(&s);
                     s.step(&input);
                     let at = s.progress().0;
@@ -35,6 +45,57 @@ fn autopilot_kommt_in_jedem_tempo_an() {
             });
         }
     });
+}
+
+#[test]
+fn autopilot_kommt_in_jedem_tempo_an() {
+    // Unter 10 m/s reicht der Schwung nicht über den Double, das ist gewollt.
+    ride(&course(), &[10.0, 12.0, 14.0, 17.0]);
+}
+
+#[test]
+fn flowtrail_verzeiht_jedes_tempo() {
+    let course = trail!("flow");
+    ride(&course, &[6.0, 9.0, 12.0, 14.0, 17.0]);
+    let report = check_ride(&course, &BikeSpec::default());
+    assert_eq!(report.crash, None);
+    assert_eq!(report.stuck, Vec::<String>::new());
+    for (name, runs) in &report.jumps {
+        assert!(runs.iter().all(|r| r.crash.is_none()), "{name}: {runs:?}");
+        assert_eq!(runs[2].miss, 0.0, "{name}: schnell trifft die Landung");
+    }
+}
+
+#[test]
+fn steilhang_ist_schwerer_aber_fahrbar() {
+    let course = trail!("steilhang");
+    ride(&course, &[11.0, 12.5, 14.0, 16.0]);
+    let report = check_ride(&course, &BikeSpec::default());
+    assert_eq!(report.crash, None);
+    assert_eq!(report.stuck, Vec::<String>::new());
+    let too_slow = report.jumps.iter().filter(|(_, r)| r[0].crash.is_some());
+    assert_eq!(
+        too_slow.count(),
+        3,
+        "nur die drei Doubles bestrafen zu wenig Tempo"
+    );
+    for (name, runs) in &report.jumps {
+        assert!(
+            runs[1..].iter().all(|r| r.crash.is_none()),
+            "{name}: {runs:?}"
+        );
+    }
+    // Schwerer heißt: steiler, enger und schmaler als der Flowtrail.
+    let flow = trail!("flow");
+    let tightest = |c: &Course| {
+        c.stations
+            .iter()
+            .map(|p| p.curvature.abs())
+            .fold(0.0, f32::max)
+    };
+    let grade = |c: &Course| (c.at(0.0).pos[1] - c.at(c.length).pos[1]) / c.length;
+    assert!(tightest(&course) > 1.8 * tightest(&flow));
+    assert!(grade(&course) > 1.2 * grade(&flow));
 }
 
 #[test]

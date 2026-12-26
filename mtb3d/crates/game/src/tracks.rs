@@ -9,8 +9,15 @@ use sim::track::{schema::TrailDesc, trail};
 
 use crate::sim_bridge::SimState;
 
-/// Dieser Trail startet das Spiel (`content/tracks/<id>.json` und `.png`).
-const START_TRACK: &str = "abschnitt1";
+/// Mitgelieferte Trails (`content/tracks/<id>.json` und `.png`). Der erste startet das Spiel.
+const TRACKS: &[&str] = &[
+    "abschnitt1",
+    // Bis zur Trailauswahl nur im Dev-Build erreichbar (Taste 9).
+    #[cfg(feature = "dev")]
+    "flow",
+    #[cfg(feature = "dev")]
+    "steilhang",
+];
 
 pub struct TracksPlugin;
 
@@ -19,7 +26,6 @@ impl Plugin for TracksPlugin {
         app.init_asset::<TrackFile>()
             .register_asset_loader(TrackFileLoader)
             .insert_resource(CourseRevision(0))
-            .insert_resource(Trail::default())
             .add_systems(Startup, request)
             .add_systems(
                 Update,
@@ -28,7 +34,7 @@ impl Plugin for TracksPlugin {
         #[cfg(feature = "dev")]
         app.add_systems(
             Update,
-            toggle_testhang.run_if(not(bevy_egui::input::egui_wants_any_keyboard_input)),
+            next_track.run_if(not(bevy_egui::input::egui_wants_any_keyboard_input)),
         );
     }
 }
@@ -36,10 +42,6 @@ impl Plugin for TracksPlugin {
 /// Zählt jeden Streckenwechsel. 0 heißt: Der Trail wird noch geladen.
 #[derive(Resource)]
 pub struct CourseRevision(pub u32);
-
-/// Der zuletzt geladene Trail, solange der Testhang zu sehen ist auch im Hintergrund.
-#[derive(Resource, Default)]
-pub struct Trail(pub Option<Course>);
 
 /// Rohe Bytes einer Trail-Datei. Das PNG ist kein Bild für die Grafikkarte, sondern ein Raster.
 #[derive(Asset, TypePath)]
@@ -65,12 +67,55 @@ impl AssetLoader for TrackFileLoader {
     }
 }
 
+/// Alle fahrbaren Strecken: mitgelieferte Trails, Testhang, zuletzt hineingezogener Trail.
 #[derive(Resource)]
-struct Pending([Handle<TrackFile>; 2]);
+pub struct Playlist {
+    files: Vec<[Handle<TrackFile>; 2]>,
+    #[cfg(feature = "dev")]
+    dropped: Option<Course>,
+    #[cfg(feature = "dev")]
+    current: usize,
+}
+
+#[cfg(feature = "dev")]
+impl Playlist {
+    /// Merkt sich einen hineingezogenen Trail, der ab jetzt läuft.
+    pub fn drop_in(&mut self, course: Course) {
+        self.dropped = Some(course);
+        self.current = TRACKS.len() + 1;
+    }
+}
 
 fn request(mut commands: Commands, assets: Res<AssetServer>) {
-    let load = |ending: &str| assets.load(format!("tracks/{START_TRACK}.{ending}"));
-    commands.insert_resource(Pending([load("json"), load("png")]));
+    let load = |id: &str, ending: &str| assets.load(format!("tracks/{id}.{ending}"));
+    commands.insert_resource(Playlist {
+        files: TRACKS
+            .iter()
+            .map(|id| [load(id, "json"), load(id, "png")])
+            .collect(),
+        #[cfg(feature = "dev")]
+        dropped: None,
+        #[cfg(feature = "dev")]
+        current: 0,
+    });
+}
+
+/// Baut einen mitgelieferten Trail. `None`: Die Dateien sind noch nicht da.
+fn bundled(
+    index: usize,
+    list: &Playlist,
+    files: &Assets<TrackFile>,
+    server: &AssetServer,
+) -> Option<Result<Course, String>> {
+    let handles = &list.files[index];
+    if let [Some(json), Some(png)] = handles.each_ref().map(|h| files.get(h)) {
+        return Some(read(&json.0, &png.0).map_err(|e| e.join(" | ")));
+    }
+    let failed = |h| matches!(server.load_state(h), LoadState::Failed(_));
+    handles
+        .iter()
+        .any(failed)
+        .then(|| Err("Datei fehlt".into()))
 }
 
 /// Liest beide Dateien eines Trails und baut die Strecke. Fehler sind für Menschen geschrieben.
@@ -89,57 +134,55 @@ pub fn show(course: Course, sim: &mut SimState, revision: &mut CourseRevision) {
 
 fn receive(
     server: Res<AssetServer>,
-    pending: Res<Pending>,
+    list: Res<Playlist>,
     files: Res<Assets<TrackFile>>,
-    mut trail: ResMut<Trail>,
     mut sim: ResMut<SimState>,
     mut revision: ResMut<CourseRevision>,
 ) {
-    if let [Some(json), Some(png)] = pending.0.each_ref().map(|h| files.get(h)) {
-        match read(&json.0, &png.0) {
-            Ok(course) => {
-                trail.0 = Some(course.clone());
-                show(course, &mut sim, &mut revision);
-                return;
-            }
-            Err(errors) => error!("Trail {START_TRACK} abgelehnt: {}", errors.join(" | ")),
+    match bundled(0, &list, &files, &server) {
+        None => {}
+        Some(Ok(course)) => show(course, &mut sim, &mut revision),
+        Some(Err(error)) => {
+            error!("Trail {} nicht fahrbar: {error}", TRACKS[0]);
+            // Ohne Trail bleibt der eingebaute Testhang.
+            revision.0 += 1;
         }
-    } else if !pending
-        .0
-        .iter()
-        .any(|h| matches!(server.load_state(h), LoadState::Failed(_)))
-    {
-        return;
-    } else {
-        error!("Trail {START_TRACK} fehlt");
     }
-    // Ohne Trail bleibt der eingebaute Testhang.
-    revision.0 += 1;
 }
 
-/// Taste 9 wechselt zwischen Trail und Testhang.
+/// Taste 9 schaltet zur nächsten Strecke.
 #[cfg(feature = "dev")]
-fn toggle_testhang(
+fn next_track(
     keys: Res<ButtonInput<KeyCode>>,
-    trail: Res<Trail>,
-    mut on_testhang: Local<bool>,
-    mut seen: Local<u32>,
+    server: Res<AssetServer>,
+    files: Res<Assets<TrackFile>>,
+    mut list: ResMut<Playlist>,
     mut sim: ResMut<SimState>,
     mut revision: ResMut<CourseRevision>,
 ) {
-    // Ein neu geladener Trail ist immer sofort zu sehen.
-    if revision.0 != *seen {
-        *seen = revision.0;
-        *on_testhang = trail.0.is_none();
-    }
-    if !keys.just_pressed(KeyCode::Digit9) {
+    if revision.0 == 0 || !keys.just_pressed(KeyCode::Digit9) {
         return;
     }
-    let course = match &trail.0 {
-        Some(course) if *on_testhang => course.clone(),
-        _ => sim::track::testhang::build(),
+    let count = TRACKS.len() + 1 + usize::from(list.dropped.is_some());
+    let next = (list.current + 1) % count;
+    let course = if next < TRACKS.len() {
+        match bundled(next, &list, &files, &server) {
+            // Noch nicht geladen: Der nächste Tastendruck versucht es wieder.
+            None => return,
+            Some(Ok(course)) => Some(course),
+            Some(Err(error)) => {
+                error!("Trail {} nicht fahrbar: {error}", TRACKS[next]);
+                None
+            }
+        }
+    } else if next == TRACKS.len() {
+        Some(sim::track::testhang::build())
+    } else {
+        list.dropped.clone()
     };
-    *on_testhang = trail.0.is_some() && !*on_testhang;
-    show(course, &mut sim, &mut revision);
-    *seen = revision.0;
+    list.current = next;
+    if let Some(course) = course {
+        info!("mtb3d: Strecke {}", course.name);
+        show(course, &mut sim, &mut revision);
+    }
 }

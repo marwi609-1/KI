@@ -1,4 +1,4 @@
-//! Prüft den Trail aus Blender und die Fehlermeldungen für nicht fahrbare Änderungen.
+//! Prüft die Trails aus Blender und die Fehlermeldungen für nicht fahrbare Änderungen.
 
 use track::course::Course;
 use track::schema::{FeatureDesc, ShapeDesc, TrailDesc};
@@ -20,6 +20,29 @@ fn errors(change: impl FnOnce(&mut TrailDesc)) -> String {
 
 fn course() -> Course {
     build(&desc(), PNG).unwrap()
+}
+
+/// Alle mitgelieferten Trails.
+fn all() -> Vec<(TrailDesc, Course)> {
+    let files: [(&str, &[u8]); 3] = [
+        (JSON, PNG),
+        (
+            include_str!("../../../content/tracks/flow.json"),
+            include_bytes!("../../../content/tracks/flow.png"),
+        ),
+        (
+            include_str!("../../../content/tracks/steilhang.json"),
+            include_bytes!("../../../content/tracks/steilhang.png"),
+        ),
+    ];
+    files
+        .into_iter()
+        .map(|(json, png)| {
+            let desc = TrailDesc::from_json(json).unwrap();
+            let course = build(&desc, png).unwrap();
+            (desc, course)
+        })
+        .collect()
 }
 
 #[test]
@@ -46,39 +69,44 @@ fn abschnitt_ist_vollstaendig() {
 
 #[test]
 fn gelaende_sticht_nicht_durch_das_band_und_schliesst_am_rand_an() {
-    let c = course();
-    let grid = c.terrain.as_ref().unwrap();
-    let cols = 23;
-    let mut widest = 0.0f32;
-    for mesh in &c.trail {
-        for row in mesh.positions.chunks_exact(cols) {
-            for p in &row[1..cols - 1] {
-                let ground = grid.sample(p[0], p[2]);
-                assert!(ground < p[1] + 0.02, "Gelände {ground} über Band {p:?}");
-            }
-            for p in [row[1], row[cols - 2]] {
-                widest = widest.max(p[1] - grid.sample(p[0], p[2]));
+    for (_, c) in all() {
+        let grid = c.terrain.as_ref().unwrap();
+        let cols = 23;
+        let mut widest = 0.0f32;
+        for mesh in &c.trail {
+            for row in mesh.positions.chunks_exact(cols) {
+                for p in &row[1..cols - 1] {
+                    let ground = grid.sample(p[0], p[2]);
+                    assert!(ground < p[1] + 0.02, "Gelände {ground} über Band {p:?}");
+                }
+                for p in [row[1], row[cols - 2]] {
+                    widest = widest.max(p[1] - grid.sample(p[0], p[2]));
+                }
             }
         }
+        // Die Schürze reicht 1,5 m unter den Rand, so bleibt nirgends ein Spalt offen.
+        assert!(widest < 1.3, "Spalt am Rand {widest} m");
     }
-    // Die Schürze reicht 1,5 m unter den Rand, so bleibt nirgends ein Spalt offen.
-    assert!(widest < 1.3, "Spalt am Rand {widest} m");
 }
 
 #[test]
 fn baeume_stehen_neben_dem_trail_und_auf_dem_boden() {
-    let c = course();
-    let grid = c.terrain.as_ref().unwrap();
-    let set_by_hand = desc().trees.len();
-    assert!(c.trees.len() > 200);
-    for t in &c.trees[set_by_hand..] {
-        let near = c
-            .stations
-            .iter()
-            .map(|s| (s.pos[0] - t.pos[0]).hypot(s.pos[2] - t.pos[2]))
-            .fold(f32::MAX, f32::min);
-        assert!(near > 6.0, "Baum {near} m neben der Mitte");
-        assert!((grid.sample(t.pos[0], t.pos[2]) - t.pos[1]).abs() < 0.5);
+    for (desc, c) in all() {
+        let grid = c.terrain.as_ref().unwrap();
+        let widths = desc.points.iter().map(|p| p.width);
+        let free = widths.fold(f32::MAX, f32::min) * 0.5 + 3.0 + desc.forest.clearance - 0.3;
+        let set_by_hand = desc.trees.len();
+        assert!(c.trees.len() > 200);
+        for t in &c.trees[set_by_hand..] {
+            let near = c
+                .stations
+                .iter()
+                .map(|s| (s.pos[0] - t.pos[0]).hypot(s.pos[2] - t.pos[2]))
+                .fold(f32::MAX, f32::min);
+            // Halbe Breite, 3 m Rand und freier Streifen, abzüglich der groben Abtastung.
+            assert!(near > free, "Baum {near} m neben der Mitte");
+            assert!((grid.sample(t.pos[0], t.pos[2]) - t.pos[1]).abs() < 0.5);
+        }
     }
 }
 

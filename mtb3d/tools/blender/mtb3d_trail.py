@@ -11,6 +11,7 @@ Umrechnung (Blender: X Ost, Y Nord, Z oben -> Spiel: X Ost, Y oben, Z Süd):
 
 Ohne Blender testbar: python3 tools/blender/mtb3d_trail.py --selbsttest
 Ohne Oberfläche:      blender -b mein.blend -P mtb3d_trail.py -- export <Ordner>
+Startszene als Datei: blender -b -P mtb3d_trail.py -- szene flow <Ordner>
 """
 
 bl_info = {
@@ -253,69 +254,194 @@ def build_files(track_id, name, points, features, trees, grid, settings):
     return text.replace(marker, "[\n    " + rows_text + "\n  ]", 1) + "\n", image
 
 
-# --- Startszene: Abschnitt 1 ------------------------------------------------------------------
+# --- Startszenen ------------------------------------------------------------------------------
 
 TERRAIN_X = (-512.0, 512.0)
 TERRAIN_Y = (-128.0, 1408.0)
 TERRAIN_STEP = 4.0
 
-START_PATH = [
-    # (Länge, Drehung in Grad, + = rechts). Beginn im Ursprung, Blick 35 Grad rechts von Nord.
-    (92.0, 0.0),
-    (36.0, -90.0),
-    (104.0, 0.0),
-    (32.0, 110.0),
-    (112.0, 0.0),
-    (32.0, -55.0),
-    (46.0, 0.0),
-    (26.0, -52.0),
-    (74.0, 0.0),
-    (40.0, 100.0),
-    (56.0, 0.0),
-]
-START_HEADING = 35.0
-START_JUMPS = [
-    # (Name, Art, Weg, Maße)
-    ("Wellen", "waves", 40.0, {}),
-    ("Table", "table", 168.0, {}),
-    ("Double", "double", 306.0, {}),
-    ("Drop", "drop", 432.0, {}),
-]
+SCENES = {
+    # path: (Länge, Drehung in Grad, + = rechts), Beginn im Ursprung, heading = Grad rechts von Nord.
+    # ease: Anteil einer Kurve, über den sie sich öffnet und schließt (0 = Kreisbogen).
+    # smooth: Strecke in Metern, über die der Trail die Höhe des Hangs mittelt.
+    # terrain: Gefälle, Höhe der Rücken, der Hügel und der Buckel, Geländestufen (Höhe, Abstand).
+    # width: (Weg, Breite in Metern), dazwischen linear. jumps: (Name, Art, Weg, Maße).
+    # trees: Slalombäume (Weg, Abstand nach rechts). forest: Bäume je 100 m, freier Streifen, Variante.
+    "abschnitt1": {
+        "name": "Abschnitt 1",
+        "heading": 35.0,
+        "ease": 0.0,
+        "smooth": 30.0,
+        "terrain": (0.2, 9.0, 3.5, 0.7, 0.0, 160.0),
+        "path": [
+            (92.0, 0.0),
+            (36.0, -90.0),
+            (104.0, 0.0),
+            (32.0, 110.0),
+            (112.0, 0.0),
+            (32.0, -55.0),
+            (46.0, 0.0),
+            (26.0, -52.0),
+            (74.0, 0.0),
+            (40.0, 100.0),
+            (56.0, 0.0),
+        ],
+        "width": [(0.0, 4.0)],
+        "jumps": [
+            ("Wellen", "waves", 40.0, {}),
+            ("Table", "table", 168.0, {}),
+            ("Double", "double", 306.0, {}),
+            ("Drop", "drop", 432.0, {}),
+        ],
+        "trees": [(496.0, -1.4), (516.0, 1.4), (536.0, -1.4)],
+        "forest": (45.0, 1.5, 7),
+    },
+    # Leicht: breit, gleichmäßiges Gefälle, weite Kurven, alles rollbar.
+    "flow": {
+        "name": "Flowtrail",
+        "heading": 40.0,
+        "ease": 0.3,
+        "smooth": 60.0,
+        "terrain": (0.175, 6.0, 2.5, 0.5, 0.0, 160.0),
+        "path": [
+            (96.0, 0.0),
+            (74.0, -85.0),
+            (84.0, 0.0),
+            (78.0, 95.0),
+            (76.0, 0.0),
+            (56.0, -60.0),
+            (56.0, 60.0),
+            (56.0, -60.0),
+            (96.0, -20.0),
+            (80.0, 85.0),
+            (94.0, 0.0),
+            (72.0, -80.0),
+            (74.0, 0.0),
+            (54.0, 65.0),
+            (54.0, -65.0),
+            (74.0, 75.0),
+            (126.0, 0.0),
+        ],
+        "width": [(0.0, 4.6)],
+        "jumps": [
+            ("Wellen oben", "waves", 42.0, {"height": 0.6, "length": 13.0, "count": 3}),
+            ("Table 1", "table", 194.0, {"height": 0.9, "ramp": 7.0, "top": 4.0, "landing": 13.0}),
+            ("Wellen Mitte", "waves", 344.0, {"height": 0.7, "length": 14.0, "count": 4}),
+            ("Table 2", "table", 612.0, {"height": 1.1, "ramp": 8.0, "top": 5.0, "landing": 14.0}),
+            ("Table 3", "table", 776.0, {"height": 1.0, "ramp": 8.0, "top": 4.0, "landing": 13.0}),
+            ("Table 4", "table", 808.0, {"height": 1.0, "ramp": 8.0, "top": 4.0, "landing": 13.0}),
+            ("Wellen unten", "waves", 926.0, {"height": 0.7, "length": 14.0, "count": 3}),
+            ("Zieltable", "table", 1196.0, {"height": 1.3, "ramp": 9.0, "top": 6.0, "landing": 15.0}),
+        ],
+        "trees": [],
+        "forest": (40.0, 2.0, 11),
+    },
+    # Anspruchsvoll: schmal, steil mit Geländestufen, enge Kehren, Lücken, Drops und Slalom.
+    "steilhang": {
+        "name": "Steilhang",
+        "heading": -30.0,
+        "ease": 0.2,
+        "smooth": 24.0,
+        "terrain": (0.25, 8.0, 2.8, 0.7, 2.0, 170.0),
+        "path": [
+            (90.0, 0.0),
+            (34.0, 95.0),
+            (88.0, 0.0),
+            (30.0, -110.0),
+            (84.0, 0.0),
+            (30.0, 60.0),
+            (28.0, -60.0),
+            (76.0, 45.0),
+            (32.0, 65.0),
+            (92.0, 0.0),
+            (31.0, -105.0),
+            (96.0, 0.0),
+            (34.0, 60.0),
+            (100.0, 0.0),
+            (30.0, 45.0),
+            (64.0, 0.0),
+            (30.0, -95.0),
+            (92.0, 0.0),
+            (32.0, 55.0),
+            (130.0, 0.0),
+        ],
+        "width": [(0.0, 3.6), (60.0, 3.0)],
+        "jumps": [
+            ("Startdrop", "drop", 46.0, {"height": 1.0, "ramp": 7.0}),
+            ("Double 1", "double", 152.0, {"height": 1.4, "ramp": 7.0, "gap": 6.0, "landing": 13.0}),
+            ("Drop 1", "drop", 268.0, {"height": 1.6, "ramp": 9.0}),
+            ("Kuppen", "waves", 394.0, {"height": 0.8, "length": 14.0, "count": 3}),
+            ("Double 2", "double", 530.0, {"height": 1.6, "ramp": 8.0, "gap": 7.0, "landing": 14.0}),
+            ("Table", "table", 648.0, {"height": 1.8, "ramp": 8.0, "top": 8.0, "landing": 15.0}),
+            ("Drop 2", "drop", 1056.0, {"height": 1.8, "ramp": 10.0}),
+            ("Zieldouble", "double", 1156.0, {"height": 1.7, "ramp": 8.0, "gap": 7.0, "landing": 15.0}),
+        ],
+        "trees": [(776.0, -1.1), (794.0, 1.1), (812.0, -1.1), (830.0, 1.1)],
+        "forest": (55.0, 1.0, 23),
+    },
+}
 
 
-def terrain_height(x, y):
-    """Berghang: fällt nach Norden, mit Rücken, Mulden und kleinen Buckeln."""
-    slope = 340.0 - 0.2 * y
-    ridge = 9.0 * math.sin(x * 0.0125 + 0.6) * math.cos(y * 0.0065)
-    hills = 3.5 * math.sin(x * 0.031 + y * 0.012) * math.sin(y * 0.027 + 1.3)
-    bumps = 0.7 * math.sin(x * 0.11 + 0.4) * math.sin(y * 0.093 + 2.0)
-    return slope + ridge + hills + bumps
+def terrain_height(x, y, shape=SCENES["abschnitt1"]["terrain"]):
+    """Berghang: fällt nach Norden, mit Rücken, Mulden, kleinen Buckeln und Stufen."""
+    fall, ridges, hills, bumps, terrace, spacing = shape
+    height = 340.0 - fall * y
+    height += ridges * math.sin(x * 0.0125 + 0.6) * math.cos(y * 0.0065)
+    height += hills * math.sin(x * 0.031 + y * 0.012) * math.sin(y * 0.027 + 1.3)
+    height += bumps * math.sin(x * 0.11 + 0.4) * math.sin(y * 0.093 + 2.0)
+    return height + terrace * math.sin(math.tau * (y + 0.15 * x) / spacing)
 
 
-def start_points():
-    """Kurvenpunkte der Startszene: alle 20 bis 30 m, in Kurven dichter."""
-    x, y, heading = 0.0, 0.0, math.radians(START_HEADING)
+def turn_done(t, ease):
+    """Anteil der Drehung nach dem Anteil t einer Kurve. Am Anfang und Ende dreht sie sanfter."""
+    if ease <= 0.0:
+        return t
+    top = 1.0 / (1.0 - ease)
+    if t < ease:
+        return top * t * t / (2.0 * ease)
+    if t > 1.0 - ease:
+        return 1.0 - top * (1.0 - t) ** 2 / (2.0 * ease)
+    return top * (t - ease / 2.0)
+
+
+def start_points(track_id="abschnitt1"):
+    """Kurvenpunkte einer Startszene: alle 20 bis 30 m, in Kurven dichter."""
+    spec = SCENES[track_id]
+    x, y, heading = 0.0, 0.0, math.radians(spec["heading"])
     line = [(x, y)]
     marks = [0]
-    for length, turn in START_PATH:
+    for length, turn in spec["path"]:
         steps = int(length)
-        for _ in range(steps):
-            heading += math.radians(turn) / steps * 0.5
-            x += math.sin(heading) * length / steps
-            y += math.cos(heading) * length / steps
-            heading += math.radians(turn) / steps * 0.5
+        begin = heading
+        for i in range(steps):
+            here = begin + math.radians(turn) * turn_done((i + 0.5) / steps, spec["ease"])
+            x += math.sin(here) * length / steps
+            y += math.cos(here) * length / steps
             line.append((x, y))
+        heading = begin + math.radians(turn)
         # Zwischenpunkte: Geraden grob, Kurven alle rund 10 m.
         parts = max(1, round(length / (10.0 if turn else 26.0)))
         first = len(line) - 1 - steps
         marks += [first + round(steps * (i + 1) / parts) for i in range(parts)]
-    # Höhe: dem Hang folgen, aber über 30 m geglättet, damit der Trail nicht holpert.
-    raw = [terrain_height(px, py) for px, py in line]
+    # Höhe: dem Hang folgen, aber geglättet, damit der Trail nicht holpert.
+    raw = [terrain_height(px, py, spec["terrain"]) for px, py in line]
+    half = int(spec["smooth"] / 2)
     smooth = []
     for i in range(len(raw)):
-        a, b = max(0, i - 15), min(len(raw), i + 16)
+        # Zu den Enden hin schmaler, aber immer symmetrisch, sonst knickt dort das Gefälle.
+        reach = min(half, i, len(raw) - 1 - i) if spec["ease"] else half
+        a, b = max(0, i - reach), min(len(raw), i + reach + 1)
         smooth.append(sum(raw[a:b]) / (b - a))
     return [(line[i][0], line[i][1], smooth[i]) for i in marks]
+
+
+def width_at(spec, s):
+    """Trailbreite in Metern an der Stelle s."""
+    marks = spec["width"]
+    for (s0, w0), (s1, w1) in zip(marks, marks[1:]):
+        if s < s1:
+            return w0 + (w1 - w0) * max(0.0, (s - s0) / (s1 - s0))
+    return marks[-1][1]
 
 
 def auto_knots(points):
@@ -342,6 +468,13 @@ def selftest():
     assert 550 < info["length"] < 720, info
     assert info["tight"][1] > 10, info
     assert info["steep"][1] < 0.4, info
+    # Auch die anderen Startszenen halten Gefälle, Radius und Gelände ein.
+    for track_id, spec in SCENES.items():
+        line = sample_curve(auto_knots(start_points(track_id)))
+        numbers = analyse(line)
+        assert numbers["tight"][1] > 9 and numbers["steep"][1] < 0.42, (track_id, numbers)
+        assert all(abs(p[0]) < 480 and -100 < p[1] < 1380 for p in line), track_id
+        assert max(s for _, _, s, _ in spec["jumps"]) < numbers["length"], track_id
     # Projektion findet eine bekannte Stelle samt seitlichem Abstand.
     p, q = points[50], points[51]
     n = math.hypot(q[0] - p[0], q[1] - p[1])
@@ -644,8 +777,12 @@ if bpy is not None:
         obj.location = location
         return obj
 
-    def create_start_scene(scene):
-        """Gelände, Trailkurve, Schanzen und Slalombäume von Abschnitt 1."""
+    def create_start_scene(scene, track_id="abschnitt1"):
+        """Gelände, Trailkurve, Schanzen, Slalombäume und Waldwerte einer Startszene."""
+        spec = SCENES[track_id]
+        s = scene.mtb3d
+        s.track_id, s.display_name = track_id, spec["name"]
+        s.trees, s.clearance, s.seed = spec["forest"]
         nx = int((TERRAIN_X[1] - TERRAIN_X[0]) / TERRAIN_STEP) + 1
         ny = int((TERRAIN_Y[1] - TERRAIN_Y[0]) / TERRAIN_STEP) + 1
         verts = []
@@ -653,7 +790,7 @@ if bpy is not None:
             y = TERRAIN_Y[0] + r * TERRAIN_STEP
             for c in range(nx):
                 x = TERRAIN_X[0] + c * TERRAIN_STEP
-                verts.append((x, y, terrain_height(x, y)))
+                verts.append((x, y, terrain_height(x, y, spec["terrain"])))
         faces = [
             (r * nx + c, r * nx + c + 1, (r + 1) * nx + c + 1, (r + 1) * nx + c)
             for r in range(ny - 1)
@@ -683,11 +820,12 @@ if bpy is not None:
         data.resolution_u = 12
         data.bevel_mode = "OBJECT"
         data.bevel_object = section
-        points = start_points()
+        points = start_points(track_id)
         spline = data.splines.new("BEZIER")
         spline.bezier_points.add(len(points) - 1)
-        for p, co in zip(spline.bezier_points, points):
+        for p, co, s in zip(spline.bezier_points, points, distances(points)):
             p.co = co
+            p.radius = width_at(spec, s) / BASE_WIDTH
             p.handle_left_type = p.handle_right_type = "AUTO"
         data.materials.append(material("Trail", (0.75, 0.5, 0.25, 1)))
         trail = bpy.data.objects.new("Trail", data)
@@ -706,11 +844,13 @@ if bpy is not None:
             n = math.hypot(b[0] - a[0], b[1] - a[1])
             return (p[0] + (b[1] - a[1]) / n * side, p[1] - (b[0] - a[0]) / n * side, p[2])
 
-        for name, kind, s, measures in START_JUMPS:
+        for name, kind, s, measures in spec["jumps"]:
             add_jump(scene, name, kind, at(s), measures)
-        for i, s in enumerate((496.0, 516.0, 536.0)):
-            add_tree(scene, at(s, 1.4 if i % 2 else -1.4))
+        for s, side in spec["trees"]:
+            add_tree(scene, at(s, side))
         align(scene, samples)
+        # Ohne Oberfläche stünden die neuen Objekte sonst noch im Nullpunkt.
+        bpy.context.view_layer.update()
         return trail
 
     # --- Bedienung ---
@@ -729,10 +869,11 @@ if bpy is not None:
     class MTB3D_OT_start(Base, bpy.types.Operator):
         bl_idname = "mtb3d.start_scene"
         bl_label = "Startszene anlegen"
-        bl_description = "Gelände, Trailkurve und Schanzen von Abschnitt 1 anlegen"
+        bl_description = "Gelände, Trailkurve und Schanzen eines fertigen Trails anlegen"
+        track: EnumProperty(items=[(key, spec["name"], "") for key, spec in SCENES.items()])
 
         def run(self, context):
-            trail = create_start_scene(context.scene)
+            trail = create_start_scene(context.scene, self.track)
             for area in context.screen.areas if context.screen else []:
                 if area.type == "VIEW_3D":
                     area.spaces.active.clip_end = 5000
@@ -827,7 +968,9 @@ if bpy is not None:
         def draw(self, context):
             s, layout = context.scene.mtb3d, self.layout
             if s.curve is None:
-                layout.operator("mtb3d.start_scene", icon="ADD")
+                layout.label(text="Startszene anlegen:")
+                for key, spec in SCENES.items():
+                    layout.operator("mtb3d.start_scene", text=spec["name"], icon="ADD").track = key
                 layout.label(text="oder eigene Objekte wählen:")
             layout.prop(s, "curve")
             layout.prop(s, "terrain")
@@ -894,12 +1037,22 @@ def main():
     if bpy is None:
         print(__doc__)
         return
+    args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if args[:1] == ["szene"]:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
     register()
-    if "--" in sys.argv:
-        args = sys.argv[sys.argv.index("--") + 1 :]
+    if args:
         if args[:1] == ["export"] and len(args) == 2:
             lines, problems = export(bpy.context.scene, bpy.context, args[1])
             print("\n".join([f"ACHTUNG: {p}" for p in problems] + lines))
+        elif args[:1] == ["szene"] and len(args) == 3 and args[1] in SCENES:
+            create_start_scene(bpy.context.scene, args[1])
+            lines, problems = export(bpy.context.scene, bpy.context, args[2])
+            print("\n".join([f"ACHTUNG: {p}" for p in problems] + lines))
+        # Das Python-Modul bpy 4.2 stürzt beim Aufräumen ab, sobald eine Klasse Rückrufe hat.
+        # Hier ist alles geschrieben, deshalb ohne Aufräumen beenden.
+        sys.stdout.flush()
+        os._exit(0)
 
 
 if __name__ == "__main__":

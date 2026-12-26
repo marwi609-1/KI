@@ -98,9 +98,17 @@ try {
       await page.waitForTimeout(1_600);
       await shot(`04-checkpoint-${i}`);
     }
-    await page.keyboard.press("Digit9");
-    await page.waitForTimeout(1_500);
-    await shot("04-testhang");
+    // Alle Strecken durchschalten, je zwei Blicke. Danach läuft der Testhang.
+    for (const name of ["Flowtrail", "Steilhang", "Testhang"]) {
+      const shown = waitLog(`Strecke ${name}`, 10_000);
+      await page.keyboard.press("Digit9");
+      await shown;
+      await page.waitForTimeout(1_500);
+      await shot(`05-${name.toLowerCase()}`);
+      await page.keyboard.press("Digit5");
+      await page.waitForTimeout(1_600);
+      await shot(`05-${name.toLowerCase()}-5`);
+    }
 
     // Dateien ins Fenster ziehen, wie nach einem Export aus Blender.
     const dropTrail = async (breakIt) => {
@@ -120,9 +128,9 @@ try {
       await page.waitForTimeout(1_500);
     };
     await dropTrail(true);
-    await shot("05-trail-abgelehnt");
+    await shot("06-trail-abgelehnt");
     await dropTrail(false);
-    await shot("05-trail-uebernommen");
+    await shot("06-trail-uebernommen");
     await page.keyboard.press("Enter");
   }
   if (bench) {
@@ -130,7 +138,7 @@ try {
     await page.keyboard.press("F6");
     await done;
     await page.waitForTimeout(1_000);
-    await shot("06-messung");
+    await shot("07-messung");
   }
 } catch (err) {
   failed = true;

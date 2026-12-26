@@ -88,6 +88,9 @@ def main():
         ground = addon.terrain_height(points[7].co.x, points[7].co.y)
         assert abs(points[7].co.z - ground) < 0.5, (points[7].co.z, ground)
     print("Blender-Test OK")
+    # Das Python-Modul bpy 4.2 stürzt beim Aufräumen ab (siehe Add-on, main).
+    sys.stdout.flush()
+    os._exit(0)
 
 
 main()

@@ -166,6 +166,31 @@ impl HeightGrid {
                 self.heights[i] = before + sum / weights * strength;
             }
         }
+        self.clear_band(trail);
+    }
+
+    /// Zwischen zwei Gitterpunkten läuft das Gelände gerade. In steilen, engen Kurven kann es
+    /// dadurch über das Band ragen, dort wird es genau um den Überstand abgesenkt.
+    fn clear_band(&mut self, trail: &[Row]) {
+        for row in trail {
+            let (sin, cos) = row.heading.sin_cos();
+            let flat = Row {
+                feature: 0.0,
+                ..*row
+            };
+            for k in -20..=20 {
+                let u = row.profile.band * k as f32 / 20.0;
+                let (x, z) = (row.x + cos * u, row.z - sin * u);
+                let above = self.sample(x, z) - (row.base + cross_section(&flat, u) - 0.02);
+                if above > 0.0 {
+                    let c = ((x - self.origin[0]) / self.cell) as usize;
+                    let r = ((z - self.origin[1]) / self.cell) as usize;
+                    for i in [0, 1, self.cols, self.cols + 1] {
+                        self.heights[r * self.cols + c + i] -= above;
+                    }
+                }
+            }
+        }
     }
 
     /// Gitterzeilen oder -spalten im Umkreis `reach` um `at`.

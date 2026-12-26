@@ -11,6 +11,9 @@ const SPEEDS: [f32; 3] = [8.0, 11.0, 14.0];
 /// So weit vor der Kante beginnt ein Sprungversuch, in Metern.
 const RUN_UP: f32 = 12.0;
 
+/// So weit ist die Bikemitte hinter der Kante, wenn das Hinterrad sie sicher verlassen hat.
+const REAR_CLEAR: f32 = 1.0;
+
 /// Ein Sprungversuch.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct JumpRun {
@@ -116,7 +119,8 @@ fn try_jump(sim: &mut Sim, lip: f32, until: f32, speed: f32) -> JumpRun {
         let at = sim.progress().0;
         let state = sim.state();
         run.crash = state.crash;
-        if first_contact.is_none() && state.grounded && at > lip + 0.5 {
+        // Erst zählen, wenn auch das Hinterrad über die Kante ist.
+        if first_contact.is_none() && state.grounded && at > lip + REAR_CLEAR {
             first_contact = Some(at);
             run.distance = at - lip;
             // Ohne Flug ist das Bike über die Kante gerollt.
