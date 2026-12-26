@@ -134,6 +134,32 @@ pub struct Rock {
     pub look: f32,
 }
 
+/// Gras und Farn neben dem Trail, nur Darstellung.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Plant {
+    pub kind: PlantKind,
+    /// Nächste Stelle des Trails.
+    pub s: f32,
+    /// Fußpunkt.
+    pub pos: [f32; 3],
+    /// Normale des Bodens.
+    pub up: [f32; 3],
+    pub yaw: f32,
+    /// Maßstab, 1 = Größe des Modells.
+    pub size: f32,
+    /// Zufallswert 0..1 für Form und Farbe.
+    pub look: f32,
+    /// Helligkeit des Bodens an dieser Stelle, unter Bäumen kleiner als 1.
+    pub light: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlantKind {
+    Grass,
+    DryGrass,
+    Fern,
+}
+
 /// Ein Hindernis auf dem Trail, für die Sprungprüfung.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Jump {
@@ -165,6 +191,7 @@ pub struct Course {
     pub jumps: Vec<Jump>,
     pub trees: Vec<Tree>,
     pub rocks: Vec<Rock>,
+    pub plants: Vec<Plant>,
     pub checkpoints: Vec<Checkpoint>,
     pub length: f32,
     /// Zielbereich. Der Testhang hat keinen.
@@ -175,7 +202,7 @@ pub struct Course {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Profile {
     /// Hindernisse haben bis zum ersten Wert volle Höhe und enden beim zweiten.
-    feature: (f32, f32),
+    pub feature: (f32, f32),
     /// Ab hier ist der Rand leicht hochgezogen.
     rise: f32,
     /// Ende des Bands.
@@ -727,6 +754,7 @@ impl Course {
             hill: vec![hill_mesh(&rows)],
             trees: plant_trees(&rows, segments),
             rocks: Vec::new(),
+            plants: Vec::new(),
             checkpoints: Vec::new(),
             terrain: None,
             jumps: Vec::new(),

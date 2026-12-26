@@ -1,6 +1,6 @@
 //! Szene: Strecke mit Bodentextur, Himmel, Sonne, Nebel und der Ladevorgang.
 //!
-//! Der Boden mischt vier Texturen nach den Anteilen aus `track`. Bäume und Felsen: `nature.rs`.
+//! Der Boden mischt vier Texturen nach den Anteilen aus `track`. Bäume, Felsen und Gras: `nature.rs`.
 
 use bevy::asset::{LoadState, RenderAssetUsages};
 use bevy::ecs::system::SystemParam;
@@ -82,6 +82,8 @@ pub struct Variant {
     pub name: &'static str,
     /// Nahe Bäume mit einzelnen Ästen statt überall mit gekreuzten Bildern.
     pub detailed_trees: bool,
+    /// Gras und Farn.
+    pub plants: bool,
     pub shadows: bool,
     pub bloom: bool,
 }
@@ -89,12 +91,13 @@ pub struct Variant {
 const BASE: Variant = Variant {
     name: "Referenz: alles an",
     detailed_trees: true,
+    plants: true,
     shadows: true,
     bloom: true,
 };
 
 impl Variant {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         BASE,
         Self {
             name: "ohne Schatten",
@@ -109,6 +112,11 @@ impl Variant {
         Self {
             name: "einfache Bäume",
             detailed_trees: false,
+            ..BASE
+        },
+        Self {
+            name: "ohne Gras",
+            plants: false,
             ..BASE
         },
     ];
@@ -313,6 +321,7 @@ fn finish_loading(
     let nature = nature::prepare(
         &nature_files,
         &mut images,
+        &meshes,
         &models.files,
         &models.meshes,
         &mut materials,

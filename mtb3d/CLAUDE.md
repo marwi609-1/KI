@@ -17,7 +17,7 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 4. Keine Strecken- oder Bikewerte im Code, sondern unter `content/`. Ausnahmen: der Testhang als Test-Fixture (`track/src/testhang.rs`) und der Zielbereich, den jeder Trail automatisch bekommt (`track/src/finish.rs`).
 5. Entwicklerwerkzeuge nur hinter dem Feature `dev` der Crate `game`.
 6. Code aus `trucks/` wird kopiert, nie importiert.
-7. Flächen in der Welt nutzen `TrailMaterial`, der Boden `GroundMaterial` (beide `game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden. Bäume, Felsen und Ziel teilen sich dieselbe Shaderfassung.
+7. Flächen in der Welt nutzen `TrailMaterial`, der Boden `GroundMaterial` (beide `game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden. Bäume, Felsen, Gras und Ziel teilen sich dieselbe Shaderfassung.
 
 ## Konventionen
 

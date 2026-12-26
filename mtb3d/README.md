@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 3 (Grafik). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Boden, Licht, Himmel, Bäume, Felsen, Lenker und Arme sind gestaltet, es fehlt noch Gras. Vor der Fahrt zeigt ein Titelbild mit Musik die drei Trails zur Auswahl. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 3 (Grafik). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Boden, Licht, Himmel, Bäume, Felsen, Gras, Lenker und Arme sind gestaltet. Vor der Fahrt zeigt ein Titelbild mit Musik die drei Trails zur Auswahl. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
@@ -17,7 +17,7 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
 | `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Musik und Titelbild liegen nicht im Repo (siehe `PLAN.md`), ohne sie läuft das Spiel ohne Musik und zeigt den Namen als Text |
 | `tools/signs/` | Zeichnet Zielbanner, Banden und Flaggen mit dem Spielnamen |
-| `tools/nature/` | Baut Bäume und Felsen samt Textur aus Poly-Haven-Modellen |
+| `tools/nature/` | Baut Bäume, Felsen, Gras und Farn samt Texturen aus Poly-Haven-Modellen |
 | `tools/textures/` | Baut die Bodentexturen aus vier Poly-Haven-Texturen |
 | `web/`, `e2e/` | Einstiegsseite, Browser-Smoke-Test, Größenprüfung |
 

@@ -189,6 +189,13 @@ pub struct ForestDesc {
     /// Felsen je 100 m Trail, kleine und große zusammen.
     #[serde(default = "rocks")]
     pub rocks_per_100m: f32,
+    /// Grasbüschel und Farne je 100 m Trail.
+    #[serde(default = "plants")]
+    pub plants_per_100m: f32,
+}
+
+fn plants() -> f32 {
+    1100.0
 }
 
 fn rocks() -> f32 {
@@ -203,6 +210,7 @@ impl Default for ForestDesc {
             clearance: 1.5,
             depth: 55.0,
             rocks_per_100m: rocks(),
+            plants_per_100m: plants(),
         }
     }
 }
@@ -267,6 +275,8 @@ impl TrailDesc {
         if !(0.0..=200.0).contains(&f.per_100m)
             || !(0.0..=50.0).contains(&f.clearance)
             || !(1.0..=200.0).contains(&f.depth)
+            || !(0.0..=200.0).contains(&f.rocks_per_100m)
+            || !(0.0..=3000.0).contains(&f.plants_per_100m)
         {
             errors.push("Wald: Werte unzulässig".into());
         }

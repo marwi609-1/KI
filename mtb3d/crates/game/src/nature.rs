@@ -1,13 +1,20 @@
-//! Bäume und Felsen: Modelle laden und an die Stellen aus `track` setzen.
+//! Bäume, Felsen, Gras und Farn: Modelle laden und an die Stellen aus `track` setzen.
 //!
-//! Alle Modelle kommen aus einer Datei und teilen sich ein Material mit einer Textur
-//! (`tools/nature/bake_nature.py`). Nahe Bäume haben einzelne Äste, ferne sind ein Bild auf drei
-//! gekreuzten Flächen.
+//! Alle Modelle kommen aus einer Datei (`tools/nature/bake_nature.py`). Bäume und Felsen teilen
+//! sich ein Material mit einer Textur. Nahe Bäume haben einzelne Äste, ferne sind ein Bild auf
+//! drei gekreuzten Flächen. Gras und Farn haben eine eigene Textur, aber dieselbe Shaderfassung.
+//! Tausende Büschel einzeln zu zeichnen wäre zu langsam, deshalb verschmelzen sie stückweise.
 
+use std::collections::BTreeMap;
+
+use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::VisibilityRange;
 use bevy::gltf::{Gltf, GltfMesh};
 use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
+use bevy::light::NotShadowCaster;
+use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
+use sim::track::course::{Course, Plant, PlantKind};
 
 use crate::look::{TrailMaterial, trail_material};
 use crate::mips;
@@ -46,22 +53,31 @@ const ALPHA_CUTOFF: f32 = 0.4;
 const TRANSLUCENCY: f32 = 0.6;
 /// Die Bilder der Äste enthalten schon Schatten, das gleicht der Faktor aus.
 const BRIGHTNESS: f32 = 1.35;
+/// Dasselbe für Gras und Farn.
+const PLANT_BRIGHTNESS: f32 = 1.9;
+/// Farn wächst im Schatten und ist dunkler als Gras.
+const FERN_BRIGHTNESS: f32 = 0.5;
+/// Alle Pflanzen auf so vielen Metern Trail bilden ein Netz. Jedes Netz kostet Zeit, auch wenn es
+/// nicht zu sehen ist: 1000 Netze sind auf dem Homeserver 8 ms je Bild.
+const PLANT_PIECE: f32 = 30.0;
+/// Je eine Hälfte der Pflanzen ist bis zu dieser Entfernung zu sehen, in Metern bis zur Mitte des
+/// Stücks. So wird das Gras nach hinten dünner, statt an einer Linie aufzuhören.
+const PLANT_RANGES: [f32; 2] = [50.0, 80.0];
 
 /// Dateien, auf die der Ladebildschirm wartet.
 #[derive(Resource)]
 pub struct NatureFiles {
-    color: Handle<Image>,
-    alpha: Handle<Image>,
+    /// Farbe und Alpha für Bäume und Felsen, dann für Gras und Farn.
+    textures: [[Handle<Image>; 2]; 2],
     models: Handle<Gltf>,
 }
 
 impl NatureFiles {
-    pub fn handles(&self) -> [UntypedHandle; 3] {
-        [
-            self.color.clone().untyped(),
-            self.alpha.clone().untyped(),
-            self.models.clone().untyped(),
-        ]
+    pub fn handles(&self) -> impl Iterator<Item = UntypedHandle> {
+        let images = self.textures.iter().flatten();
+        images
+            .map(|h| h.clone().untyped())
+            .chain([self.models.clone().untyped()])
     }
 }
 
@@ -72,26 +88,44 @@ pub struct NatureModels {
     trees: Vec<[Handle<Mesh>; 2]>,
     rocks: Vec<Handle<Mesh>>,
     material: Handle<TrailMaterial>,
+    grass: Vec<Shape>,
+    ferns: Vec<Shape>,
+    plant_material: Handle<TrailMaterial>,
+}
+
+/// Netz einer Pflanze zum Verschmelzen.
+#[derive(Clone, Default)]
+struct Shape {
+    positions: Vec<Vec3>,
+    normals: Vec<Vec3>,
+    uvs: Vec<[f32; 2]>,
+    colors: Vec<[f32; 4]>,
+    indices: Vec<u32>,
 }
 
 #[derive(Component)]
 struct NatureObject;
 
 fn load(mut commands: Commands, assets: Res<AssetServer>) {
+    let textures = ["nature", "grass"].map(|name| {
+        [
+            assets
+                .load_builder()
+                .with_settings(|s: &mut ImageLoaderSettings| {
+                    s.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
+                        anisotropy_clamp: 4,
+                        ..ImageSamplerDescriptor::linear()
+                    });
+                })
+                .load(format!("textures/{name}_color.jpg")),
+            assets
+                .load_builder()
+                .with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = false)
+                .load(format!("textures/{name}_alpha.jpg")),
+        ]
+    });
     commands.insert_resource(NatureFiles {
-        color: assets
-            .load_builder()
-            .with_settings(|s: &mut ImageLoaderSettings| {
-                s.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
-                    anisotropy_clamp: 4,
-                    ..ImageSamplerDescriptor::linear()
-                });
-            })
-            .load("textures/nature_color.jpg"),
-        alpha: assets
-            .load_builder()
-            .with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = false)
-            .load("textures/nature_alpha.jpg"),
+        textures,
         models: assets.load("models/nature.glb"),
     });
 }
@@ -101,6 +135,7 @@ fn load(mut commands: Commands, assets: Res<AssetServer>) {
 pub fn prepare(
     files: &NatureFiles,
     images: &mut Assets<Image>,
+    meshes: &Assets<Mesh>,
     gltfs: &Assets<Gltf>,
     gltf_meshes: &Assets<GltfMesh>,
     materials: &mut Assets<TrailMaterial>,
@@ -114,18 +149,38 @@ pub fn prepare(
         .map_while(|i| Some([mesh(format!("tree_{i}"))?, mesh(format!("far_{i}"))?]))
         .collect();
     let rocks: Vec<_> = (0..).map_while(|i| mesh(format!("rock_{i}"))).collect();
-    if trees.is_empty() || rocks.is_empty() {
+    let shapes = |kind: &str| -> Vec<Shape> {
+        (0..)
+            .map_while(|i| Shape::read(meshes.get(&mesh(format!("{kind}_{i}"))?)?))
+            .collect()
+    };
+    let (grass, ferns) = (shapes("grass"), shapes("fern"));
+    if trees.is_empty() || rocks.is_empty() || grass.len() < 2 || ferns.is_empty() {
         return None;
     }
 
-    let alpha = images.remove(&files.alpha)?;
-    let mut color = images.get_mut(&files.color)?;
-    if !add_alpha(&mut color, &alpha) || !mips::generate_masked(&mut color, ALPHA_CUTOFF) {
-        return None;
+    for [color, alpha] in &files.textures {
+        let alpha = images.remove(alpha)?;
+        let mut color = images.get_mut(color)?;
+        if !add_alpha(&mut color, &alpha) || !mips::generate_masked(&mut color, ALPHA_CUTOFF) {
+            return None;
+        }
     }
-    let material = materials.add(trail_material(StandardMaterial {
-        base_color: Color::linear_rgb(BRIGHTNESS, BRIGHTNESS, BRIGHTNESS),
-        base_color_texture: Some(files.color.clone()),
+    let [nature, plants] = &files.textures;
+    Some(NatureModels {
+        trees,
+        rocks,
+        material: materials.add(leaf_material(&nature[0], BRIGHTNESS)),
+        grass,
+        ferns,
+        plant_material: materials.add(leaf_material(&plants[0], PLANT_BRIGHTNESS)),
+    })
+}
+
+fn leaf_material(texture: &Handle<Image>, brightness: f32) -> TrailMaterial {
+    trail_material(StandardMaterial {
+        base_color: Color::linear_rgb(brightness, brightness, brightness),
+        base_color_texture: Some(texture.clone()),
         alpha_mode: AlphaMode::Mask(ALPHA_CUTOFF),
         double_sided: true,
         cull_mode: None,
@@ -135,12 +190,72 @@ pub fn prepare(
         // Der Shader liest hier das Durchscheinen, siehe `trail.wesl`.
         thickness: TRANSLUCENCY,
         ..default()
-    }));
-    Some(NatureModels {
-        trees,
-        rocks,
-        material,
     })
+}
+
+impl Shape {
+    fn read(mesh: &Mesh) -> Option<Self> {
+        use VertexAttributeValues::{Float32x2, Float32x3, Float32x4};
+        let vectors = |attribute| match mesh.attribute(attribute) {
+            Some(Float32x3(v)) => Some(v.iter().map(|v| Vec3::from_array(*v)).collect()),
+            _ => None,
+        };
+        Some(Self {
+            positions: vectors(Mesh::ATTRIBUTE_POSITION)?,
+            normals: vectors(Mesh::ATTRIBUTE_NORMAL)?,
+            uvs: match mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
+                Some(Float32x2(v)) => v.clone(),
+                _ => return None,
+            },
+            colors: match mesh.attribute(Mesh::ATTRIBUTE_COLOR) {
+                Some(Float32x4(v)) => v.clone(),
+                _ => return None,
+            },
+            indices: mesh.indices()?.iter().map(|i| i as u32).collect(),
+        })
+    }
+
+    /// Hängt eine Pflanze an. `origin` ist die Mitte des Stücks.
+    fn append(&mut self, model: &Self, plant: &Plant, origin: Vec3) {
+        // Am Hang neigt sich die Pflanze nur halb mit, sie wächst nach oben.
+        let up = (Vec3::from_array(plant.up) + Vec3::Y).normalize();
+        let turn = Quat::from_rotation_arc(Vec3::Y, up) * Quat::from_rotation_y(plant.yaw);
+        let foot = Vec3::from_array(plant.pos) - origin;
+        // Von frischem Grün bis leicht vergilbt.
+        let warm = (plant.look * 7.3).fract();
+        let light = plant.light * (0.85 + 0.3 * (plant.look * 3.1).fract());
+        let light = if plant.kind == PlantKind::Fern {
+            light * FERN_BRIGHTNESS
+        } else {
+            light
+        };
+        let tint = Vec3::new(0.85 + 0.35 * warm, 1.0, 0.9 - 0.2 * warm) * light;
+        let first = self.positions.len() as u32;
+        let positions = model.positions.iter();
+        self.positions
+            .extend(positions.map(|p| foot + turn * (p * plant.size)));
+        self.normals.extend(model.normals.iter().map(|n| turn * n));
+        self.uvs.extend_from_slice(&model.uvs);
+        self.colors.extend(
+            model
+                .colors
+                .iter()
+                .map(|[r, g, b, a]| [r * tint.x, g * tint.y, b * tint.z, *a]),
+        );
+        self.indices.extend(model.indices.iter().map(|i| first + i));
+    }
+
+    fn into_mesh(self) -> Mesh {
+        Mesh::new(
+            PrimitiveTopology::TriangleList,
+            RenderAssetUsages::RENDER_WORLD,
+        )
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.normals)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.uvs)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colors)
+        .with_inserted_indices(Indices::U32(self.indices))
+    }
 }
 
 /// Schreibt die Helligkeit von `alpha` in den Alphakanal. Das Bild deckt nur den linken Teil ab.
@@ -177,10 +292,24 @@ fn plant(
     models: Res<NatureModels>,
     variant: Res<Variant>,
     sim: Res<SimState>,
+    mut meshes: ResMut<Assets<Mesh>>,
     old: Query<Entity, With<NatureObject>>,
 ) {
     for entity in &old {
         commands.entity(entity).despawn();
+    }
+    let course = sim.0.course();
+    if variant.plants {
+        for (mesh, center, range) in plant_pieces(course, &models) {
+            commands.spawn((
+                NatureObject,
+                Mesh3d(meshes.add(mesh)),
+                MeshMaterial3d(models.plant_material.clone()),
+                Transform::from_translation(center),
+                VisibilityRange::abrupt(0.0, range),
+                NotShadowCaster,
+            ));
+        }
     }
     let mut spawn = |mesh: &Handle<Mesh>, place: Transform, from: f32, to: f32| {
         commands.spawn((
@@ -191,7 +320,6 @@ fn plant(
             VisibilityRange::abrupt(from, to),
         ));
     };
-    let course = sim.0.course();
     for tree in &course.trees {
         // Die Drehung ist zufällig verteilt und bestimmt hier auch die Baumart.
         let kind = (tree.yaw * 100.0).abs() as usize % models.trees.len();
@@ -220,4 +348,35 @@ fn plant(
         .with_scale(Vec3::splat(rock.size));
         spawn(&models.rocks[kind], place, 0.0, range);
     }
+}
+
+/// Verschmilzt alle Pflanzen eines Trailstücks mit derselben Sichtweite. Liefert Netz, Mitte und
+/// Sichtweite.
+fn plant_pieces(course: &Course, models: &NatureModels) -> impl Iterator<Item = (Mesh, Vec3, f32)> {
+    let mut pieces: BTreeMap<(usize, usize), (Vec3, Shape)> = BTreeMap::new();
+    for (i, plant) in course.plants.iter().enumerate() {
+        let piece = (plant.s / PLANT_PIECE) as usize;
+        // Farne sind groß und fallen auf, sie bleiben am längsten.
+        let layer = if plant.kind == PlantKind::Fern {
+            1
+        } else {
+            i % 2
+        };
+        let (center, shape) = pieces.entry((piece, layer)).or_insert_with(|| {
+            let middle = course.at((piece as f32 + 0.5) * PLANT_PIECE);
+            (Vec3::from_array(middle.pos), Shape::default())
+        });
+        let pick = |models: &[Shape]| ((plant.look * 97.0) as usize) % models.len();
+        let model = match plant.kind {
+            PlantKind::Fern => &models.ferns[pick(&models.ferns)],
+            PlantKind::DryGrass => &models.grass[1],
+            // Bild 1 ist das trockene Gras.
+            PlantKind::Grass if pick(&models.grass) == 1 => &models.grass[0],
+            PlantKind::Grass => &models.grass[pick(&models.grass)],
+        };
+        shape.append(model, plant, *center);
+    }
+    pieces
+        .into_iter()
+        .map(|((_, layer), (center, shape))| (shape.into_mesh(), center, PLANT_RANGES[layer]))
 }

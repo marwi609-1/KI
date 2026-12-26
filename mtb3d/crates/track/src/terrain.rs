@@ -210,8 +210,7 @@ impl HeightGrid {
     }
 
     /// Netze für die Darstellung, nur in Sichtweite des Trails.
-    pub(crate) fn meshes(&self, trail: &[Row], trees: &[Tree]) -> Vec<SurfaceMesh> {
-        let shade = self.tree_shade(trees);
+    pub(crate) fn meshes(&self, trail: &[Row], shade: &[f32]) -> Vec<SurfaceMesh> {
         let mut out = Vec::new();
         for r0 in (0..self.rows - 1).step_by(CHUNK) {
             for c0 in (0..self.cols - 1).step_by(CHUNK) {
@@ -221,7 +220,7 @@ impl HeightGrid {
                     d2 < DRAW_DISTANCE * DRAW_DISTANCE
                 });
                 if visible {
-                    out.push(self.chunk(c0, r0, &shade));
+                    out.push(self.chunk(c0, r0, shade));
                 }
             }
         }
@@ -229,7 +228,7 @@ impl HeightGrid {
     }
 
     /// Wie nah an einem Baum jeder Gitterpunkt liegt: 1 am Stamm, 0 außerhalb der Krone.
-    fn tree_shade(&self, trees: &[Tree]) -> Vec<f32> {
+    pub(crate) fn tree_shade(&self, trees: &[Tree]) -> Vec<f32> {
         let mut shade = vec![0.0f32; self.heights.len()];
         for tree in trees {
             let reach = tree.height * 0.4;
@@ -243,6 +242,14 @@ impl HeightGrid {
             }
         }
         shade
+    }
+
+    /// Index des nächsten Gitterpunkts, etwa für Werte aus [`Self::tree_shade`].
+    pub(crate) fn nearest_index(&self, x: f32, z: f32) -> usize {
+        let index = |v: f32, axis: usize, count: usize| {
+            (((v - self.origin[axis]) / self.cell).round().max(0.0) as usize).min(count - 1)
+        };
+        index(z, 1, self.rows) * self.cols + index(x, 0, self.cols)
     }
 
     fn chunk(&self, c0: usize, r0: usize, shade: &[f32]) -> SurfaceMesh {

@@ -1,6 +1,6 @@
 //! Prüft die Trails aus Blender und die Fehlermeldungen für nicht fahrbare Änderungen.
 
-use track::course::Course;
+use track::course::{Course, PlantKind};
 use track::schema::{FeatureDesc, ShapeDesc, TrailDesc};
 use track::trail::build;
 
@@ -140,6 +140,38 @@ fn felsen_liegen_neben_dem_trail() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn gras_waechst_neben_der_fahrspur() {
+    for (desc, c) in all() {
+        let grid = c.terrain.as_ref().unwrap();
+        assert!(c.plants.len() > 5000, "{}: {}", desc.id, c.plants.len());
+        for kind in [PlantKind::Grass, PlantKind::DryGrass, PlantKind::Fern] {
+            assert!(c.plants.iter().any(|p| p.kind == kind), "{kind:?} fehlt");
+        }
+        let narrowest = desc.points.iter().map(|p| p.width).fold(f32::MAX, f32::min);
+        for p in &c.plants {
+            let [x, y, z] = p.pos;
+            let near = c
+                .stations
+                .iter()
+                .map(|s| (s.pos[0] - x).hypot(s.pos[2] - z))
+                .fold(f32::MAX, f32::min);
+            assert!(near > narrowest * 0.5, "{} auf der Fahrspur", desc.id);
+            // Auf dem Band liegt das Gelände tiefer, in Steilkurven bis zu mehreren Metern.
+            assert!(y > grid.sample(x, z) - 0.3, "{} im Boden", desc.id);
+            assert!((p.up[0].hypot(p.up[2]).hypot(p.up[1]) - 1.0).abs() < 1e-3);
+        }
+        let mut without = desc.clone();
+        without.forest.plants_per_100m = 0.0;
+        let png: &[u8] = match desc.id.as_str() {
+            "flow" => include_bytes!("../../../content/tracks/flow.png"),
+            "steilhang" => include_bytes!("../../../content/tracks/steilhang.png"),
+            _ => PNG,
+        };
+        assert!(build(&without, png).unwrap().plants.is_empty());
     }
 }
 

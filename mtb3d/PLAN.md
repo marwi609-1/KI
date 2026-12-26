@@ -372,7 +372,32 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - Rund 30.000 Dreiecke in sechs Netzen, ein Material mit Farbe, Normalen und Abschattung. Es ersetzt die frühere Shaderfassung der Platzhalter. Download: 2,7 MB. Die Ladezeit für Mipmaps steigt auf dem Server von 0,44 auf 0,68 s.
   - Bildrate auf dem Server (Release, 2547 × 1145) wie vorher: Abschnitt 1 rund 44,5 FPS (95 %: 26 bis 27 ms, alter Stand im Wechsel gemessen: 25 bis 26 ms), Flowtrail 38,4 FPS (29,5 ms), Steilhang 39,4 FPS (28,8 ms). Einzelne Läufe lagen bei 95 % bis 46 ms, auch ohne Lenker oder Rad. Vermutlich nutzte dabei etwas anderes auf dem Server die Grafikkarte mit.
   - Finger und Bremshebel bewegen sich beim Bremsen noch nicht. Von Marco als realistisch genug abgenommen (26.12.2026).
-- [ ] Gras.
+- [x] **Gras und Farn** (26.12.2026), Vorlagen von Poly Haven (CC0), umgebaut mit `tools/nature/bake_nature.py`:
+  - Grünes und trockenes Gras auf je drei Flächen, dazu zwei Farne aus gebogenen Wedeln. Eigene kleine Textur, aber Material und Shaderfassung der Bäume. Download: 0,2 MB.
+  - `track` lässt Gruppen bis 20 m neben der Fahrspur wachsen, nah am Trail am dichtesten: Gras auf Moos, trockenes Gras im Laub, Farn im Schatten der Bäume. Fahrspur, Schanzen und die Wände der Steilkurven bleiben frei. Menge je Trail einstellbar (`plants_per_100m`, sonst 1100). Bäume und Felsen stehen unverändert.
+  - Nur Darstellung: kein Hindernis, kein eigener Schatten, bewegt sich nicht im Wind.
+  - Bildrate auf dem Server (Release, 2547 × 1145), mit und ohne Gras in derselben Messfahrt. Bei Abschnitt 1 schwankte die Messung stark, auch ohne Gras:
+
+  | Trail | FPS ohne Gras | FPS mit Gras | 95 % ohne | 95 % mit |
+  |---|---|---|---|---|
+  | Abschnitt 1 | 41,8 | 40,3 | 42,0 ms | 36,5 ms |
+  | Flowtrail | 40,1 | 36,7 | 26,9 ms | 29,6 ms |
+  | Steilhang | 39,6 | 34,5 | 27,8 ms | 34,4 ms |
+
+  - Die erste Fassung kostete 11 bis 14 FPS. Ursache waren nicht die Pflanzen, sondern 993 einzelne Netze: Jedes kostet Zeit, auch unsichtbar. Jetzt bildet das Gras von 30 m Trail zusammen zwei Netze. Zum Prüfen, falls der Steilhang auf dem Laptop zu langsam bleibt: auch das Gelände in weniger Netze teilen.
+  - Die Messfahrt (F6) hat dafür die Stufe „ohne Gras“ und dauert knapp eine Minute.
+  - Messung Laptop mit Gras (26.12.2026, GTX 1650, 2547 × 1145):
+
+  | Einstellung | Flowtrail | Steilhang |
+  |---|---|---|
+  | alles an | 60,0 FPS, 95 %: 18,0 ms | **54,9 FPS, 95 %: 20,2 ms** |
+  | ohne Schatten | 60,0 | 56,8 |
+  | ohne Bloom | 60,0 | 53,7 |
+  | einfache Bäume | 58,1 | 43,1 |
+  | ohne Gras | 54,3 | 34,0 |
+
+  - Beide liegen über der Grenze von 50 FPS. Die Werte sinken aber wieder im Lauf der Messfahrt, obwohl die letzten Stufen weniger zeichnen. Auf dem Server gibt es das nicht. Wahrscheinlich drosselt der Laptop bei Wärme oder im Akkubetrieb.
+  - [ ] Urteil von Marco zum Aussehen des Grases.
 
 ### Phase 4: Ganzer Trail, Zeitfahren und HUD
 

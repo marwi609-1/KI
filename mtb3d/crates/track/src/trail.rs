@@ -3,8 +3,8 @@
 use std::f32::consts::{PI, TAU};
 
 use crate::course::{
-    Checkpoint, Column, Course, DS, Feature, Jump, Lcg, Profile, Rock, Row, Tree, cross_section,
-    smoothstep, split_rows, stations, trail_mesh,
+    Checkpoint, Column, Course, DS, Feature, Jump, Lcg, Plant, PlantKind, Profile, Rock, Row, Tree,
+    cross_section, forest_floor, smoothstep, split_rows, stations, trail_mesh,
 };
 use crate::finish::{self, RUN_OUT, with_run_out};
 use crate::schema::{ForestDesc, TrailDesc, TrailPoint};
@@ -20,6 +20,8 @@ const CHECKPOINT_STEP: f32 = 100.0;
 const RUN_UP: f32 = 35.0;
 /// Freier Streifen für die Zuschauer neben dem Auslauf in Metern.
 const CROWD_SPACE: f32 = 4.0;
+/// Gras und Farn wachsen bis zu dieser Entfernung vom Rand der Fahrspur, in Metern.
+const PLANT_DEPTH: f32 = 20.0;
 /// Reihen je Stück des Trailbands (50 m).
 const CHUNK_ROWS: usize = 200;
 
@@ -46,12 +48,15 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
 
     let trees = plant(desc, &rows, &terrain);
     let rocks = scatter_rocks(desc, &rows, &terrain, &trees);
+    let shade = terrain.tree_shade(&trees);
+    let plants = grow(desc, &rows, &terrain, &shade, &rocks);
     let mut course = Course {
         name: desc.display_name.clone(),
         trail: split_rows(&band, columns.len(), CHUNK_ROWS),
-        hill: terrain.meshes(&rows, &trees),
+        hill: terrain.meshes(&rows, &shade),
         trees,
         rocks,
+        plants,
         checkpoints: Vec::new(),
         jumps: desc
             .features
@@ -375,14 +380,18 @@ fn checkpoints(desc: &TrailDesc, course: &Course) -> Vec<Checkpoint> {
 
 /// Nächste Stelle des Trails: Abstand vom Rand des Bands, Reihe und Abstand nach rechts.
 fn nearest(rows: &[Row], x: f32, z: f32) -> (f32, &Row, f32) {
-    let row = rows
-        .iter()
-        .step_by(4)
-        .min_by(|a, b| {
-            let d = |r: &Row| (r.x - x).powi(2) + (r.z - z).powi(2);
-            d(a).total_cmp(&d(b))
-        })
-        .unwrap_or(&rows[0]);
+    // Erst grob (alle 4 m), dann genau (jeden Meter) um die beste Stelle.
+    let closest = |range: std::ops::Range<usize>, step: usize| {
+        range
+            .step_by(step)
+            .min_by(|a, b| {
+                let d = |i: usize| (rows[i].x - x).powi(2) + (rows[i].z - z).powi(2);
+                d(*a).total_cmp(&d(*b))
+            })
+            .unwrap_or(0)
+    };
+    let near = closest(0..rows.len(), 16);
+    let row = &rows[closest(near.saturating_sub(16)..(near + 17).min(rows.len()), 4)];
     let u = (x - row.x) * row.heading.cos() - (z - row.z) * row.heading.sin();
     ((row.x - x).hypot(row.z - z) - row.profile.band, row, u)
 }
@@ -443,6 +452,107 @@ fn scatter_rocks(
         }
     }
     rocks
+}
+
+/// Lässt Gras und Farn in Gruppen wachsen, am Trail am dichtesten: Gras auf Moos, trockenes Gras
+/// im Laub, Farn im Schatten. Fahrspur, Schanzen und die Wände der Steilkurven bleiben frei.
+fn grow(
+    desc: &TrailDesc,
+    rows: &[Row],
+    terrain: &HeightGrid,
+    shade: &[f32],
+    rocks: &[Rock],
+) -> Vec<Plant> {
+    let mut rng = Lcg(desc.forest.seed.wrapping_mul(57).wrapping_add(11));
+    let last = rows[rows.len() - 1].s;
+    let wanted = (last / 100.0 * desc.forest.plants_per_100m) as usize;
+    let mut plants: Vec<Plant> = Vec::with_capacity(wanted);
+    // Laufende Gruppe: Mitte, Pflanzenart und wie viele noch fehlen.
+    let mut group = ([0.0f32; 2], PlantKind::Grass, 0u32);
+    for _ in 0..wanted * 8 {
+        if plants.len() >= wanted {
+            break;
+        }
+        let [along, out, side, yaw, big, look, luck] = std::array::from_fn(|_| rng.next());
+        let member = group.2 > 0;
+        let [x, z] = if member {
+            group.2 -= 1;
+            let (sin, cos) = (side * TAU).sin_cos();
+            let away = 0.25 + 1.1 * out;
+            [group.0[0] + cos * away, group.0[1] + sin * away]
+        } else {
+            let row = &rows[(along * (rows.len() - 1) as f32) as usize];
+            let u = row.profile.feature.0 + 0.4 + out.powf(3.0) * PLANT_DEPTH;
+            let u = if side < 0.5 { -u } else { u };
+            let (sin, cos) = row.heading.sin_cos();
+            [row.x + cos * u, row.z - sin * u]
+        };
+        if !terrain.contains(x, z, 2.0) {
+            continue;
+        }
+        let (outside, row, u) = nearest(rows, x, z);
+        // Farne sind schon als Modell groß.
+        let size = |kind| {
+            if kind == PlantKind::Fern {
+                0.75 + 0.5 * big
+            } else {
+                1.1 + 0.9 * big
+            }
+        };
+        let (track, jump) = row.profile.feature;
+        let on_jump = row.feature > 0.03 && u.abs() < jump + 0.4;
+        let on_berm = row.berm.abs() > 0.12 && u * row.berm < 0.0 && outside < 0.3;
+        let at_finish = row.s > last - RUN_OUT && outside < CROWD_SPACE;
+        let in_rock = rocks
+            .iter()
+            .any(|r| (r.pos[0] - x).hypot(r.pos[2] - z) < r.size * 0.4);
+        if u.abs() < track + 0.3 + 0.35 * big || on_jump || on_berm || at_finish || in_rock {
+            continue;
+        }
+
+        const STEP: f32 = 0.6;
+        let slope = |dx: f32, dz: f32| {
+            (terrain.sample(x + dx, z + dz) - terrain.sample(x - dx, z - dz)) / (2.0 * STEP)
+        };
+        let (east, south) = (slope(STEP, 0.0), slope(0.0, STEP));
+        let steep = (east * east + 1.0 + south * south).sqrt();
+        let up = [-east / steep, 1.0 / steep, -south / steep];
+        let dark = shade[terrain.nearest_index(x, z)];
+        if !member {
+            let [_, _, moss, _] = forest_floor(x, z, up[1]);
+            if luck > 0.2 + 0.8 * smoothstep(0.15, 0.6, moss) {
+                continue;
+            }
+            let kind = if dark > 0.25 && look < 0.45 {
+                PlantKind::Fern
+            } else if look < 0.35 + moss {
+                PlantKind::Grass
+            } else {
+                PlantKind::DryGrass
+            };
+            let count = if kind == PlantKind::Fern { 2.0 } else { 7.0 };
+            group = ([x, z], kind, (count * (0.5 + big)) as u32);
+        }
+        let y = if outside < 0.0 {
+            // `row` liegt bis zu einem halben Meter vor oder hinter der Pflanze.
+            let (sin, cos) = row.heading.sin_cos();
+            let ahead = -(x - row.x) * sin - (z - row.z) * cos;
+            row.base + cross_section(row, u) - (east * sin + south * cos) * ahead
+        } else {
+            terrain.sample(x, z)
+        };
+        plants.push(Plant {
+            kind: group.1,
+            s: row.s,
+            pos: [x, y, z],
+            up,
+            yaw: yaw * TAU,
+            size: size(group.1),
+            look,
+            light: 1.0 - 0.45 * dark,
+        });
+    }
+    plants
 }
 
 fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {

@@ -1,15 +1,18 @@
-"""Baut Bäume und Felsen für das Spiel aus Modellen von Poly Haven (CC0).
+"""Baut Bäume, Felsen, Gras und Farn für das Spiel aus Modellen von Poly Haven (CC0).
 
 Aus einer Tanne mit einzelnen Nadeln entstehen Bilder von Astfächern. Leichte Bäume tragen diese
 Bilder auf Karten in Etagen um den Stamm. Für die Ferne wird derselbe Baum mit echten Nadeln
 abgebildet, das Bild steht auf drei gekreuzten Flächen. Felsen werden nur vereinfacht.
+Grasbüschel werden von der Seite abgebildet und stehen auf drei Flächen im Dreieck, Farn
+besteht aus gebogenen Wedeln.
 
 Ergebnis: `content/models/nature.glb` (Netze ohne Material) und dazu eine Textur für alles,
-`content/textures/nature_color.jpg` und `nature_alpha.jpg`. Namen der Netze: siehe
+`content/textures/nature_color.jpg` und `nature_alpha.jpg`, für Gras und Farn `grass_*.jpg`. Namen der Netze: siehe
 `crates/game/src/nature.rs`.
 
 Aufruf aus mtb3d/ (etwa eine Minute, 2 GB Speicher). <quellen> enthält je Modell einen Ordner mit
-der glTF-Fassung in 1k: fir_sapling_medium und rock_moss_set_02.
+der glTF-Fassung in 1k: fir_sapling_medium, rock_moss_set_02, grass_medium_01, grass_medium_02 und
+fern_02. Zu Gras und Farn gehört die einzeln angebotene Alpha-Maske (textures/<name>_alpha_1k.png).
 uv run --python 3.11 --with bpy==4.2.0 --with scipy --with pillow \
     tools/nature/bake_nature.py <quellen>
 """
@@ -50,6 +53,25 @@ WHOLE_HEIGHT = 9.8
 # Je Baumart: Etagen, Radius der Krone unten in Metern, Beginn der Krone als Anteil der Höhe.
 TREES = [(17, 2.1, 0.12), (15, 1.75, 0.18), (17, 1.95, 0.26)]
 ROCK_FACES = 260
+
+# Eigene Textur für Gras und Farn.
+GRASS_SIZE = (1024, 512)
+TUFT_AREAS = [(0, 0, 512, 256), (512, 0, 1024, 256), (0, 256, 512, 512)]
+FROND_AREAS = [(512, 256, 1024, 384), (512, 384, 1024, 512)]
+# Breite der Grasbilder und Höhe je Bild in Metern. Leere Fläche über dem Gras kostet Bildrate.
+TUFT_WIDTH = 1.1
+TUFT_HEIGHTS = [0.33, 0.5, 0.43]
+# Je Bild: Vorbild, Lage nach rechts, Tiefe, Größe.
+TUFTS = [
+    [("01_large_a", -0.27, 0.0, 1.7), ("01_large_b", 0.24, 0.1, 1.8), ("01_large_c", 0.0, -0.1, 1.7),
+     ("01_mid_a", 0.02, 0.1, 2.0), ("01_mid_b", -0.38, -0.1, 1.7), ("01_mid_c", 0.39, -0.1, 1.7),
+     ("02_c", 0.1, 0.15, 1.5)],
+    [("02_e", 0.0, 0.0, 1.25), ("02_d", -0.24, 0.1, 1.25), ("02_b", 0.27, 0.1, 1.4),
+     ("02_c", 0.2, -0.1, 1.3), ("02_a", -0.38, -0.1, 1.3)],
+    [("01_large_b", 0.1, 0.0, 1.6), ("01_mid_a", -0.2, 0.05, 2.1), ("02_d", 0.0, 0.1, 1.5),
+     ("01_mid_c", -0.38, 0.0, 1.8), ("01_tall_a", -0.1, 0.1, 1.5), ("01_tall_b", 0.25, 0.1, 1.5),
+     ("01_small_a", 0.36, 0.0, 1.8)],
+]
 
 
 class Fir:
@@ -110,13 +132,13 @@ class Fir:
         return (self.v[self.t[faces]] - self.base[k]) @ frame, self.uv[faces], self.material[faces]
 
 
-def render(corners, uv, material, size, center, span, side_view):
-    """Bild ohne Perspektive im gleichmäßigen Himmelslicht, Hintergrund durchsichtig."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+def shoot(size, center, span, side_view):
+    """Bild der Szene ohne Perspektive im gleichmäßigen Himmelslicht, Hintergrund durchsichtig."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 32
     scene.cycles.max_bounces = 2
+    scene.cycles.transparent_max_bounces = 48
     scene.cycles.use_denoising = False
     scene.render.threads_mode = "FIXED"
     scene.render.threads = 8
@@ -127,7 +149,22 @@ def render(corners, uv, material, size, center, span, side_view):
     scene.world = bpy.data.worlds.new("Himmel")
     scene.world.use_nodes = True
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+    lens = bpy.data.cameras.new("Kamera")
+    lens.type = "ORTHO"
+    lens.ortho_scale = span
+    camera = bpy.data.objects.new("Kamera", lens)
+    camera.location = center
+    camera.rotation_euler = (math.pi / 2, 0, 0) if side_view else (0, 0, 0)
+    bpy.context.collection.objects.link(camera)
+    scene.camera = camera
+    scene.render.filepath = str(WORK / "bild.png")
+    bpy.ops.render.render(write_still=True)
+    return Image.open(WORK / "bild.png").convert("RGBA").copy()
 
+
+def render(corners, uv, material, size, center, span, side_view):
+    """Bild aus einzelnen Dreiecken des Baums."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     n = len(corners)
     mesh = bpy.data.meshes.new("Baum")
     mesh.from_pydata([], [], [])
@@ -152,18 +189,7 @@ def render(corners, uv, material, size, center, span, side_view):
         m.node_tree.links.new(image.outputs[0], shader.inputs[0])
         mesh.materials.append(m)
     bpy.context.collection.objects.link(bpy.data.objects.new("Baum", mesh))
-
-    lens = bpy.data.cameras.new("Kamera")
-    lens.type = "ORTHO"
-    lens.ortho_scale = span
-    camera = bpy.data.objects.new("Kamera", lens)
-    camera.location = center
-    camera.rotation_euler = (math.pi / 2, 0, 0) if side_view else (0, 0, 0)
-    bpy.context.collection.objects.link(camera)
-    scene.camera = camera
-    scene.render.filepath = str(WORK / "bild.png")
-    bpy.ops.render.render(write_still=True)
-    return Image.open(WORK / "bild.png").convert("RGBA").copy()
+    return shoot(size, center, span, side_view)
 
 
 def spread_color(image):
@@ -240,6 +266,59 @@ def bake_textures(fir, trees):
     mask.save(folder / "nature_alpha.jpg", quality=85, optimize=True)
 
 
+def tuft_picture(parts, height):
+    """Mehrere Büschel nebeneinander, von der Seite."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for name in ("grass_medium_01", "grass_medium_02"):
+        bpy.ops.import_scene.gltf(filepath=str(SOURCE / name / f"{name}.gltf"))
+        material = bpy.data.materials[name]
+        nodes, links = material.node_tree.nodes, material.node_tree.links
+        shader = nodes["Principled BSDF"]
+        for wire in list(shader.inputs["Normal"].links):
+            links.remove(wire)
+        shader.inputs["Specular IOR Level"].default_value = 0
+        mask = nodes.new("ShaderNodeTexImage")
+        mask.image = bpy.data.images.load(str(SOURCE / name / f"textures/{name}_alpha_1k.png"))
+        mask.image.colorspace_settings.name = "Non-Color"
+        links.new(mask.outputs[0], shader.inputs["Alpha"])
+    models = {o.name.removeprefix("grass_medium_").removesuffix("_LOD0"): o for o in bpy.data.objects}
+    for part, x, depth, scale in parts:
+        copy = models[part].copy()
+        copy.location = (x, depth, 0)
+        copy.scale = (scale,) * 3
+        bpy.context.collection.objects.link(copy)
+    for model in models.values():
+        bpy.data.objects.remove(model)
+    size = (1024, round(1024 * height / TUFT_WIDTH))
+    return shoot(size, (0, -5, height / 2 - 0.01), TUFT_WIDTH, True)
+
+
+def frond_pictures():
+    """Die zwei längsten Wedel aus der Farntextur, liegend mit dem Fuß links."""
+    folder = SOURCE / "fern_02/textures"
+    color = Image.open(folder / "fern_02_diff_1k.jpg").convert("RGB")
+    alpha = np.asarray(Image.open(folder / "fern_02_alpha_1k.png"), np.float32) / 65535
+    parts, _ = ndimage.label(ndimage.binary_dilation(alpha > 0.4, iterations=3))
+    boxes = sorted(ndimage.find_objects(parts), key=lambda b: b[0].start - b[0].stop)
+    picture = np.dstack([np.asarray(color), (alpha * 255).astype(np.uint8)])
+    return [Image.fromarray(picture[box], "RGBA").rotate(-90, expand=True) for box in boxes[:2]]
+
+
+def bake_grass():
+    color = np.zeros((GRASS_SIZE[1], GRASS_SIZE[0], 3), np.float32)
+    alpha = np.zeros((GRASS_SIZE[1], GRASS_SIZE[0]), np.float32)
+    pictures = [tuft_picture(*tuft) for tuft in zip(TUFTS, TUFT_HEIGHTS)] + frond_pictures()
+    for (x0, y0, x1, y1), image in zip(TUFT_AREAS + FROND_AREAS, pictures):
+        image = image.resize((x1 - x0, y1 - y0), Image.LANCZOS)
+        color[y0:y1, x0:x1] = spread_color(image)
+        alpha[y0:y1, x0:x1] = np.asarray(image)[..., 3] / 255
+    folder = ROOT / "content/textures"
+    Image.fromarray((np.clip(color, 0, 1) * 255).astype(np.uint8)).save(
+        folder / "grass_color.jpg", quality=86, optimize=True)
+    Image.fromarray((np.clip(alpha, 0, 1) * 255).astype(np.uint8)).save(
+        folder / "grass_alpha.jpg", quality=85, optimize=True)
+
+
 class Builder:
     """Sammelt Dreiecke. Koordinaten wie in Blender: Z oben."""
 
@@ -281,13 +360,13 @@ def make_mesh(name, v, t, n, uv, color, leaf):
     return obj
 
 
-def area_uv(area, u, v):
+def area_uv(area, u, v, size=SIZE):
     """Lage im Bildausschnitt: u nach rechts, v nach oben, beide 0..1."""
     x0, y0, x1, y1 = area
     margin = 1.5
     x = x0 + margin + (x1 - x0 - 2 * margin) * np.asarray(u)
     y = y1 - margin - (y1 - y0 - 2 * margin) * np.asarray(v)
-    return np.stack(np.broadcast_arrays(x / SIZE[0], 1 - y / SIZE[1]), -1)
+    return np.stack(np.broadcast_arrays(x / size[0], 1 - y / size[1]), -1)
 
 
 class Branch:
@@ -388,6 +467,47 @@ def far_mesh(name, area):
     return out.mesh(name)
 
 
+def tuft_mesh(name, area, height):
+    """Grasbüschel auf drei Flächen im Dreieck. Gekreuzt sähe man von oben einen Stern."""
+    out = Builder()
+    for turn, lean, shift in ((0.1, 0.10, -0.2), (2.3, 0.16, -0.14), (4.1, 0.07, -0.24)):
+        side = np.array([math.cos(turn), math.sin(turn), 0])
+        away = np.array([-math.sin(turn), math.cos(turn), 0])
+        x, z = np.array([-0.5, 0.5]), np.array([0.0, 1.0])
+        p = (
+            x[None, :, None] * TUFT_WIDTH * side
+            + (z[:, None, None] * height - 0.03) * [0, 0, 1]
+            + (shift + z[:, None, None] * lean) * away
+            + shift * 0.4 * side
+        )
+        # Fast senkrechte Normalen: Das Gras ist so hell wie der Boden, auf dem es steht.
+        normals = [0, 0, 1.0] + x[None, :, None] * 0.5 * side + np.zeros_like(p)
+        uv = area_uv(area, np.tile(x + 0.5, (2, 1)), np.repeat(z[:, None], 2, 1), GRASS_SIZE)
+        out.grid(p, normals, uv, np.repeat(np.array([[0.5], [1.0]]), 2, 1))
+    return out.mesh(name)
+
+
+def fern_mesh(name, seed, count, reach, height):
+    """Farn aus Wedeln, die nach außen steigen und sich an der Spitze neigen."""
+    rng = np.random.default_rng(seed)
+    out = Builder()
+    along = np.array([0.0, 0.3, 0.65, 1.0])
+    for k in range(count):
+        turn = math.tau * (k + rng.uniform(-0.25, 0.25)) / count
+        far, high = reach * rng.uniform(0.75, 1.1), height * rng.uniform(0.75, 1.25)
+        front = np.array([math.cos(turn), math.sin(turn), 0])
+        side = np.array([-math.sin(turn), math.cos(turn), rng.uniform(-0.3, 0.3)])
+        rise = high * (2.6 * along - 1.9 * along**2)
+        middle = along[:, None] * far * front + rise[:, None] * [0, 0, 1]
+        across = np.array([-0.5, 0.5])
+        p = middle[:, None, :] + across[None, :, None] * far * 0.3 * side
+        steep = np.gradient(rise, along * far)
+        normals = np.repeat((np.array([0, 0, 1.0]) - 0.5 * steep[:, None] * front)[:, None, :], 2, 1)
+        uv = area_uv(FROND_AREAS[k % 2], np.repeat(along[:, None], 2, 1), np.tile(across + 0.5, (4, 1)), GRASS_SIZE)
+        out.grid(p, normals, uv, np.repeat(np.interp(along, [0, 0.6], [0.4, 1.0])[:, None], 2, 1))
+    return out.mesh(name)
+
+
 def rock_meshes():
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(ROCKS / "rock_moss_set_02.gltf"))
@@ -423,10 +543,15 @@ def rock_meshes():
 def main():
     trees = [grow(i, *shape) for i, shape in enumerate(TREES)]
     bake_textures(Fir("a"), trees)
+    bake_grass()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for i, (branches, (_, radius, _)) in enumerate(zip(trees, TREES)):
         tree_mesh(f"tree_{i}", branches, radius)
         far_mesh(f"far_{i}", WHOLE[i])
+    for i, (area, height) in enumerate(zip(TUFT_AREAS, TUFT_HEIGHTS)):
+        tuft_mesh(f"grass_{i}", area, height)
+    fern_mesh("fern_0", 1, 9, 0.72, 0.42)
+    fern_mesh("fern_1", 2, 7, 0.6, 0.5)
     rock_meshes()
     for obj in bpy.data.objects:
         if obj.type != "MESH":
@@ -443,7 +568,8 @@ def main():
         export_all_vertex_colors=False,
         export_animations=False,
     )
-    for file in (path, *(ROOT / "content/textures").glob("nature_*.jpg")):
+    textures = ROOT / "content/textures"
+    for file in (path, *textures.glob("nature_*.jpg"), *textures.glob("grass_*.jpg")):
         print(file.name, file.stat().st_size // 1000, "KB")
 
 
