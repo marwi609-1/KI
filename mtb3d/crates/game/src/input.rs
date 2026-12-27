@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::sim_bridge::{JumpTo, PlayerInput};
+use crate::sim_bridge::{Jump, JumpTo, PlayerInput};
 
 pub struct InputPlugin;
 
@@ -13,7 +13,7 @@ impl Plugin for InputPlugin {
         #[cfg(feature = "dev")]
         let system = system
             .run_if(not(bevy_egui::input::egui_wants_any_keyboard_input))
-            .run_if(not(crate::bench::is_running));
+            .run_if(not(crate::bench::is_autopiloted));
         app.add_systems(RunFixedMainLoop, system);
         #[cfg(feature = "dev")]
         app.add_systems(
@@ -46,7 +46,7 @@ fn read_input(
     let mut preload = keys.pressed(KeyCode::Space);
     let mut reset = keys.just_pressed(KeyCode::KeyR);
     if keys.just_pressed(KeyCode::Enter) {
-        jump.0 = Some((0, 0.0));
+        jump.0 = Some(Jump::Race);
     }
 
     for pad in &gamepads {
@@ -106,6 +106,10 @@ fn jump_to_section(
         KEYS.iter().position(|k| keys.just_pressed(*k))
     };
     if let Some(i) = target {
-        jump.0 = Some((i, if i == 0 { 0.0 } else { 10.0 }));
+        jump.0 = Some(if i == 0 {
+            Jump::Race
+        } else {
+            Jump::Checkpoint(i, 10.0)
+        });
     }
 }

@@ -158,6 +158,63 @@ fn steilhang_ist_schwerer_aber_fahrbar() {
 }
 
 #[test]
+fn abfahrt_dauert_rund_fuenf_minuten() {
+    let course = trail!("abfahrt");
+    let minutes = &|speed: f32| {
+        let mut s = Sim::new(course.clone(), BikeSpec::default());
+        let pilot = Autopilot {
+            max_speed: speed,
+            ..Default::default()
+        };
+        let mut splits = Vec::new();
+        while s.finished().is_none() {
+            let input = pilot.drive(&s);
+            s.step(&input);
+            let at = s.progress().0;
+            assert_eq!(s.state().crash, None, "Tempo {speed}, bei {at:.0} m");
+            assert!(s.tick() < u64::from(500 * TICK_HZ), "nur bis {at:.0} m");
+            if let Some(next) = course.sections.get(splits.len() + 1)
+                && at >= next.s
+            {
+                splits.push(s.tick() as f32 / TICK_HZ as f32);
+            }
+        }
+        let total = s.tick() as f32 / TICK_HZ as f32;
+        println!("Tempo {speed}: {total:.0} s, Zwischenzeiten {splits:.0?}");
+        total / 60.0
+    };
+    let speeds = [10.5, 12.0, 14.0, 16.5];
+    let times: Vec<f32> = std::thread::scope(|scope| {
+        let runs = speeds.map(|v| scope.spawn(move || minutes(v)));
+        runs.map(|run| run.join().unwrap()).to_vec()
+    });
+    // Abnahme Phase 4: Eine normale Fahrt dauert 4:30 bis 5:30.
+    assert!((4.5..5.5).contains(&times[1]), "{times:?}");
+    assert!((4.5..5.5).contains(&times[2]), "{times:?}");
+}
+
+#[test]
+fn abfahrt_ist_ueberall_fahrbar() {
+    let course = trail!("abfahrt");
+    let report = check_ride(&course, &BikeSpec::default());
+    assert_eq!(report.crash, None);
+    assert_eq!(report.stuck, Vec::<String>::new());
+    let doubles = report.jumps.iter().filter(|(_, r)| r[0].crash.is_some());
+    assert_eq!(
+        doubles.count(),
+        3,
+        "nur die drei Lücken bestrafen zu wenig Tempo"
+    );
+    for (name, runs) in &report.jumps {
+        assert!(
+            runs[1..].iter().all(|r| r.crash.is_none()),
+            "{name}: {runs:?}"
+        );
+        assert_eq!(runs[2].miss, 0.0, "{name}: schnell trifft die Landung");
+    }
+}
+
+#[test]
 fn pruefbericht_meldet_landungen() {
     let report = check_ride(&course(), &BikeSpec::default());
     assert_eq!(report.crash, None);

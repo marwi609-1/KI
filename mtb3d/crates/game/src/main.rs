@@ -13,12 +13,14 @@ mod gpu_wait;
 mod hud;
 mod input;
 mod look;
+mod menu;
 mod mips;
 mod nature;
+mod records;
 mod scene;
 mod sim_bridge;
 mod sound;
-mod title;
+mod surroundings;
 mod tracks;
 #[cfg(feature = "dev")]
 mod tuning;
@@ -60,12 +62,14 @@ fn main() {
         tracks::TracksPlugin,
         scene::ScenePlugin,
         nature::NaturePlugin,
+        surroundings::SurroundingsPlugin,
         finish::FinishPlugin,
         cockpit::CockpitPlugin,
         camera::EgoCameraPlugin,
         hud::HudPlugin,
         sound::SoundPlugin,
-        title::TitlePlugin,
+        records::RecordsPlugin,
+        menu::MenuPlugin,
     ));
 
     #[cfg(feature = "dev")]

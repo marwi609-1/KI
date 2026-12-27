@@ -10,9 +10,9 @@
 use bevy::prelude::*;
 use sim::BikeState;
 
+use crate::menu::Screen;
 use crate::scene::LoadInfo;
 use crate::sim_bridge::{self, BikeView, SimState};
-use crate::title::Title;
 use crate::tracks::{Playlist, TrackFile};
 
 pub struct SoundPlugin;
@@ -63,6 +63,8 @@ const RUMBLE_LEVEL: f32 = 0.99;
 const GRAVEL_LEVEL: f32 = 0.66;
 /// Die Stücke sind auf −16 LUFS gebracht.
 const MUSIC_LEVEL: f32 = 1.6;
+/// In der Pause läuft die Musik leise weiter.
+const PAUSE_MUSIC: f32 = 0.35;
 
 /// Zielwerte für den Klang eines Augenblicks. Frequenzen in Hertz.
 #[derive(Clone, Copy, Debug, Default)]
@@ -133,17 +135,20 @@ fn update(
     view: Res<BikeView>,
     sim: Res<SimState>,
     settings: Res<SoundSettings>,
-    title: Res<Title>,
+    screen: Res<Screen>,
 ) {
     let (_, across) = sim.0.progress();
     let off_trail = ((across.abs() - 1.8) / 1.2).clamp(0.0, 1.0);
-    // Hinter dem Titelbild steht das Bike, auch wenn die Fahrt mittendrin angehalten wurde.
-    let state = if title.open {
-        BikeState::default()
-    } else {
-        view.state
+    // Hinter dem Titelbild und in der Pause steht das Bike, egal wie schnell es war.
+    let state = match *screen {
+        Screen::Title | Screen::Paused => BikeState::default(),
+        Screen::Riding | Screen::Result => view.state,
     };
-    engine::apply(&mix(&state, off_trail, time.elapsed_secs(), &settings));
+    let mut mix = mix(&state, off_trail, time.elapsed_secs(), &settings);
+    if *screen == Screen::Paused {
+        mix.music *= PAUSE_MUSIC;
+    }
+    engine::apply(&mix);
 }
 
 /// Holt das Stück des laufenden Trails oder des Titelbilds und übergibt es an den Browser.
@@ -152,17 +157,17 @@ fn play_music(
     server: Res<AssetServer>,
     files: Res<Assets<TrackFile>>,
     list: Res<Playlist>,
-    title: Res<Title>,
+    screen: Res<Screen>,
     mut playing: Local<Option<&'static str>>,
     mut waiting: Local<Option<Handle<TrackFile>>>,
 ) {
     if load.ready_ms.is_none() {
         return;
     }
-    let track = if title.open {
+    let track = if *screen == Screen::Title {
         Some("title")
     } else {
-        list.track_id()
+        list.music()
     };
     if *playing != track {
         *playing = track;

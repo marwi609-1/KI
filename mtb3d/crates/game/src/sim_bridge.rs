@@ -8,7 +8,7 @@ use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use sim::{BikeState, ControlInput, Pose, Sim};
 
-use crate::title;
+use crate::menu;
 
 pub struct SimBridgePlugin;
 
@@ -19,13 +19,14 @@ impl Plugin for SimBridgePlugin {
         app.insert_resource(SimState(sim))
             .insert_resource(PlayerInput::default())
             .insert_resource(JumpTo::default())
+            .insert_resource(RaceCount::default())
             .insert_resource(SimCost::default())
             .insert_resource(BikeView::default())
             .insert_resource(Snapshots {
                 previous: snapshot,
                 current: snapshot,
             })
-            .add_systems(FixedUpdate, step_sim.run_if(not(title::is_open)))
+            .add_systems(FixedUpdate, step_sim.run_if(not(menu::is_title)))
             .add_systems(
                 RunFixedMainLoop,
                 interpolate.in_set(RunFixedMainLoopSystems::AfterFixedMainLoop),
@@ -35,8 +36,6 @@ impl Plugin for SimBridgePlugin {
 
 /// Weiter bewegt sich das Bike in einem Takt nie. Darüber war es ein Neustart.
 const TELEPORT: f32 = 2.0;
-/// So viele Sekunden nach der Ziellinie geht es zurück an den Start.
-const CELEBRATE: f32 = 12.0;
 /// Strecken ohne Ziel (Testhang) springen so weit vor dem Ende zurück, in Metern.
 const NO_FINISH: f32 = 14.0;
 
@@ -48,9 +47,22 @@ pub struct SimState(pub Sim);
 #[derive(Resource, Default)]
 pub struct PlayerInput(pub ControlInput);
 
-/// Springt vor dem nächsten Schritt zu diesem Checkpoint, mit dem Tempo in m/s.
+/// Versetzt das Bike vor dem nächsten Schritt.
 #[derive(Resource, Default)]
-pub struct JumpTo(pub Option<(usize, f32)>);
+pub struct JumpTo(pub Option<Jump>);
+
+#[derive(Clone, Copy, Debug)]
+pub enum Jump {
+    /// An den Start, mit Countdown und Uhr.
+    Race,
+    /// Zu diesem Checkpoint, mit dem Tempo in m/s. Die Fahrt zählt dann nicht.
+    #[cfg(feature = "dev")]
+    Checkpoint(usize, f32),
+}
+
+/// Zählt die gestarteten Fahrten auf Zeit.
+#[derive(Resource, Default)]
+pub struct RaceCount(pub u32);
 
 /// Geglättete Rechenzeit eines Simulationsschritts in Millisekunden.
 #[derive(Resource, Default)]
@@ -100,17 +112,25 @@ fn step_sim(
     mut snaps: ResMut<Snapshots>,
     mut view: ResMut<BikeView>,
     mut cost: ResMut<SimCost>,
+    mut races: ResMut<RaceCount>,
 ) {
     let start = Instant::now();
     let sim = &mut sim.0;
-    if let Some((checkpoint, speed)) = jump.0.take() {
-        sim.go_to_checkpoint(checkpoint, speed);
+    match jump.0.take() {
+        Some(Jump::Race) => {
+            sim.start_race();
+            races.0 += 1;
+        }
+        #[cfg(feature = "dev")]
+        Some(Jump::Checkpoint(index, speed)) => sim.go_to_checkpoint(index, speed),
+        None => {}
     }
     sim.step(&input.0);
     cost.0 += (start.elapsed().as_secs_f32() * 1000.0 - cost.0) * 0.02;
     let over = sim.course().finish.is_none() && sim.progress().0 > sim.course().length - NO_FINISH;
-    if over || sim.finished().is_some_and(|time| time > CELEBRATE) {
-        sim.go_to_checkpoint(0, 0.0);
+    if over {
+        sim.start_race();
+        races.0 += 1;
     }
     // Einmalige Befehle gelten nur für einen Schritt.
     input.0.reset = false;

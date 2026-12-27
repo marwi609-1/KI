@@ -22,8 +22,7 @@ use sim::track::course::SurfaceMesh;
 use crate::cockpit::{self, CockpitFiles};
 use crate::look::{GroundMaterial, GroundShader, TrailMaterial, trail_material};
 use crate::nature::{self, NatureFiles};
-use crate::sim_bridge::SimState;
-use crate::tracks::{CourseRevision, Playlist};
+use crate::tracks::Playlist;
 use crate::{gpu_wait, mips};
 
 pub struct ScenePlugin;
@@ -46,7 +45,6 @@ impl Plugin for ScenePlugin {
                         matches!(*s, LoadStage::WarmUp { .. } | LoadStage::WaitForGpu { .. })
                     }),
                     apply_variant.run_if(resource_changed::<Variant>),
-                    spawn_ground.run_if(resource_changed::<CourseRevision>),
                 ),
             );
     }
@@ -195,10 +193,6 @@ pub struct SceneAssets {
     /// Alles am Ziel. Dieselbe Shaderfassung wie die Bäume, damit nichts nachgeladen werden muss.
     pub signs_material: Handle<TrailMaterial>,
 }
-
-/// Trailband und Gelände der laufenden Strecke.
-#[derive(Component)]
-struct SceneGround;
 
 fn setup(
     mut commands: Commands,
@@ -508,29 +502,18 @@ fn apply_variant(
     }
 }
 
-/// Zeichnet die Strecke neu, sobald eine andere läuft.
-fn spawn_ground(
-    mut commands: Commands,
-    revision: Res<CourseRevision>,
-    sim: Res<SimState>,
-    scene: Res<SceneAssets>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    old: Query<Entity, With<SceneGround>>,
-) {
-    if revision.0 == 0 {
-        return;
-    }
-    for entity in &old {
-        commands.entity(entity).despawn();
-    }
-    let course = sim.0.course();
-    for surface in course.trail.iter().chain(&course.hill) {
-        commands.spawn((
-            SceneGround,
-            Mesh3d(meshes.add(surface_mesh(surface))),
-            MeshMaterial3d(scene.ground_material.clone()),
-        ));
-    }
+/// Setzt ein Stück Trailband oder Gelände in die Welt.
+pub fn spawn_ground(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    scene: &SceneAssets,
+    surface: &SurfaceMesh,
+) -> Entity {
+    let ground = (
+        Mesh3d(meshes.add(surface_mesh(surface))),
+        MeshMaterial3d(scene.ground_material.clone()),
+    );
+    commands.spawn(ground).id()
 }
 
 /// Übernimmt ein Netz aus `track`. Die Vertexfarbe trägt die Anteile der Untergründe, die

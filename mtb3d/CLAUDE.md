@@ -18,6 +18,8 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 5. Entwicklerwerkzeuge nur hinter dem Feature `dev` der Crate `game`.
 6. Code aus `trucks/` wird kopiert, nie importiert.
 7. Flächen in der Welt nutzen `TrailMaterial`, der Boden `GroundMaterial` (beide `game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden. Bäume, Felsen, Gras und Ziel teilen sich dieselbe Shaderfassung.
+8. Jedes Objekt kostet Zeit, auch unsichtbar. Umgebung entlang des Trails entsteht deshalb nur rund ums Bike (`game/src/surroundings.rs`), nie für die ganze Strecke auf einmal.
+9. Zeit zählt `sim` in Takten (`sim/src/race.rs`), nie die Darstellung.
 
 ## Konventionen
 

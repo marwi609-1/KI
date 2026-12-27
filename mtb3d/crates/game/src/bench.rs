@@ -1,5 +1,6 @@
 //! Messfahrt (nur Feature `dev`, Taste F6): Der Autopilot fährt mit jeder Grafikvariante gleich
 //! lange dieselbe Strecke und zeigt Bildrate und Bildzeiten zum Kopieren. F7 wechselt von Hand.
+//! F8 übergibt dem Autopiloten eine normale Fahrt, zum Zuschauen und für den Browsertest.
 //!
 //! Browser begrenzen die Bildrate auf die Bildwiederholrate des Monitors. Liegen alle
 //! Varianten dort, ist das Ergebnis „reicht“, sagt aber nichts über die Reserve.
@@ -8,10 +9,11 @@ use bevy::prelude::*;
 use bevy::render::renderer::RenderAdapterInfo;
 use bevy::window::PrimaryWindow;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
+use sim::track::course::{Checkpoint, Course, Tree};
 use sim::{Autopilot, ControlInput};
 
 use crate::scene::{LoadInfo, Variant};
-use crate::sim_bridge::{JumpTo, PlayerInput, SimCost, SimState};
+use crate::sim_bridge::{Jump, JumpTo, PlayerInput, SimCost, SimState};
 
 pub struct BenchPlugin;
 
@@ -19,11 +21,13 @@ impl Plugin for BenchPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(Bench::default())
             .insert_resource(StartupStall::default())
+            .insert_resource(AutoRide(false))
             .add_systems(
                 Update,
                 (
                     track_startup,
                     start,
+                    hand_over,
                     cycle_variant.run_if(not(is_running)),
                     measure,
                 )
@@ -32,7 +36,7 @@ impl Plugin for BenchPlugin {
             .add_systems(
                 RunFixedMainLoop,
                 autopilot
-                    .run_if(is_running)
+                    .run_if(is_autopiloted)
                     .in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
             )
             .add_systems(EguiPrimaryContextPass, result_ui);
@@ -42,9 +46,21 @@ impl Plugin for BenchPlugin {
 /// Einschwingzeit je Variante in Sekunden, gerechnet ab dem letzten Hänger.
 const WARMUP: f32 = 1.5;
 const MEASURE: f32 = 8.0;
-/// Startpunkt jeder Variante: Checkpoint und Tempo. Von dort geht es durch die Steilkurve in
-/// den Wald.
-const START: (usize, f32) = (2, 12.0);
+/// Startpunkt jeder Variante. Auf den kurzen Trails geht es von dort durch die Steilkurve in den
+/// Wald, auf langen beginnt sie dort, wo die meisten Bäume stehen.
+fn start_point(course: &Course) -> Jump {
+    const SPEED: f32 = 12.0;
+    if course.length < 2000.0 {
+        return Jump::Checkpoint(2, SPEED);
+    }
+    let around = |c: &Checkpoint| {
+        let near = |t: &&Tree| (t.pos[0] - c.pos[0]).hypot(t.pos[2] - c.pos[2]) < 90.0;
+        course.trees.iter().filter(near).count()
+    };
+    let places = course.checkpoints.iter().enumerate();
+    let densest = places.max_by_key(|(_, c)| around(c)).map_or(0, |(i, _)| i);
+    Jump::Checkpoint(densest, SPEED)
+}
 /// Ab dieser Bildzeit (ms) gilt ein Bild während des Einschwingens als Hänger. Unter Windows
 /// übersetzt der Browser neue Shader für Direct3D 11, das kann das Bild sekundenlang anhalten.
 const STALL_MS: f32 = 250.0;
@@ -87,6 +103,23 @@ fn track_startup(time: Res<Time<Real>>, load: Res<LoadInfo>, mut stall: ResMut<S
     stall.since_ready += time.delta_secs().clamp(0.001, 0.1);
 }
 
+/// Der Autopilot lenkt eine normale Fahrt.
+#[derive(Resource)]
+pub struct AutoRide(bool);
+
+/// F8 schaltet den Autopiloten ein, F8 oder W wieder aus.
+fn hand_over(keys: Res<ButtonInput<KeyCode>>, mut auto: ResMut<AutoRide>) {
+    if keys.just_pressed(KeyCode::F8) {
+        auto.0 = !auto.0;
+    } else if keys.just_pressed(KeyCode::KeyW) && auto.0 {
+        auto.0 = false;
+    }
+}
+
+pub fn is_autopiloted(bench: Res<Bench>, auto: Res<AutoRide>) -> bool {
+    bench.is_active() || auto.0
+}
+
 pub fn is_running(bench: Res<Bench>) -> bool {
     bench.is_active()
 }
@@ -97,6 +130,7 @@ fn start(
     mut bench: ResMut<Bench>,
     mut variant: ResMut<Variant>,
     mut jump: ResMut<JumpTo>,
+    sim: Res<SimState>,
 ) {
     if keys.just_pressed(KeyCode::F6) && bench.running.is_none() && load.ready_ms.is_some() {
         *bench = Bench {
@@ -104,7 +138,7 @@ fn start(
             ..default()
         };
         *variant = Variant::ALL[0];
-        jump.0 = Some(START);
+        jump.0 = Some(start_point(sim.0.course()));
     }
 }
 
@@ -182,7 +216,7 @@ fn measure(
     if next < Variant::ALL.len() {
         bench.running = Some((next, 0.0));
         *variant = Variant::ALL[next];
-        jump.0 = Some(START);
+        jump.0 = Some(start_point(sim.0.course()));
         return;
     }
     bench.running = None;
@@ -200,7 +234,7 @@ fn measure(
         })
         .unwrap_or_default();
     bench.report = Some(format!(
-        "{} · Phase 3 · {}\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
+        "{} · Phase 4 · {}\nGPU: {} ({:?})\nBild: {size}\nLaden: {}, längster Hänger danach {:.2} s\n{}",
         crate::GAME_TITLE,
         sim.0.course().name,
         adapter.name,

@@ -247,6 +247,8 @@ def build_files(track_id, name, points, features, trees, grid, settings):
         "trees": [{"pos": [round(x, 2), round(-y, 2)], "height": round(h, 1)} for x, y, h in trees],
         "auto_berm": settings["auto_berm"],
     }
+    if settings.get("sections"):
+        desc["sections"] = settings["sections"]
     # Punkte je in einer Zeile: gut lesbar und im Versionsvergleich klein.
     rows_text = ",\n    ".join(json.dumps(p) for p in desc["points"])
     marker = json.dumps("@points")
@@ -379,13 +381,159 @@ SCENES = {
         "trees": [(776.0, -1.1), (794.0, 1.1), (812.0, -1.1), (830.0, 1.1)],
         "forest": (55.0, 1.0, 23),
     },
+    # Der ganze Berg am Stück, rund fünf Minuten. Jeder Teil hat einen eigenen Charakter.
+    "abfahrt": {
+        "name": "Große Abfahrt",
+        "heading": 25.0,
+        "ease": 0.25,
+        "smooth": 34.0,
+        "relief": (7.0, 2.6, 0.6, 1.2, 190.0),
+        "area": ((-584.0, 312.0), (-128.0, 3072.0)),
+        "forest": (62.0, 1.4, 31),
+        "parts": [
+            {
+                "name": "Gipfelwiese",
+                "fall": 0.21,
+                "width": 5.0,
+                "trees": 0.12,
+                "plants": 1.0,
+                "meadow": 1.0,
+                "path": [
+                    (100.0, 0.0, (36.0, "Startwellen", "waves", {"height": 0.6, "length": 13.0, "count": 3})),
+                    (70.0, -75.0),
+                    (90.0, 0.0, (30.0, "Wiesentable", "table", {"height": 0.9, "ramp": 7.0, "top": 4.0, "landing": 13.0})),
+                    (84.0, 95.0),
+                    (80.0, 0.0, (20.0, "Wiesenwellen", "waves", {"height": 0.7, "length": 14.0, "count": 3})),
+                    (64.0, -60.0),
+                    (110.0, 0.0, (36.0, "Panoramatable", "table", {"height": 1.2, "ramp": 8.0, "top": 6.0, "landing": 14.0})),
+                    (70.0, 55.0),
+                ],
+            },
+            {
+                "name": "Flowkurven",
+                "fall": 0.205,
+                "width": 4.6,
+                "trees": 0.6,
+                "plants": 0.8,
+                "path": [
+                    (56.0, -80.0),
+                    (50.0, 75.0),
+                    (50.0, -75.0),
+                    (54.0, 80.0),
+                    (96.0, 0.0, (32.0, "Flowtable 1", "table", {"height": 1.0, "ramp": 8.0, "top": 4.0, "landing": 13.0})),
+                    (60.0, -85.0),
+                    (84.0, 0.0, (20.0, "Flowwellen", "waves", {"height": 0.7, "length": 14.0, "count": 3})),
+                    (52.0, 80.0),
+                    (46.0, -70.0),
+                    (46.0, 70.0),
+                    (60.0, -75.0),
+                    (100.0, 0.0, (36.0, "Flowtable 2", "table", {"height": 1.1, "ramp": 8.0, "top": 5.0, "landing": 14.0})),
+                    (60.0, 85.0),
+                ],
+            },
+            {
+                "name": "Tannendickicht",
+                "fall": 0.24,
+                "width": 3.2,
+                "trees": 1.0,
+                "plants": 0.55,
+                "path": [
+                    (74.0, 0.0, (38.0, "Walddrop", "drop", {"height": 1.0, "ramp": 7.0})),
+                    (38.0, -100.0),
+                    (70.0, 0.0, (17.0, "Kuppen", "waves", {"height": 0.7, "length": 13.0, "count": 3})),
+                    (39.0, 105.0),
+                    (90.0, 15.0),
+                    (41.0, -110.0),
+                    (80.0, 0.0, (38.0, "Stufe", "drop", {"height": 1.3, "ramp": 8.0})),
+                    (28.0, 50.0),
+                    (28.0, -55.0),
+                    (66.0, 0.0, (24.0, "Waldtable", "table", {"height": 1.2, "ramp": 7.0, "top": 5.0, "landing": 13.0})),
+                    (36.0, 95.0),
+                    (64.0, 0.0),
+                    (32.0, -75.0),
+                ],
+                "slalom": [(244.0, -1.2), (262.0, 1.2), (280.0, -1.2), (298.0, 1.2)],
+            },
+            {
+                "name": "Sprunglinie",
+                "fall": 0.205,
+                "width": 4.8,
+                "trees": 0.5,
+                "plants": 0.8,
+                "meadow": 0.4,
+                "path": [
+                    (60.0, 25.0),
+                    (
+                        200.0,
+                        0.0,
+                        (20.0, "Sprung 1", "table", {"height": 1.2, "ramp": 8.0, "top": 6.0, "landing": 14.0}),
+                        (82.0, "Sprung 2", "table", {"height": 1.4, "ramp": 8.0, "top": 7.0, "landing": 15.0}),
+                        (146.0, "Sprung 3", "double", {"height": 1.3, "ramp": 8.0, "gap": 5.0, "landing": 14.0}),
+                    ),
+                    (70.0, -60.0),
+                    (
+                        160.0,
+                        0.0,
+                        (44.0, "Sprung 4", "double", {"height": 1.3, "ramp": 8.0, "gap": 4.5, "landing": 15.0}),
+                        (100.0, "Sprung 5", "table", {"height": 1.6, "ramp": 9.0, "top": 8.0, "landing": 16.0}),
+                    ),
+                    (74.0, 100.0),
+                    (
+                        140.0,
+                        0.0,
+                        (14.0, "Pumpwellen", "waves", {"height": 0.8, "length": 14.0, "count": 3}),
+                        (92.0, "Sprung 6", "table", {"height": 1.7, "ramp": 9.0, "top": 8.0, "landing": 16.0}),
+                    ),
+                ],
+            },
+            {
+                "name": "Zielhang",
+                "fall": 0.265,
+                "width": 4.2,
+                "trees": 0.75,
+                "plants": 0.8,
+                "path": [
+                    (66.0, -90.0),
+                    (80.0, 0.0, (40.0, "Hangdrop", "drop", {"height": 1.5, "ramp": 9.0})),
+                    (50.0, 95.0),
+                    (94.0, 0.0, (48.0, "Hangdouble", "double", {"height": 1.4, "ramp": 8.0, "gap": 5.0, "landing": 15.0})),
+                    (46.0, -100.0),
+                    (84.0, 0.0, (42.0, "Steilstufe", "drop", {"height": 1.7, "ramp": 10.0})),
+                    (60.0, 85.0),
+                    (70.0, -35.0),
+                    (
+                        194.0,
+                        0.0,
+                        (24.0, "Zielwellen", "waves", {"height": 0.8, "length": 14.0, "count": 3}),
+                        (112.0, "Zielsprung", "table", {"height": 2.0, "ramp": 10.0, "top": 10.0, "landing": 18.0}),
+                    ),
+                ],
+            },
+        ],
+    },
 }
+
+
+def drop_until(y, fall):
+    """Höhenverlust bis y. fall: ein Gefälle oder eine Liste (y, Gefälle), dazwischen linear."""
+    if not isinstance(fall, list):
+        return fall * y
+    if y <= fall[0][0]:
+        return fall[0][1] * (y - fall[0][0])
+    total = 0.0
+    for (y0, f0), (y1, f1) in zip(fall, fall[1:]):
+        end = min(y, y1)
+        here = f0 + (f1 - f0) * (end - y0) / (y1 - y0)
+        total += (end - y0) * (f0 + here) / 2
+        if y <= y1:
+            return total
+    return total + fall[-1][1] * (y - fall[-1][0])
 
 
 def terrain_height(x, y, shape=SCENES["abschnitt1"]["terrain"]):
     """Berghang: fällt nach Norden, mit Rücken, Mulden, kleinen Buckeln und Stufen."""
     fall, ridges, hills, bumps, terrace, spacing = shape
-    height = 340.0 - fall * y
+    height = 340.0 - drop_until(y, fall)
     height += ridges * math.sin(x * 0.0125 + 0.6) * math.cos(y * 0.0065)
     height += hills * math.sin(x * 0.031 + y * 0.012) * math.sin(y * 0.027 + 1.3)
     height += bumps * math.sin(x * 0.11 + 0.4) * math.sin(y * 0.093 + 2.0)
@@ -404,9 +552,43 @@ def turn_done(t, ease):
     return top * (t - ease / 2.0)
 
 
-def start_points(track_id="abschnitt1"):
-    """Kurvenpunkte einer Startszene: alle 20 bis 30 m, in Kurven dichter."""
-    spec = SCENES[track_id]
+def join_parts(spec):
+    """Setzt eine Szene aus mehreren Trailteilen zusammen.
+
+    parts: je Teil Name, Gefälle des Hangs, Breite, Anteil von Bäumen und Gras am dichtesten Teil,
+    meadow (Boden: 0 = Wald, 1 = Wiese),
+    path mit (Länge, Drehung, Schanzen ...) und slalom mit (Weg im Teil, Abstand nach rechts).
+    Eine Schanze steht als (Weg ab Beginn des Stücks, Name, Art, Maße) bei ihrem Stück.
+    """
+    path, jumps, trees, sections, begins = [], [], [], [], []
+    s = 0.0
+    for part in spec["parts"]:
+        begins.append((s, len(path)))
+        sections.append({"name": part["name"], "s": s, "trees": part["trees"], "plants": part["plants"]})
+        if "meadow" in part:
+            sections[-1]["meadow"] = part["meadow"]
+        trees += [(s + at, side) for at, side in part.get("slalom", [])]
+        for length, turn, *features in part["path"]:
+            path.append((length, turn))
+            jumps += [(name, kind, s + at, measures) for at, name, kind, measures in features]
+            s += length
+    spec.update(path=path, jumps=jumps, trees=trees, sections=sections)
+    # Breite und Gefälle wechseln weich zwischen den Teilen.
+    line, _ = trail_line(spec)
+    widths, falls = [], []
+    for (s, _), part in zip(begins, spec["parts"]):
+        y = line[min(int(s), len(line) - 1)][1]
+        for marks, value, at, blend in ((widths, part["width"], s, 15.0), (falls, part["fall"], y, 40.0)):
+            if marks:
+                marks += [(at - blend, marks[-1][1]), (at + blend, value)]
+            else:
+                marks.append((at, value))
+    spec["width"] = widths
+    spec["terrain"] = (falls, *spec["relief"])
+
+
+def trail_line(spec):
+    """Verlauf einer Szene von oben: alle Meter ein Punkt, dazu die Nummern der Kurvenpunkte."""
     x, y, heading = 0.0, 0.0, math.radians(spec["heading"])
     line = [(x, y)]
     marks = [0]
@@ -423,6 +605,13 @@ def start_points(track_id="abschnitt1"):
         parts = max(1, round(length / (10.0 if turn else 26.0)))
         first = len(line) - 1 - steps
         marks += [first + round(steps * (i + 1) / parts) for i in range(parts)]
+    return line, marks
+
+
+def start_points(track_id="abschnitt1"):
+    """Kurvenpunkte einer Startszene: alle 20 bis 30 m, in Kurven dichter."""
+    spec = SCENES[track_id]
+    line, marks = trail_line(spec)
     # Höhe: dem Hang folgen, aber geglättet, damit der Trail nicht holpert.
     raw = [terrain_height(px, py, spec["terrain"]) for px, py in line]
     half = int(spec["smooth"] / 2)
@@ -442,6 +631,11 @@ def width_at(spec, s):
         if s < s1:
             return w0 + (w1 - w0) * max(0.0, (s - s0) / (s1 - s0))
     return marks[-1][1]
+
+
+for _spec in SCENES.values():
+    if "parts" in _spec:
+        join_parts(_spec)
 
 
 def auto_knots(points):
@@ -473,8 +667,13 @@ def selftest():
         line = sample_curve(auto_knots(start_points(track_id)))
         numbers = analyse(line)
         assert numbers["tight"][1] > 9 and numbers["steep"][1] < 0.42, (track_id, numbers)
-        assert all(abs(p[0]) < 480 and -100 < p[1] < 1380 for p in line), track_id
+        (x0, x1), (y0, y1) = spec.get("area", (TERRAIN_X, TERRAIN_Y))
+        assert all(x0 + 30 < p[0] < x1 - 30 and y0 + 28 < p[1] < y1 - 28 for p in line), track_id
         assert max(s for _, _, s, _ in spec["jumps"]) < numbers["length"], track_id
+    # Das Gefälle wechselt weich: Die Höhe ist stetig und passt zum Anstieg.
+    fall = [(0.0, 0.2), (100.0, 0.2), (200.0, 0.4)]
+    assert abs(drop_until(200.0, fall) - 50.0) < 1e-9 and abs(drop_until(250.0, fall) - 70.0) < 1e-9
+    assert abs(drop_until(-10.0, fall) + 2.0) < 1e-9
     # Projektion findet eine bekannte Stelle samt seitlichem Abstand.
     p, q = points[50], points[51]
     n = math.hypot(q[0] - p[0], q[1] - p[1])
@@ -586,6 +785,7 @@ if bpy is not None:
             description="Abstand der Bäume vom Trailrand",
         )
         seed: IntProperty(name="Wald-Variante", default=7, min=0)
+        sections: StringProperty(description="Trailteile als JSON: Name, Weg, Anteil Bäume und Gras")
         report: StringProperty()
 
     def settings_of(scene):
@@ -598,6 +798,7 @@ if bpy is not None:
                 "depth": 55.0,
             },
             "auto_berm": round(s.auto_berm, 2),
+            "sections": json.loads(s.sections or "[]"),
         }
 
     def trail_points(scene):
@@ -783,13 +984,16 @@ if bpy is not None:
         s = scene.mtb3d
         s.track_id, s.display_name = track_id, spec["name"]
         s.trees, s.clearance, s.seed = spec["forest"]
-        nx = int((TERRAIN_X[1] - TERRAIN_X[0]) / TERRAIN_STEP) + 1
-        ny = int((TERRAIN_Y[1] - TERRAIN_Y[0]) / TERRAIN_STEP) + 1
+        # Trailteile haben kein eigenes Bedienfeld, sie reisen als Text in der Datei mit.
+        s.sections = json.dumps(spec.get("sections", []), ensure_ascii=False)
+        (x0, x1), (y0, y1) = spec.get("area", (TERRAIN_X, TERRAIN_Y))
+        nx = int((x1 - x0) / TERRAIN_STEP) + 1
+        ny = int((y1 - y0) / TERRAIN_STEP) + 1
         verts = []
         for r in range(ny):
-            y = TERRAIN_Y[0] + r * TERRAIN_STEP
+            y = y0 + r * TERRAIN_STEP
             for c in range(nx):
-                x = TERRAIN_X[0] + c * TERRAIN_STEP
+                x = x0 + c * TERRAIN_STEP
                 verts.append((x, y, terrain_height(x, y, spec["terrain"])))
         faces = [
             (r * nx + c, r * nx + c + 1, (r + 1) * nx + c + 1, (r + 1) * nx + c)

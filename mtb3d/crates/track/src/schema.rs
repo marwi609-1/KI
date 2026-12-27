@@ -29,6 +29,27 @@ pub struct TrailDesc {
     /// Steilkurven von selbst nach Kurvenradius, 0 = keine, 1 = volle Höhe.
     #[serde(default = "one")]
     pub auto_berm: f32,
+    /// Trailteile mit eigenem Charakter, der Reihe nach. Leer: Der Trail ist ein Stück.
+    #[serde(default)]
+    pub sections: Vec<SectionDesc>,
+}
+
+/// Ein Teil des Trails, etwa „Gipfelwiese“. Er reicht bis zum Beginn des nächsten.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SectionDesc {
+    pub name: String,
+    /// Anfang entlang des Trails in Metern.
+    pub s: f32,
+    /// Anteil der Bäume aus `forest.per_100m`, 0 = keine, 1 = alle.
+    #[serde(default = "one")]
+    pub trees: f32,
+    /// Dasselbe für Gras und Farn.
+    #[serde(default = "one")]
+    pub plants: f32,
+    /// Boden: 0 = Waldboden mit Laub, 1 = grüne Wiese.
+    #[serde(default)]
+    pub meadow: f32,
 }
 
 fn one() -> f32 {
@@ -228,6 +249,12 @@ impl TrailDesc {
         serde_json::from_str(json).map_err(|e| format!("Trail-Datei nicht lesbar: {e}"))
     }
 
+    /// Trailteil an der Stelle `s`.
+    pub fn section(&self, s: f32) -> Option<&SectionDesc> {
+        let next = self.sections.partition_point(|p| p.s <= s);
+        self.sections.get(next.checked_sub(1)?)
+    }
+
     /// Prüft die Angaben für sich, ohne Geometrie. Liefert alle gefundenen Fehler.
     pub fn validate(&self) -> Vec<String> {
         let mut errors = Vec::new();
@@ -279,6 +306,23 @@ impl TrailDesc {
             || !(0.0..=3000.0).contains(&f.plants_per_100m)
         {
             errors.push("Wald: Werte unzulässig".into());
+        }
+        if self.sections.first().is_some_and(|s| s.s != 0.0)
+            || self.sections.windows(2).any(|p| p[1].s - p[0].s < 50.0)
+        {
+            errors
+                .push("Trailteile: Der erste beginnt bei 0, jeder ist mindestens 50 m lang".into());
+        }
+        for s in &self.sections {
+            if [s.trees, s.plants, s.meadow]
+                .iter()
+                .any(|v| !(0.0..=1.0).contains(v))
+            {
+                errors.push(format!(
+                    "{}: Anteile müssen zwischen 0 und 1 liegen",
+                    s.name
+                ));
+            }
         }
         if self.trees.iter().any(|t| !(2.0..=30.0).contains(&t.height)) {
             errors.push("Einzelbaum: Höhe muss zwischen 2 und 30 m liegen".into());

@@ -206,7 +206,7 @@ try {
     expect(levels.musikStumm.rms < 1e-4, "M schaltet die Musik nicht stumm");
     await page.keyboard.press("KeyM");
     // Alle Strecken durchschalten, je zwei Blicke. Danach läuft der Testhang.
-    for (const name of ["Flowtrail", "Steilhang", "Testhang"]) {
+    for (const name of ["Flowtrail", "Steilhang", "Große Abfahrt", "Testhang"]) {
       const shown = waitLog(`Strecke ${name}`, 10_000);
       await page.keyboard.press("Digit9");
       await shown;
@@ -215,10 +215,11 @@ try {
         const l = (levels[`musik ${name}`] = await listen(1_000));
         expect(l.rms > 0.015 === (name !== "Testhang"), `falsche Musik auf ${name}`);
       }
-      await shot(`05-${name.toLowerCase()}`);
+      const file = `05-${name.toLowerCase().replace(" ", "-")}`;
+      await shot(file);
       await page.keyboard.press("Digit5");
       await page.waitForTimeout(1_600);
-      await shot(`05-${name.toLowerCase()}-5`);
+      await shot(`${file}-5`);
     }
 
     // Dateien ins Fenster ziehen, wie nach einem Export aus Blender.
@@ -244,12 +245,15 @@ try {
     await shot("06-trail-uebernommen");
     await page.keyboard.press("Enter");
   }
-  // Zurück zum Titelbild und mit der Taste 2 auf den Flowtrail.
+  // Über die Pause zurück zum Titelbild und mit der Taste 2 auf den Flowtrail.
   playMusic();
   await page.keyboard.down("KeyW");
   await page.waitForTimeout(1_000);
   await page.keyboard.up("KeyW");
   await page.keyboard.press("Escape");
+  await page.waitForSelector('#menu[data-kind="pause"]', { state: "attached", timeout: 10_000 });
+  await shot("08-pause");
+  await page.keyboard.press("KeyT");
   await page.waitForSelector("#title:not(.gone)", { timeout: 10_000 });
   await page.waitForTimeout(700);
   await shot("08-zurueck");

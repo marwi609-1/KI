@@ -61,6 +61,8 @@ bevy_egui = { version = "=0.43.2", optional = true, default-features = false, fe
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "0.3", features = [
   "Window", "Performance", "Event", "EventTarget",
+  # Menüs auf der Seite (menu.rs) und Bestzeiten (records.rs).
+  "CustomEvent", "CustomEventInit", "Storage",
   # Abfrage, ob die Grafikkarte fertig ist (gpu_wait.rs).
   "Document", "Element", "HtmlCanvasElement", "WebGl2RenderingContext", "WebGlSync",
   # Wind, Rollen und Musik (sound.rs).

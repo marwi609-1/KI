@@ -11,7 +11,8 @@ use sim::track::course::Course;
 use sim::{RideReport, check_ride};
 
 use crate::hud::crash_text;
-use crate::sim_bridge::SimState;
+use crate::menu::{self, Screen};
+use crate::sim_bridge::{Jump, JumpTo, SimState};
 use crate::tracks::{CourseRevision, Playlist, read};
 
 pub struct WorkshopPlugin;
@@ -41,6 +42,8 @@ fn take_files(
     mut playlist: ResMut<Playlist>,
     mut sim: ResMut<SimState>,
     mut revision: ResMut<CourseRevision>,
+    mut jump: ResMut<JumpTo>,
+    mut screen: ResMut<Screen>,
 ) {
     let files = match RECEIVED.lock() {
         Ok(mut list) if !list.is_empty() => std::mem::take(&mut *list),
@@ -66,6 +69,9 @@ fn take_files(
             info!("mtb3d: Trail übernommen ({})", course.name);
             workshop.report = Some((course.name.clone(), describe(&course, &report)));
             playlist.drop_in(course, &mut sim, &mut revision);
+            jump.0 = Some(Jump::Race);
+            // Beim Ziehen aus einem anderen Fenster stand die Fahrt auf Pause.
+            menu::ride_on(&mut screen);
         }
         Err(errors) => {
             info!("mtb3d: Trail abgelehnt ({})", errors.join(" | "));

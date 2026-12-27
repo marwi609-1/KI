@@ -1,13 +1,17 @@
-//! HUD: Tempo (unten rechts), Bildrate, Abschnitt und Steuerung (oben links), Meldungen (Mitte)
-//! und die Abblendung nach einem Sturz.
+//! HUD: Zeit und Bestzeit (oben rechts), Fortschritt (oben Mitte), Tempo (unten rechts), Steuerung
+//! (oben links), Countdown und Meldungen (Mitte) und die Abblendung nach einem Sturz. Im Dev-Build
+//! steht oben links auch die Bildrate.
 //! Die Steuerung ist nur im Stand zu sehen, unten bleibt der Blick auf den Lenker frei.
 
 use bevy::prelude::*;
 
 use sim::CrashReason;
 
+use crate::records::{Records, clock, gap};
+#[cfg(feature = "dev")]
 use crate::scene::LoadInfo;
-use crate::sim_bridge::{self, BikeView, SimState};
+use crate::sim_bridge::{self, BikeView, RaceCount, SimState};
+use crate::tracks::CourseRevision;
 
 pub struct HudPlugin;
 
@@ -17,21 +21,47 @@ impl Plugin for HudPlugin {
             Update,
             (
                 update_speed,
-                update_status,
+                update_clock,
+                mark_sections.run_if(resource_changed::<CourseRevision>),
+                update_progress,
                 update_help,
+                update_countdown,
                 update_message,
                 fade,
             )
                 .after(sim_bridge::interpolate),
         );
+        #[cfg(feature = "dev")]
+        app.add_systems(Update, update_status.after(sim_bridge::interpolate));
     }
 }
 
 #[derive(Component)]
 struct SpeedText;
 
+#[cfg(feature = "dev")]
 #[derive(Component)]
 struct StatusText;
+
+/// Laufende Zeit und darunter die Bestzeit.
+#[derive(Component)]
+enum ClockText {
+    Time,
+    Best,
+}
+
+/// Balken für den Fortschritt, sein gefüllter Teil und die Grenzen der Trailteile.
+#[derive(Component)]
+struct ProgressBar;
+
+#[derive(Component)]
+struct ProgressFill;
+
+#[derive(Component)]
+struct SectionMark;
+
+#[derive(Component)]
+struct Countdown;
 
 #[derive(Component)]
 struct HelpText;
@@ -45,14 +75,20 @@ struct Fade;
 const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
-     R letzter Checkpoint · Enter Neustart · M Ton aus/an · Esc Trailauswahl";
+     R letzter Checkpoint · Enter Neustart · Esc Pause · M Ton aus/an";
 const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 0 vor das Ziel · 9 nächste Strecke\n\
-     F2 Regler · F6 Messfahrt\n\
+     F2 Regler · F6 Messfahrt · F8 Autopilot\n\
      Trail aus Blender: JSON und PNG zusammen ins Fenster ziehen";
 
 /// Zeit bis zum schwarzen Bild nach dem Sturz und zurück in Sekunden.
 const FADE_OUT: f32 = 0.45;
 const FADE_IN: f32 = 0.35;
+/// So lange stehen Zwischenzeit und Name des nächsten Trailteils da, in Sekunden.
+const SPLIT_TIME: f32 = 4.0;
+/// So lange steht „Los!“ da.
+const GO_TIME: f32 = 0.8;
+/// Weiter neben der Mitte zählt der Fortschritt nicht mehr, dann hilft nur der Checkpoint.
+const LOST_DISTANCE: f32 = 12.0;
 
 pub fn crash_text(reason: CrashReason) -> &'static str {
     match reason {
@@ -65,6 +101,9 @@ pub fn crash_text(reason: CrashReason) -> &'static str {
         CrashReason::LeftTrail => "Abgestürzt",
     }
 }
+
+/// Orange wie im Menü.
+const ACCENT: Color = Color::srgb(0.94, 0.53, 0.16);
 
 fn text(size: f32) -> impl Bundle {
     (
@@ -118,6 +157,7 @@ fn spawn_hud(mut commands: Commands) {
             ..default()
         })
         .with_child((Message, text(30.0)));
+    #[cfg(feature = "dev")]
     commands.spawn((
         StatusText,
         text(16.0),
@@ -126,12 +166,62 @@ fn spawn_hud(mut commands: Commands) {
             n.left = px(12);
         }),
     ));
+    // Feste linke Kante, damit die Ziffern beim Zählen nicht wandern.
+    commands
+        .spawn(node(|n| {
+            n.top = px(10);
+            n.right = px(16);
+            n.width = px(150);
+            n.flex_direction = FlexDirection::Column;
+        }))
+        .with_children(|column| {
+            column.spawn((ClockText::Time, text(34.0)));
+            column.spawn((ClockText::Best, text(16.0)));
+        });
+    commands
+        .spawn(Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            top: px(24),
+            justify_content: JustifyContent::Center,
+            ..default()
+        })
+        .with_children(|row| {
+            row.spawn((
+                ProgressBar,
+                Node {
+                    width: percent(36),
+                    height: px(8),
+                    border_radius: BorderRadius::all(px(4)),
+                    ..default()
+                },
+                BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.45)),
+            ))
+            .with_child((
+                ProgressFill,
+                Node {
+                    height: percent(100),
+                    border_radius: BorderRadius::all(px(4)),
+                    ..default()
+                },
+                BackgroundColor(ACCENT),
+            ));
+        });
+    commands
+        .spawn(Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            top: percent(24),
+            justify_content: JustifyContent::Center,
+            ..default()
+        })
+        .with_child((Countdown, text(120.0)));
     commands
         .spawn((
             HelpText,
             text(14.0),
             node(|n| {
-                n.top = px(60);
+                n.top = px(if cfg!(feature = "dev") { 82 } else { 12 });
                 n.left = px(12);
             }),
         ))
@@ -148,6 +238,84 @@ fn update_speed(view: Res<BikeView>, mut text: Query<&mut Text, With<SpeedText>>
     }
 }
 
+fn update_clock(
+    sim: Res<SimState>,
+    records: Res<Records>,
+    mut texts: Query<(&mut Text, &ClockText)>,
+) {
+    for (mut text, kind) in &mut texts {
+        let new = match (kind, sim.0.race()) {
+            (ClockText::Time, Some(race)) if race.is_finished() => clock(race.time()),
+            // Während der Fahrt genügen Zehntel, Hundertstel flimmern nur.
+            (ClockText::Time, Some(race)) => {
+                let mut time = clock((race.time() * 10.0).floor() / 10.0);
+                time.pop();
+                time
+            }
+            (ClockText::Time, None) => "ohne Zeit".into(),
+            (ClockText::Best, Some(_)) => records
+                .best
+                .as_ref()
+                .and_then(|best| best.last())
+                .map_or(String::new(), |best| format!("Best {}", clock(*best))),
+            (ClockText::Best, None) => String::new(),
+        };
+        if text.0 != new {
+            text.0 = new;
+        }
+    }
+}
+
+/// Setzt je Zwischenzeit einen Strich auf den Balken.
+fn mark_sections(
+    mut commands: Commands,
+    sim: Res<SimState>,
+    bar: Single<Entity, With<ProgressBar>>,
+    old: Query<Entity, With<SectionMark>>,
+) {
+    for mark in &old {
+        commands.entity(mark).despawn();
+    }
+    let course = sim.0.course();
+    for section in course.sections.iter().skip(1) {
+        commands.entity(*bar).with_child((
+            SectionMark,
+            Node {
+                position_type: PositionType::Absolute,
+                left: percent(100.0 * section.s / course.goal()),
+                top: px(-3),
+                width: px(2),
+                height: px(14),
+                ..default()
+            },
+            BackgroundColor(Color::WHITE),
+        ));
+    }
+}
+
+fn update_progress(sim: Res<SimState>, mut fill: Single<&mut Node, With<ProgressFill>>) {
+    let part = (sim.0.progress().0 / sim.0.course().goal()).clamp(0.0, 1.0);
+    // In Schritten von einem halben Promille, sonst rechnet Bevy das Layout in jedem Bild neu.
+    let width = percent((part * 2000.0).round() / 20.0);
+    if fill.width != width {
+        fill.width = width;
+    }
+}
+
+fn update_countdown(sim: Res<SimState>, mut text: Single<&mut Text, With<Countdown>>) {
+    let new = match sim.0.race() {
+        Some(race) => match race.countdown() {
+            Some(number) => number.to_string(),
+            None if race.time() < GO_TIME => "Los!".into(),
+            None => String::new(),
+        },
+        None => String::new(),
+    };
+    if text.0 != new {
+        text.0 = new;
+    }
+}
+
 fn update_help(view: Res<BikeView>, mut help: Query<&mut Visibility, With<HelpText>>) {
     for mut v in &mut help {
         v.set_if_neq(if view.state.speed < 1.0 {
@@ -158,36 +326,71 @@ fn update_help(view: Res<BikeView>, mut help: Query<&mut Visibility, With<HelpTe
     }
 }
 
-/// Meldet Stürze und gelungenes Pumpen.
+/// Was wann zuletzt gemeldet wurde.
+#[derive(Default)]
+struct Shown {
+    pump: f32,
+    pump_until: f32,
+    /// Laufende Fahrt und Zahl der schon gemeldeten Zwischenzeiten.
+    race: u32,
+    splits: usize,
+    split_until: f32,
+    /// Seit wann das Bike weit neben dem Trail ist.
+    lost_since: Option<f32>,
+}
+
+/// Meldet Ziel, Stürze, Zwischenzeiten und gelungenes Pumpen, das Wichtigste zuerst.
 fn update_message(
     time: Res<Time>,
     view: Res<BikeView>,
     sim: Res<SimState>,
-    mut pump: Local<(f32, f32)>,
-    mut text: Query<&mut Text, With<Message>>,
+    records: Res<Records>,
+    races: Res<RaceCount>,
+    mut shown: Local<Shown>,
+    mut text: Single<&mut Text, With<Message>>,
 ) {
-    let (shown_until, last) = &mut *pump;
     let now = time.elapsed_secs();
     let state = &view.state;
-    if state.last_pump != *last {
-        *last = state.last_pump;
-        if *last > 0.2 {
-            *shown_until = now + 0.7;
+    if state.last_pump != shown.pump {
+        shown.pump = state.last_pump;
+        if shown.pump > 0.2 {
+            shown.pump_until = now + 0.7;
         }
     }
+    let splits = sim.0.race().map_or(&[][..], |race| race.splits());
+    if shown.race != races.0 {
+        shown.race = races.0;
+        shown.splits = 0;
+        shown.split_until = 0.0;
+    }
+    if splits.len() > shown.splits {
+        shown.splits = splits.len();
+        shown.split_until = now + SPLIT_TIME;
+    }
+    let lost = sim.0.progress().1.abs() > LOST_DISTANCE && sim.0.finished().is_none();
+    shown.lost_since = shown.lost_since.or(Some(now)).filter(|_| lost);
+
     let message = if sim.0.finished().is_some() {
-        "Im Ziel! · Enter = noch einmal · Esc = Trailauswahl".to_string()
+        "Im Ziel!".to_string()
     } else if let Some(reason) = state.crash {
         crash_text(reason).to_string()
-    } else if now < *shown_until {
-        format!("Pumpen +{:.1} km/h", *last * 3.6)
+    } else if shown.lost_since.is_some_and(|since| now - since > 1.5) {
+        "Neben dem Trail · R = zurück zum Checkpoint".to_string()
+    } else if now < shown.split_until
+        && let Some(split) = splits.last()
+    {
+        let i = splits.len();
+        let name = sim.0.course().sections.get(i).map_or("", |s| &s.name);
+        let best = records.best.as_ref().and_then(|best| best.get(i - 1));
+        let compare = best.map_or(String::new(), |best| format!("  {} s", gap(split - best)));
+        format!("{name} · {}{compare}", clock(*split))
+    } else if now < shown.pump_until {
+        format!("Pumpen +{:.1} km/h", shown.pump * 3.6).replace('.', ",")
     } else {
         String::new()
     };
-    for mut t in &mut text {
-        if t.0 != message {
-            t.0.clone_from(&message);
-        }
+    if text.0 != message {
+        text.0 = message;
     }
 }
 
@@ -210,6 +413,7 @@ fn fade(
 }
 
 /// Bildrate als Mittel über eine halbe Sekunde und die Stelle auf dem Trail.
+#[cfg(feature = "dev")]
 fn update_status(
     time: Res<Time<Real>>,
     load: Res<LoadInfo>,
@@ -235,11 +439,15 @@ fn update_status(
     };
     for mut t in &mut text {
         t.0 = format!(
-            "{:.0} FPS · {}{pad}\n{} · {along:.0} m · Checkpoint {}: {name}",
+            "{:.0} FPS{pad}\n{} · {along:.0} m · Checkpoint {}: {name}\n{}",
             frames.2,
-            load.summary(),
             course.name,
-            checkpoint + 1
+            checkpoint + 1,
+            if sim.0.state().speed < 1.0 {
+                load.summary()
+            } else {
+                String::new()
+            }
         );
     }
 }

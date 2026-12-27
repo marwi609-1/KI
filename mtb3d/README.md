@@ -2,14 +2,14 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 3 (Grafik). Das Bike fährt mit Federung, Schräglage, Pumpen, Sprüngen und Stürzen über drei Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht) und Steilhang (1,2 km, anspruchsvoller). Dazu gibt es den Testhang aus Phase 1. Boden, Licht, Himmel, Bäume, Felsen, Gras, Lenker und Arme sind gestaltet. Vor der Fahrt zeigt ein Titelbild mit Musik die drei Trails zur Auswahl. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 4 (ganzer Trail und Zeitfahren). Vier Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht), Steilhang (1,2 km, anspruchsvoller) und die **Große Abfahrt** (3,6 km, rund fünf Minuten, fünf Teile von der Gipfelwiese bis zum Zielhang). Gefahren wird auf Zeit mit Countdown, Zwischenzeiten und Bestzeit. Dazu gibt es den Testhang aus Phase 1. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
 | Pfad | Zweck |
 |---|---|
 | `crates/track` | Traildaten: Dateiformat, Prüfung, Trailband, Gelände, Testhang (ohne Bevy) |
-| `crates/sim` | Simulation mit Rapier: Bike, Sturz, Checkpoints, Autopilot, Prüffahrt (ohne Bevy, läuft headless) |
+| `crates/sim` | Simulation mit Rapier: Bike, Sturz, Checkpoints, Uhr, Autopilot, Prüffahrt (ohne Bevy, läuft headless) |
 | `crates/game` | Bevy-App: Ego-Kamera, Eingabe, HUD, Szene; Entwicklerwerkzeuge hinter Feature `dev` |
 | `content/` | Trails (`tracks/*.json` und `.png`), Bikewerte (`bikes/*.json`), Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
 | `tools/blender/` | Blender-Add-on für Trails, Anleitung in [`tools/blender/README.md`](tools/blender/README.md) |
@@ -43,6 +43,7 @@ Prüfen (Playwright muss über `NODE_PATH` auffindbar sein):
 ```bash
 node e2e/smoke.mjs                         # lädt dist/, fährt, meldet Konsolenfehler
 node e2e/size-check.mjs                    # Größenbudgets aus PLAN.md
+node e2e/race.mjs dist-test 1              # Autopilot fährt Trail 1 auf Zeit: Pause, Ergebnis, Bestzeit (4 = Große Abfahrt, 5 Minuten)
 ```
 
 Test-Link (Release-Optimierung mit Entwicklerwerkzeugen, relative Pfade):
@@ -68,12 +69,21 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | A (Süd) |
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
-| Zurück zur Trailauswahl | Esc | Select |
-| In der Trailauswahl | Pfeiltasten und Enter, 1 bis 3 oder Mausklick | Stick oder Steuerkreuz, jede andere Taste außer Select startet |
+| Pause, von dort weiter, neu starten oder zur Trailauswahl | Esc oder P | Start oder Select |
+| In der Trailauswahl | Pfeiltasten und Enter, 1 bis 4 oder Mausklick | Stick oder Steuerkreuz, jede andere Taste außer Select startet |
 | Ton aus und an | M | – |
 | Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten, 0 kurz vor das Ziel | – |
-| Nächste Strecke (nur `dev`): Abschnitt 1, Flowtrail, Steilhang, Testhang | 9 | – |
+| Nächste Strecke (nur `dev`): Abschnitt 1, Flowtrail, Steilhang, Große Abfahrt, Testhang | 9 | – |
 | Trail aus Blender laden (nur `dev`) | JSON und PNG ins Fenster ziehen | – |
 | Regler für Bike und Kamera (nur `dev`) | F2 | – |
 | Messfahrt, ca. 1 Minute (nur `dev`) | F6 | – |
 | Grafikvariante wechseln (nur `dev`) | F7 | – |
+| Autopilot fährt (nur `dev`), W übernimmt wieder | F8 | – |
+
+## Zeitfahren
+
+- Die Uhr startet nach dem Countdown. Nach einem Sturz oder mit R geht es am letzten Checkpoint weiter, die Uhr läuft durch. Verloren ist nur die Zeit.
+- Zwischenzeiten gibt es am Ende jedes Trailteils, im Ziel eine Tabelle mit dem Abstand zur Bestzeit.
+- Die Bestzeit liegt im Browser (`localStorage`), je Trail eine. Ändern sich Trail oder Bikewerte, zählt eine neue.
+- Wer sich mit den Entwicklertasten versetzt, fährt ohne Wertung.
+- Verliert das Fenster den Fokus, hält das Spiel an.

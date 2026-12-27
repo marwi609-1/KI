@@ -1,13 +1,14 @@
 //! Baut aus einer Trail-Datei und dem Gelände die fahrbare Strecke.
 
+use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 
 use crate::course::{
-    Checkpoint, Column, Course, DS, Feature, Jump, Lcg, Plant, PlantKind, Profile, Rock, Row, Tree,
-    cross_section, forest_floor, smoothstep, split_rows, stations, trail_mesh,
+    Checkpoint, Column, Course, DS, Feature, Jump, Lcg, Plant, PlantKind, Profile, Rock, Row,
+    Section, Tree, cross_section, forest_floor, smoothstep, split_rows, stations, trail_mesh,
 };
 use crate::finish::{self, RUN_OUT, with_run_out};
-use crate::schema::{ForestDesc, TrailDesc, TrailPoint};
+use crate::schema::{ForestDesc, SectionDesc, TrailDesc, TrailPoint};
 use crate::terrain::HeightGrid;
 
 /// Kleinster erlaubter Kurvenradius in Metern.
@@ -46,10 +47,11 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
     columns.extend([Column::Skirt(1.3, 0.3), Column::Skirt(1.8, 1.5)]);
     let band = trail_mesh(&rows, &columns);
 
-    let trees = plant(desc, &rows, &terrain);
-    let rocks = scatter_rocks(desc, &rows, &terrain, &trees);
+    let nearest = Nearest::new(&rows);
+    let trees = plant(desc, &nearest, &terrain);
+    let rocks = scatter_rocks(desc, &nearest, &terrain, &trees);
     let shade = terrain.tree_shade(&trees);
-    let plants = grow(desc, &rows, &terrain, &shade, &rocks);
+    let plants = grow(desc, &nearest, &terrain, &shade, &rocks);
     let mut course = Course {
         name: desc.display_name.clone(),
         trail: split_rows(&band, columns.len(), CHUNK_ROWS),
@@ -58,6 +60,7 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
         rocks,
         plants,
         checkpoints: Vec::new(),
+        sections: sections(desc, rows.last().map_or(0.0, |r| r.s) - RUN_OUT),
         jumps: desc
             .features
             .iter()
@@ -168,6 +171,11 @@ fn rows(desc: &TrailDesc) -> Vec<Row> {
     let curvature = smooth(&bend, 4.0);
     let wide = smooth(&bend, 12.0);
 
+    let meadow: Vec<f32> = (0..n)
+        .map(|i| desc.section(i as f32 * DS).map_or(0.0, |p| p.meadow))
+        .collect();
+    let meadow = smooth(&meadow, 60.0);
+
     let mut rows = Vec::with_capacity(n + 16);
     for i in 0..n {
         let s = i as f32 * DS;
@@ -206,6 +214,7 @@ fn rows(desc: &TrailDesc) -> Vec<Row> {
             feature: shape_at(s),
             berm: auto.max(tilted) * k.signum(),
             side_slope: bank * (1.0 - supports),
+            meadow: meadow[i],
             profile: Profile::for_width(line[i].width),
         };
         // An Kanten zwei Reihen an derselben Stelle: erst die Höhe davor, dann die danach.
@@ -343,6 +352,43 @@ fn crossing(rows: &[Row]) -> Option<(f32, f32)> {
     None
 }
 
+/// Teile des Trails für Namen und Zwischenzeiten. Ohne Angabe sind es drei gleich lange.
+fn sections(desc: &TrailDesc, length: f32) -> Vec<Section> {
+    if desc.sections.is_empty() {
+        return (0..3)
+            .map(|i| Section {
+                name: format!("Teil {}", i + 1),
+                s: snap(length * i as f32 / 3.0),
+            })
+            .collect();
+    }
+    let parts = desc.sections.iter();
+    parts
+        .map(|p| Section {
+            name: p.name.clone(),
+            s: snap(p.s),
+        })
+        .collect()
+}
+
+/// Mittlerer Anteil über den ganzen Trail bis `end`, etwa für die Zahl der Bäume.
+fn mean_share(desc: &TrailDesc, end: f32, share: fn(&SectionDesc) -> f32) -> f32 {
+    if desc.sections.is_empty() {
+        return 1.0;
+    }
+    let ends = desc.sections.iter().skip(1).map(|p| p.s).chain([end]);
+    let parts = desc.sections.iter().zip(ends);
+    parts
+        .map(|(p, end)| share(p) * (end - p.s).max(0.0))
+        .sum::<f32>()
+        / end
+}
+
+/// Ob an der Stelle `s` etwas wächst. `luck` ist eine Zufallszahl von 0 bis 1.
+fn grows(desc: &TrailDesc, s: f32, luck: f32, share: fn(&SectionDesc) -> f32) -> bool {
+    desc.section(s).is_none_or(|p| luck < share(p))
+}
+
 /// Setzt etwa alle 100 m einen Checkpoint, nie auf ein Hindernis oder kurz davor.
 fn checkpoints(desc: &TrailDesc, course: &Course) -> Vec<Checkpoint> {
     let blocked = |s: f32| {
@@ -378,31 +424,88 @@ fn checkpoints(desc: &TrailDesc, course: &Course) -> Vec<Checkpoint> {
     out
 }
 
-/// Nächste Stelle des Trails: Abstand vom Rand des Bands, Reihe und Abstand nach rechts.
-fn nearest(rows: &[Row], x: f32, z: f32) -> (f32, &Row, f32) {
-    // Erst grob (alle 4 m), dann genau (jeden Meter) um die beste Stelle.
-    let closest = |range: std::ops::Range<usize>, step: usize| {
-        range
-            .step_by(step)
-            .min_by(|a, b| {
-                let d = |i: usize| (rows[i].x - x).powi(2) + (rows[i].z - z).powi(2);
-                d(*a).total_cmp(&d(*b))
+/// Suchraster: welche Punkte in welchem Feld liegen.
+struct Buckets(HashMap<(i32, i32), Vec<usize>>);
+
+impl Buckets {
+    const CELL: f32 = 32.0;
+
+    fn new(points: impl Iterator<Item = (usize, [f32; 2])>) -> Self {
+        let mut map: HashMap<_, Vec<_>> = HashMap::new();
+        for (i, [x, z]) in points {
+            map.entry(Self::cell(x, z)).or_default().push(i);
+        }
+        Self(map)
+    }
+
+    fn cell(x: f32, z: f32) -> (i32, i32) {
+        (
+            (x / Self::CELL).floor() as i32,
+            (z / Self::CELL).floor() as i32,
+        )
+    }
+
+    /// Alle Punkte höchstens `ring` Felder entfernt, also mindestens im Umkreis von
+    /// `ring` · [`Self::CELL`].
+    fn around(&self, x: f32, z: f32, ring: i32) -> impl Iterator<Item = usize> {
+        let (c, r) = Self::cell(x, z);
+        let cells =
+            (c - ring..=c + ring).flat_map(move |c| (r - ring..=r + ring).map(move |r| (c, r)));
+        cells
+            .filter_map(|cell| self.0.get(&cell))
+            .flatten()
+            .copied()
+    }
+}
+
+/// Findet zu einem Punkt neben dem Trail die nächste Stelle.
+struct Nearest<'a> {
+    rows: &'a [Row],
+    /// Jede 16. Reihe, also alle 4 m eine.
+    coarse: Buckets,
+}
+
+impl<'a> Nearest<'a> {
+    const STEP: usize = 16;
+
+    fn new(rows: &'a [Row]) -> Self {
+        let coarse = (0..rows.len()).step_by(Self::STEP);
+        Self {
+            rows,
+            coarse: Buckets::new(coarse.map(|i| (i, [rows[i].x, rows[i].z]))),
+        }
+    }
+
+    /// Abstand vom Rand des Bands, Reihe und Abstand nach rechts.
+    fn find(&self, x: f32, z: f32) -> (f32, &'a Row, f32) {
+        let rows = self.rows;
+        let d2 = |i: usize| (rows[i].x - x).powi(2) + (rows[i].z - z).powi(2);
+        let closest = |found: &mut dyn Iterator<Item = usize>| {
+            found.min_by(|a, b| d2(*a).total_cmp(&d2(*b)).then(a.cmp(b)))
+        };
+        // Erst grob in der Umgebung, dann genau (jeden Meter) um die beste Stelle.
+        let near = (1..=3)
+            .find_map(|ring| {
+                let reach = ring as f32 * Buckets::CELL;
+                closest(&mut self.coarse.around(x, z, ring)).filter(|i| d2(*i) <= reach * reach)
             })
-            .unwrap_or(0)
-    };
-    let near = closest(0..rows.len(), 16);
-    let row = &rows[closest(near.saturating_sub(16)..(near + 17).min(rows.len()), 4)];
-    let u = (x - row.x) * row.heading.cos() - (z - row.z) * row.heading.sin();
-    ((row.x - x).hypot(row.z - z) - row.profile.band, row, u)
+            .or_else(|| closest(&mut (0..rows.len()).step_by(Self::STEP)))
+            .unwrap_or(0);
+        let fine = near.saturating_sub(Self::STEP)..(near + Self::STEP + 1).min(rows.len());
+        let row = &rows[closest(&mut fine.step_by(4)).unwrap_or(near)];
+        let u = (x - row.x) * row.heading.cos() - (z - row.z) * row.heading.sin();
+        ((row.x - x).hypot(row.z - z) - row.profile.band, row, u)
+    }
 }
 
 /// Legt Felsen neben den Trail: einzelne große, darum herum kleine.
 fn scatter_rocks(
     desc: &TrailDesc,
-    rows: &[Row],
+    nearest: &Nearest,
     terrain: &HeightGrid,
     trees: &[Tree],
 ) -> Vec<Rock> {
+    let rows = nearest.rows;
     let forest = &desc.forest;
     // Eigene Zufallszahlen, damit sich der Wald nicht verschiebt.
     let mut rng = Lcg(forest.seed.wrapping_mul(31).wrapping_add(5));
@@ -433,7 +536,7 @@ fn scatter_rocks(
             let (sin, cos) = row.heading.sin_cos();
             (row.x + cos * u, row.z - sin * u, 0.4 + big.powi(3) * 2.1)
         };
-        let free = nearest(rows, x, z).0 > 0.3 + size * 0.5
+        let free = nearest.find(x, z).0 > 0.3 + size * 0.5
             && terrain.contains(x, z, 2.0)
             && trees
                 .iter()
@@ -458,14 +561,18 @@ fn scatter_rocks(
 /// im Laub, Farn im Schatten. Fahrspur, Schanzen und die Wände der Steilkurven bleiben frei.
 fn grow(
     desc: &TrailDesc,
-    rows: &[Row],
+    nearest: &Nearest,
     terrain: &HeightGrid,
     shade: &[f32],
     rocks: &[Rock],
 ) -> Vec<Plant> {
+    let rows = nearest.rows;
+    let places = rocks.iter().map(|r| [r.pos[0], r.pos[2]]);
+    let rock_buckets = Buckets::new(places.enumerate());
     let mut rng = Lcg(desc.forest.seed.wrapping_mul(57).wrapping_add(11));
     let last = rows[rows.len() - 1].s;
-    let wanted = (last / 100.0 * desc.forest.plants_per_100m) as usize;
+    let share = mean_share(desc, last, |p| p.plants);
+    let wanted = (last / 100.0 * desc.forest.plants_per_100m * share) as usize;
     let mut plants: Vec<Plant> = Vec::with_capacity(wanted);
     // Laufende Gruppe: Mitte, Pflanzenart und wie viele noch fehlen.
     let mut group = ([0.0f32; 2], PlantKind::Grass, 0u32);
@@ -482,6 +589,10 @@ fn grow(
             [group.0[0] + cos * away, group.0[1] + sin * away]
         } else {
             let row = &rows[(along * (rows.len() - 1) as f32) as usize];
+            // `yaw` zählt sonst erst für fertige Pflanzen und ist hier noch unverbraucht.
+            if !grows(desc, row.s, yaw, |p| p.plants) {
+                continue;
+            }
             let u = row.profile.feature.0 + 0.4 + out.powf(3.0) * PLANT_DEPTH;
             let u = if side < 0.5 { -u } else { u };
             let (sin, cos) = row.heading.sin_cos();
@@ -490,7 +601,7 @@ fn grow(
         if !terrain.contains(x, z, 2.0) {
             continue;
         }
-        let (outside, row, u) = nearest(rows, x, z);
+        let (outside, row, u) = nearest.find(x, z);
         // Farne sind schon als Modell groß.
         let size = |kind| {
             if kind == PlantKind::Fern {
@@ -503,8 +614,9 @@ fn grow(
         let on_jump = row.feature > 0.03 && u.abs() < jump + 0.4;
         let on_berm = row.berm.abs() > 0.12 && u * row.berm < 0.0 && outside < 0.3;
         let at_finish = row.s > last - RUN_OUT && outside < CROWD_SPACE;
-        let in_rock = rocks
-            .iter()
+        let in_rock = rock_buckets
+            .around(x, z, 1)
+            .map(|i| &rocks[i])
             .any(|r| (r.pos[0] - x).hypot(r.pos[2] - z) < r.size * 0.4);
         if u.abs() < track + 0.3 + 0.35 * big || on_jump || on_berm || at_finish || in_rock {
             continue;
@@ -519,7 +631,7 @@ fn grow(
         let up = [-east / steep, 1.0 / steep, -south / steep];
         let dark = shade[terrain.nearest_index(x, z)];
         if !member {
-            let [_, _, moss, _] = forest_floor(x, z, up[1]);
+            let [_, _, moss, _] = forest_floor(x, z, up[1], row.meadow);
             if luck > 0.2 + 0.8 * smoothstep(0.15, 0.6, moss) {
                 continue;
             }
@@ -555,14 +667,14 @@ fn grow(
     plants
 }
 
-fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
-    let nearest = |x, z| nearest(rows, x, z);
+fn plant(desc: &TrailDesc, nearest: &Nearest, terrain: &HeightGrid) -> Vec<Tree> {
+    let rows = nearest.rows;
     let mut trees: Vec<Tree> = desc
         .trees
         .iter()
         .map(|t| {
             let [x, z] = t.pos;
-            let (outside, row, u) = nearest(x, z);
+            let (outside, row, u) = nearest.find(x, z);
             let y = if outside < 0.0 {
                 row.base + cross_section(row, u)
             } else {
@@ -588,7 +700,8 @@ fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
     let length = rows[rows.len() - 1].s - RUN_OUT;
     // Am Auslauf entstehen die Bäume erst danach, so bleibt der Wald am Trail, wie er ist.
     let trail_rows = rows.partition_point(|r| r.s <= length);
-    let on_trail = trees.len() + (length / 100.0 * per_100m) as usize;
+    let share = mean_share(desc, length, |p| p.trees);
+    let on_trail = trees.len() + (length / 100.0 * per_100m * share) as usize;
     let wanted = on_trail + (RUN_OUT / 100.0 * per_100m) as usize;
     for _ in 0..wanted * 12 {
         if trees.len() >= wanted {
@@ -604,6 +717,9 @@ fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
         let u = (row.profile.band + out) * if rng.next() < 0.5 { -1.0 } else { 1.0 };
         let (yaw, size) = (rng.next() * 2.0 * PI, rng.next());
         let (x, z) = (row.x + row.heading.cos() * u, row.z - row.heading.sin() * u);
+        if !grows(desc, row.s, (yaw * 97.0).fract(), |p| p.trees) {
+            continue;
+        }
         let crowded = trees
             .iter()
             .any(|t| (t.pos[0] - x).powi(2) + (t.pos[2] - z).powi(2) < 9.0);
@@ -611,7 +727,7 @@ fn plant(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid) -> Vec<Tree> {
             continue;
         }
         // Am Ziel stehen Zuschauer, dort bleibt mehr Platz.
-        let (outside, near, _) = nearest(x, z);
+        let (outside, near, _) = nearest.find(x, z);
         let needed = if near.s > length {
             CROWD_SPACE
         } else {

@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, Fahren auf Zeit. Rust, WebAssembly, Bevy (WebGL2), Rapier. Eigenständiges Projekt, nicht zu verwechseln mit `mtb-trail/`.
 
-**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“). Phase 2 ist gebaut: Marco findet Flowtrail und Steilhang gut und die Bildrate auf dem Laptop in Ordnung. Der Blender-Umbau durch Marco ist zurückgestellt, weil Claude die Trails erzeugt.
+**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“). Phase 2 ist gebaut: Marco findet Flowtrail und Steilhang gut und die Bildrate auf dem Laptop in Ordnung. Der Blender-Umbau durch Marco ist zurückgestellt, weil Claude die Trails erzeugt. Phase 3 ist bis auf Marcos Urteil zu Licht und Himmel abgenommen. Phase 4 ist gebaut, es fehlen Marcos Testfahrt und die Messung auf dem Laptop.
 
 **Ideengeber** ist Descenders (Nintendo Switch), und zwar nur für das Fahrgefühl: schnell, verzeihend, flüssig, große Sprünge. Nicht übernommen werden Name, Strecken, Look, Fortschrittssystem und zufällig erzeugte Strecken.
 
@@ -409,6 +409,31 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
 - Der Speicherschlüssel enthält einen Hash der Strecken- und Bikedaten, damit geänderte Trails eine neue Bestzeit bekommen.
 - **Abnahme:** Eine normale Fahrt von Marco dauert 4:30 bis 5:30 Minuten. Laden, fahren, Ziel, neu starten ohne Erklärung. Die Bestzeit überlebt ein Neuladen der Seite.
 
+**Stand (26.12.2026): gebaut, Abnahme durch Marco offen.**
+
+- **Trail „Große Abfahrt“:** 3617 m, 648 m Höhe, 17,9 % im Mittel, höchstens 35 %, engste Kurve 14 m, 1392 Bäume. Fünf Teile: Gipfelwiese, Flowkurven, Tannendickicht, Sprunglinie, Zielhang. Länger als die geplanten 3 km, weil das Bike bei diesem Gefälle schneller rollt als angenommen. Die drei alten Trails bleiben unverändert wählbar.
+- **Fahrzeit mit Autopilot:** 5:49 bei höchstens 10,5 m/s, 5:09 bei 12 m/s, 4:33 bei 14 m/s, 4:07 bei 16,5 m/s, jeweils ohne Sturz. Wie lange Marco braucht, muss sich beim Fahren zeigen.
+- **Tests:** Autopilot über die ganze Strecke, Weiterfahrt von jedem Checkpoint (also auch über jede Schanze), Baumdichte und Boden je Teil, Uhr und Zwischenzeiten. Im Browser fährt `e2e/race.mjs` ein ganzes Rennen samt Pause, Ergebnis und Neuladen.
+- **Zeitfahren:** Countdown, Uhr in Takten der Simulation, Zwischenzeit nach jedem Teil, Ergebnistabelle mit Abstand zur Bestzeit. Trails ohne eigene Teile werden in Drittel geteilt. R kostet nur die verlorene Zeit.
+- **Bestzeit:** im Browser, Schlüssel mit Hash aus Trail- und Bikedaten.
+- **Pause:** Esc oder P, auch von selbst, wenn das Fenster den Fokus verliert. Zur Trailauswahl geht es jetzt über die Pause.
+- **Umgebung rund ums Bike:** Boden, Bäume, Felsen und Gras entstehen erst in der Nähe und verschwinden dahinter (`game/src/surroundings.rs`). Sonst wäre der lange Trail zu langsam, weil jedes Objekt Zeit kostet, auch unsichtbar.
+- **Bauzeit der Strecke** von 620 auf 290 ms halbiert (Suchraster für die nächste Trailstelle, Ergebnis unverändert).
+- **Messung Server** (Release, 2547 × 1145, alles an), vorher = Stand mit Gras aus Phase 3:
+
+  | Trail | FPS vorher | FPS nachher | 95 % vorher | 95 % nachher |
+  |---|---|---|---|---|
+  | Abschnitt 1 | 40,3 | 44,7 und 47,3 | 36,5 ms | 36,4 und 28,2 ms |
+  | Flowtrail | 36,7 | 39,2 | 29,6 ms | 48,4 ms |
+  | Steilhang | 34,5 | 42,8 und 43,6 | 34,4 ms | 43,5 und 38,6 ms |
+  | Große Abfahrt | – | 47,4 und 47,3 | – | 23,4 ms |
+
+  Der höhere 95-%-Wert kommt nicht vom Nachladen (höchstens 0,4 ms je Stück). Der Prozessor ist jetzt schneller als die Grafikkarte des Servers, die zu 99 % ausgelastet ist, und wartet deshalb stoßweise. Bei einem Viertel der Bildpunkte auf dem Flowtrail (alter Stand als Schnellbau, neuer als Release): 68,9 statt 58,2 FPS, 95 %: 19,7 statt 23,8 ms. Maßgeblich ist die Messung auf dem Laptop.
+- Start auf dem Server nach 6,7 s (vorher 5,4 s mit drei Trails). Größte Datei 29,06 von 31,46 MB.
+- [ ] Marco fährt die Große Abfahrt: Zeit, Reiz der fünf Teile (ist das Tannendickicht dicht genug?), Verständlichkeit von Start, Pause und Ziel.
+- [ ] Messung auf dem Laptop (F6), Große Abfahrt und Steilhang.
+- [ ] Eigenes Musikstück für die Große Abfahrt (Marco, ElevenLabs). Bis dahin läuft das Stück des Flowtrails.
+
 ### Phase 5: Feinschliff
 
 - **TODO Ton** (Entscheidung Marco, 26.12.2026), ersetzt die ursprünglich geplanten CC0-Sounds:
@@ -435,8 +460,8 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [ ] Zuerst mit Marcos Joy-Con im Browser prüfen, ob die Vibration dort überhaupt ankommt. Das hängt von Browser und Controller ab.
   - [ ] An der Tastatur gibt es keine Vibration. Mit Marco klären, ob dort stattdessen das Bild kurz wackeln soll.
 - **Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026, vorgezogen):
-  - [x] Titelbild mit Spielname, Titelmusik und Auswahl der drei Trails. Es ist schon beim Laden zu sehen. Browser erlauben Ton erst nach einer Eingabe, deshalb zuerst „Klicken oder Taste drücken“, dann Musik und Auswahl. Bedienbar mit Maus, Tastatur und Gamepad. Esc (Gamepad: Select) führt aus der Fahrt zurück.
-  - Bild und Auswahl stehen als HTML in `web/index.html`, der Zustand in `game/src/title.rs`. Hinter dem Titelbild steht die Simulation.
+  - [x] Titelbild mit Spielname, Titelmusik und Auswahl der Trails. Es ist schon beim Laden zu sehen. Browser erlauben Ton erst nach einer Eingabe, deshalb zuerst „Klicken oder Taste drücken“, dann Musik und Auswahl. Bedienbar mit Maus, Tastatur und Gamepad. Aus der Fahrt geht es über die Pause zurück.
+  - Bild und Auswahl stehen als HTML in `web/index.html`, der Zustand in `game/src/menu.rs`. Hinter dem Titelbild steht die Simulation.
   - Bild (`content/title/title.webp`, 262 KB) und Musik („Instrumental at“, Schleife von 44 s, 0,75 MB) hat Marco mit ElevenLabs gemacht. Beides bleibt lokal. Ohne Bild steht der Name als Text da. Ob das Bild ins öffentliche Repo darf, vor dem Einchecken anhand der Bedingungen prüfen.
   - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen. Lizenz und Credits wie beim Ton, zählt zum Tonbudget von 1,5 MB.
 - Staub und Erde an den Rädern, Landestoß an Lenker und Kamera.

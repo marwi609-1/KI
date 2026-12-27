@@ -10,6 +10,7 @@
 mod autopilot;
 mod bike;
 mod check;
+mod race;
 mod spec;
 
 use rapier3d::math::{Pose as RPose, Rotation, Vector};
@@ -23,6 +24,7 @@ use track::terrain::HeightGrid;
 pub use autopilot::Autopilot;
 use bike::Rider;
 pub use check::{JumpRun, RideReport, check_ride};
+pub use race::Race;
 pub use spec::{Air, BikeSpec, Body, Brake, CrashLimits, Drive, Pump, Steering, Suspension, Tires};
 
 /// Physik-Takt in Hertz.
@@ -126,6 +128,8 @@ pub struct Sim {
     checkpoint: usize,
     /// Zeit seit der Ziellinie in Sekunden.
     finished: Option<f32>,
+    /// Fahrt auf Zeit. `None`, wenn das Bike unterwegs versetzt wurde.
+    race: Option<Race>,
     tick: u64,
 }
 
@@ -181,6 +185,7 @@ impl Sim {
             across: 0.0,
             checkpoint: 0,
             finished: None,
+            race: None,
             tick: 0,
         };
         sim.go_to_checkpoint(0, 0.0);
@@ -196,6 +201,13 @@ impl Sim {
             *time += DT;
             input.pedal = 0.0;
             input.brake = FINISH_BRAKE;
+            input.reset = false;
+        }
+        if self.race.as_mut().is_some_and(|race| !race.tick()) {
+            input = ControlInput {
+                brake: 1.0,
+                ..ControlInput::default()
+            };
         }
         if input.reset {
             self.reset();
@@ -242,12 +254,21 @@ impl Sim {
         {
             self.checkpoint += 1;
         }
+        if let Some(race) = &mut self.race
+            && let Some(next) = self.course.sections.get(race.splits().len() + 1)
+            && self.along >= next.s
+        {
+            race.split();
+        }
         if self.finished.is_none()
             && self.state.crash.is_none()
             && let Some(finish) = &self.course.finish
             && self.along >= finish.s
         {
             self.finished = Some(0.0);
+            if let Some(race) = &mut self.race {
+                race.finish();
+            }
         }
         let ground = self.course.at(self.along).pos[1];
         if pos[1] < ground - 25.0 {
@@ -259,18 +280,25 @@ impl Sim {
         self.rider.crash(&mut self.state, reason);
     }
 
-    /// Zurück zum letzten erreichten Checkpoint, mit etwas Schwung.
+    /// Stellt das Bike an den Start und beginnt eine Fahrt auf Zeit mit Countdown.
+    pub fn start_race(&mut self) {
+        self.go_to_checkpoint(0, 0.0);
+        self.race = Some(Race::new());
+    }
+
+    /// Zurück zum letzten erreichten Checkpoint, mit etwas Schwung. Die Uhr läuft weiter.
     pub fn reset(&mut self) {
         let speed = if self.checkpoint == 0 {
             0.0
         } else {
             self.spec.crash.restart_speed
         };
-        self.go_to_checkpoint(self.checkpoint, speed);
+        self.put_on_trail(self.course.checkpoints[self.checkpoint].s, speed);
     }
 
-    /// Setzt das Bike an einen Checkpoint. Zu große Nummern führen zum letzten.
+    /// Setzt das Bike an einen Checkpoint, ohne Uhr. Zu große Nummern führen zum letzten.
     pub fn go_to_checkpoint(&mut self, index: usize, speed: f32) {
+        self.race = None;
         self.checkpoint = index.min(self.course.checkpoints.len() - 1);
         self.put_on_trail(self.course.checkpoints[self.checkpoint].s, speed);
     }
@@ -279,6 +307,7 @@ impl Sim {
     pub fn start_at(&mut self, s: f32, speed: f32) {
         let passed = self.course.checkpoints.partition_point(|c| c.s <= s);
         self.checkpoint = passed.saturating_sub(1);
+        self.race = None;
         self.put_on_trail(s, speed);
     }
 
@@ -321,6 +350,7 @@ impl Sim {
         body.set_angvel(Vector::ZERO, true);
         self.rider = Rider::default();
         self.state = BikeState::default();
+        self.race = None;
     }
 
     /// Lage des Bikes: Schwerpunkt mit voller Drehung (Kurs, Nicken, Schräglage).
@@ -378,6 +408,11 @@ impl Sim {
     /// Zeit in Sekunden, seit das Bike über die Ziellinie ist.
     pub fn finished(&self) -> Option<f32> {
         self.finished
+    }
+
+    /// Laufende oder beendete Fahrt auf Zeit.
+    pub fn race(&self) -> Option<&Race> {
+        self.race.as_ref()
     }
 
     /// Anzahl der bisher ausgeführten Takte.

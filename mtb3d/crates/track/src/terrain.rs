@@ -212,6 +212,7 @@ impl HeightGrid {
     /// Netze für die Darstellung, nur in Sichtweite des Trails.
     pub(crate) fn meshes(&self, trail: &[Row], shade: &[f32]) -> Vec<SurfaceMesh> {
         let mut out = Vec::new();
+        let meadow = Meadow::new(self, trail);
         for r0 in (0..self.rows - 1).step_by(CHUNK) {
             for c0 in (0..self.cols - 1).step_by(CHUNK) {
                 let middle = self.position(c0 + CHUNK / 2, r0 + CHUNK / 2);
@@ -220,7 +221,7 @@ impl HeightGrid {
                     d2 < DRAW_DISTANCE * DRAW_DISTANCE
                 });
                 if visible {
-                    out.push(self.chunk(c0, r0, shade));
+                    out.push(self.chunk(c0, r0, shade, &meadow));
                 }
             }
         }
@@ -252,7 +253,7 @@ impl HeightGrid {
         index(z, 1, self.rows) * self.cols + index(x, 0, self.cols)
     }
 
-    fn chunk(&self, c0: usize, r0: usize, shade: &[f32]) -> SurfaceMesh {
+    fn chunk(&self, c0: usize, r0: usize, shade: &[f32], meadow: &Meadow) -> SurfaceMesh {
         let c1 = (c0 + CHUNK).min(self.cols - 1);
         let r1 = (r0 + CHUNK).min(self.rows - 1);
         let mut mesh = SurfaceMesh::default();
@@ -262,7 +263,7 @@ impl HeightGrid {
                 let n = self.normal(c, r);
                 mesh.positions.push([x, self.heights[r * self.cols + c], z]);
                 mesh.normals.push(n);
-                let mut layers = forest_floor(x, z, n[1]);
+                let mut layers = forest_floor(x, z, n[1], meadow.at(x, z));
                 // Unter Bäumen liegen Nadeln, dort ist es dunkler.
                 let shade = shade[r * self.cols + c];
                 layers[1] += shade * 1.2;
@@ -281,5 +282,66 @@ impl HeightGrid {
             }
         }
         mesh
+    }
+}
+
+/// Wo der Boden Wiese ist. Der Wert folgt dem nächsten Trailteil und wechselt weich. Er steht auf
+/// einem groben Gitter, denn für jeden Geländepunkt den ganzen Trail abzusuchen dauert zu lange.
+struct Meadow {
+    origin: [f32; 2],
+    cols: usize,
+    /// Leer: nirgends Wiese.
+    values: Vec<f32>,
+}
+
+impl Meadow {
+    const CELL: f32 = 32.0;
+
+    fn new(grid: &HeightGrid, trail: &[Row]) -> Self {
+        let origin = grid.origin;
+        let count = |n: usize| (n as f32 * grid.cell / Self::CELL) as usize + 2;
+        let (cols, rows) = (count(grid.cols), count(grid.rows));
+        // Alle 12 m genügt.
+        let coarse: Vec<&Row> = trail.iter().step_by(48).collect();
+        let values = if coarse.iter().all(|r| r.meadow == 0.0) {
+            Vec::new()
+        } else {
+            let cells = (0..rows).flat_map(|r| (0..cols).map(move |c| (c, r)));
+            cells
+                .map(|(c, r)| {
+                    let x = origin[0] + c as f32 * Self::CELL;
+                    let z = origin[1] + r as f32 * Self::CELL;
+                    let (mut sum, mut weights) = (0.0, 0.0);
+                    for row in &coarse {
+                        let d2 = (row.x - x).powi(2) + (row.z - z).powi(2);
+                        let weight = 1.0 / (d2 + 200.0).powi(2);
+                        sum += weight * row.meadow;
+                        weights += weight;
+                    }
+                    sum / weights
+                })
+                .collect()
+        };
+        Self {
+            origin,
+            cols,
+            values,
+        }
+    }
+
+    fn at(&self, x: f32, z: f32) -> f32 {
+        if self.values.is_empty() {
+            return 0.0;
+        }
+        let (fx, fz) = (
+            (x - self.origin[0]) / Self::CELL,
+            (z - self.origin[1]) / Self::CELL,
+        );
+        let (c, r) = (fx as usize, fz as usize);
+        let (u, v) = (fx - c as f32, fz - r as f32);
+        let value = |c: usize, r: usize| self.values[r * self.cols + c];
+        let north = value(c, r) * (1.0 - u) + value(c + 1, r) * u;
+        let south = value(c, r + 1) * (1.0 - u) + value(c + 1, r + 1) * u;
+        north * (1.0 - v) + south * v
     }
 }

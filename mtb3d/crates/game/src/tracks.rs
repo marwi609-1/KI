@@ -7,15 +7,37 @@ use bevy::asset::io::Reader;
 use bevy::asset::{AssetLoader, LoadContext, LoadState};
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use sim::Sim;
 use sim::track::course::Course;
 use sim::track::{schema::TrailDesc, trail};
+use sim::{BikeSpec, Sim};
 
+use crate::records::{self, FNV_START, fnv};
 use crate::sim_bridge::SimState;
+#[cfg(feature = "dev")]
+use crate::sim_bridge::{Jump, JumpTo};
 
 /// Mitgelieferte Trails (`content/tracks/<id>.json` und `.png`). Der erste steht hinter dem
 /// Titelbild. Die Auswahl mit denselben Kennungen steht in `web/index.html`.
-const TRACKS: &[&str] = &["abschnitt1", "flow", "steilhang"];
+const TRACKS: &[Bundled] = &[
+    Bundled::new("abschnitt1", "abschnitt1"),
+    Bundled::new("flow", "flow"),
+    Bundled::new("steilhang", "steilhang"),
+    // Noch ohne eigenes Stück.
+    Bundled::new("abfahrt", "flow"),
+];
+
+/// Mitgelieferter Trail.
+struct Bundled {
+    id: &'static str,
+    /// Musik: `content/music/<music>.mp3`.
+    music: &'static str,
+}
+
+impl Bundled {
+    const fn new(id: &'static str, music: &'static str) -> Self {
+        Self { id, music }
+    }
+}
 
 pub struct TracksPlugin;
 
@@ -74,15 +96,33 @@ pub struct Playlist {
     parked: Vec<Option<Sim>>,
     /// So viele Trails sind schon gebaut, der Reihe nach.
     prepared: usize,
+    /// Hash der Dateien jedes gebauten Trails, für die Bestzeiten.
+    hashes: Vec<u64>,
     #[cfg(feature = "dev")]
     dropped: Option<Course>,
     current: usize,
 }
 
 impl Playlist {
-    /// Kennung des laufenden Trails. Testhang und hineingezogene Trails haben keine.
-    pub fn track_id(&self) -> Option<&'static str> {
-        TRACKS.get(self.current).copied()
+    /// Musik des laufenden Trails. Testhang und hineingezogene Trails haben keine.
+    pub fn music(&self) -> Option<&'static str> {
+        TRACKS.get(self.current).map(|t| t.music)
+    }
+
+    /// Schlüssel für die Bestzeit des laufenden Trails. Andere Strecken zählen nicht.
+    pub fn record_key(&self, spec: &BikeSpec) -> Option<String> {
+        let track = TRACKS.get(self.current)?;
+        Some(records::key(
+            track.id,
+            *self.hashes.get(self.current)?,
+            spec,
+        ))
+    }
+
+    /// Kennung und Schlüssel für die Bestzeit aller mitgelieferten Trails.
+    pub fn record_keys(&self, spec: &BikeSpec) -> impl Iterator<Item = (&'static str, String)> {
+        let tracks = TRACKS.iter().zip(&self.hashes);
+        tracks.map(|(track, hash)| (track.id, records::key(track.id, *hash, spec)))
     }
 
     /// Alle mitgelieferten Trails sind gebaut oder als fehlerhaft gemeldet.
@@ -128,10 +168,11 @@ fn request(mut commands: Commands, assets: Res<AssetServer>) {
     commands.insert_resource(Playlist {
         files: TRACKS
             .iter()
-            .map(|id| [load(id, "json"), load(id, "png")])
+            .map(|t| [load(t.id, "json"), load(t.id, "png")])
             .collect(),
         parked: TRACKS.iter().map(|_| None).collect(),
         prepared: 0,
+        hashes: Vec::new(),
         #[cfg(feature = "dev")]
         dropped: None,
         current: 0,
@@ -177,6 +218,9 @@ fn prepare(
         return;
     };
     list.prepared += 1;
+    let content = list.files[index].iter().filter_map(|h| files.get(h));
+    let hash = content.fold(FNV_START, |hash, file| fnv(hash, &file.0));
+    list.hashes.push(hash);
     match result {
         Ok(course) => {
             let next = Sim::new(course, sim.0.spec().clone());
@@ -186,7 +230,7 @@ fn prepare(
                 list.parked[index] = Some(next);
             }
         }
-        Err(error) => error!("Trail {} nicht fahrbar: {error}", TRACKS[index]),
+        Err(error) => error!("Trail {} nicht fahrbar: {error}", TRACKS[index].id),
     }
     if index == 0 {
         // Bei einem Fehler bleibt der eingebaute Testhang.
@@ -205,7 +249,7 @@ pub struct TrackSwitch<'w> {
 impl TrackSwitch<'_> {
     /// Wechselt zum Trail mit dieser Kennung. Ist er nicht fahrbar, bleibt der laufende.
     pub fn ride(&mut self, id: &str) {
-        let Some(index) = TRACKS.iter().position(|t| *t == id) else {
+        let Some(index) = TRACKS.iter().position(|t| t.id == id) else {
             error!("Unbekannter Trail {id}");
             return;
         };
@@ -227,10 +271,11 @@ impl TrackSwitch<'_> {
 
 /// Taste 9 schaltet zur nächsten Strecke, auch zum Testhang und zum hineingezogenen Trail.
 #[cfg(feature = "dev")]
-fn next_track(keys: Res<ButtonInput<KeyCode>>, mut tracks: TrackSwitch) {
+fn next_track(keys: Res<ButtonInput<KeyCode>>, mut tracks: TrackSwitch, mut jump: ResMut<JumpTo>) {
     if !tracks.list.is_prepared() || !keys.just_pressed(KeyCode::Digit9) {
         return;
     }
+    jump.0 = Some(Jump::Race);
     let count = TRACKS.len() + 1 + usize::from(tracks.list.dropped.is_some());
     let mut next = (tracks.list.current + 1) % count;
     // Fehlerhafte Trails überspringen.

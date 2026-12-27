@@ -1,4 +1,5 @@
-//! Bäume, Felsen, Gras und Farn: Modelle laden und an die Stellen aus `track` setzen.
+//! Bäume, Felsen, Gras und Farn: Modelle laden und an die Stellen aus `track` setzen. Wann was
+//! entsteht, entscheidet `surroundings.rs`.
 //!
 //! Alle Modelle kommen aus einer Datei (`tools/nature/bake_nature.py`). Bäume und Felsen teilen
 //! sich ein Material mit einer Textur. Nahe Bäume haben einzelne Äste, ferne sind ein Bild auf
@@ -14,29 +15,18 @@ use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
 use bevy::light::NotShadowCaster;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
-use sim::track::course::{Course, Plant, PlantKind};
+use sim::track::course::{Course, Plant, PlantKind, Rock, Tree};
 
 use crate::look::{TrailMaterial, trail_material};
 use crate::mips;
-use crate::scene::{DRAW_DISTANCE, Variant};
-use crate::sim_bridge::SimState;
-use crate::tracks::CourseRevision;
+use crate::scene::DRAW_DISTANCE;
 
 pub struct NaturePlugin;
 
 impl Plugin for NaturePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, load)
-            .add_systems(Update, plant.run_if(outdated));
+        app.add_systems(Startup, load);
     }
-}
-
-fn outdated(
-    models: Option<Res<NatureModels>>,
-    variant: Res<Variant>,
-    revision: Res<CourseRevision>,
-) -> bool {
-    models.is_some_and(|m| m.is_added() || variant.is_changed() || revision.is_changed())
 }
 
 /// Höhe der Baummodelle in Metern, wird auf die Höhe aus den Traildaten skaliert.
@@ -102,9 +92,6 @@ struct Shape {
     colors: Vec<[f32; 4]>,
     indices: Vec<u32>,
 }
-
-#[derive(Component)]
-struct NatureObject;
 
 fn load(mut commands: Commands, assets: Res<AssetServer>) {
     let textures = ["nature", "grass"].map(|name| {
@@ -285,58 +272,47 @@ impl NatureModels {
     pub fn sample(&self) -> ([Handle<Mesh>; 2], Handle<TrailMaterial>) {
         (self.trees[0].clone(), self.material.clone())
     }
-}
 
-fn plant(
-    mut commands: Commands,
-    models: Res<NatureModels>,
-    variant: Res<Variant>,
-    sim: Res<SimState>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    old: Query<Entity, With<NatureObject>>,
-) {
-    for entity in &old {
-        commands.entity(entity).despawn();
-    }
-    let course = sim.0.course();
-    if variant.plants {
-        for (mesh, center, range) in plant_pieces(course, &models) {
-            commands.spawn((
-                NatureObject,
-                Mesh3d(meshes.add(mesh)),
-                MeshMaterial3d(models.plant_material.clone()),
-                Transform::from_translation(center),
-                VisibilityRange::abrupt(0.0, range),
-                NotShadowCaster,
-            ));
-        }
-    }
-    let mut spawn = |mesh: &Handle<Mesh>, place: Transform, from: f32, to: f32| {
-        commands.spawn((
-            NatureObject,
+    fn spawn(
+        &self,
+        commands: &mut Commands,
+        mesh: &Handle<Mesh>,
+        place: Transform,
+        from: f32,
+        to: f32,
+    ) -> Entity {
+        let object = (
             Mesh3d(mesh.clone()),
-            MeshMaterial3d(models.material.clone()),
+            MeshMaterial3d(self.material.clone()),
             place,
             VisibilityRange::abrupt(from, to),
-        ));
-    };
-    for tree in &course.trees {
+        );
+        commands.spawn(object).id()
+    }
+
+    /// Ein Baum besteht aus zwei Objekten, eins für die Nähe und eins für die Ferne.
+    pub fn spawn_tree(
+        &self,
+        commands: &mut Commands,
+        tree: &Tree,
+        detailed: bool,
+        out: &mut Vec<Entity>,
+    ) {
         // Die Drehung ist zufällig verteilt und bestimmt hier auch die Baumart.
-        let kind = (tree.yaw * 100.0).abs() as usize % models.trees.len();
-        let [near, far] = &models.trees[kind];
+        let kind = (tree.yaw * 100.0).abs() as usize % self.trees.len();
+        let [near, far] = &self.trees[kind];
         let place = Transform::from_translation(Vec3::from_array(tree.pos))
             .with_rotation(Quat::from_rotation_y(tree.yaw))
             .with_scale(Vec3::splat(tree.height / TREE_MODEL_HEIGHT));
-        let change = if variant.detailed_trees {
-            spawn(near, place, 0.0, NEAR_TREES);
-            NEAR_TREES
-        } else {
-            0.0
-        };
-        spawn(far, place, change, DRAW_DISTANCE);
+        let change = if detailed { NEAR_TREES } else { 0.0 };
+        if detailed {
+            out.push(self.spawn(commands, near, place, 0.0, change));
+        }
+        out.push(self.spawn(commands, far, place, change, DRAW_DISTANCE));
     }
-    for rock in &course.rocks {
-        let kind = (rock.look * models.rocks.len() as f32) as usize % models.rocks.len();
+
+    pub fn spawn_rock(&self, commands: &mut Commands, rock: &Rock) -> Entity {
+        let kind = (rock.look * self.rocks.len() as f32) as usize % self.rocks.len();
         let (_, range) = ROCK_RANGES
             .into_iter()
             .find(|(size, _)| rock.size <= *size)
@@ -346,14 +322,14 @@ fn plant(
         )
         .with_rotation(Quat::from_rotation_y(rock.yaw))
         .with_scale(Vec3::splat(rock.size));
-        spawn(&models.rocks[kind], place, 0.0, range);
+        self.spawn(commands, &self.rocks[kind], place, 0.0, range)
     }
 }
 
-/// Verschmilzt alle Pflanzen eines Trailstücks mit derselben Sichtweite. Liefert Netz, Mitte und
-/// Sichtweite.
-fn plant_pieces(course: &Course, models: &NatureModels) -> impl Iterator<Item = (Mesh, Vec3, f32)> {
-    let mut pieces: BTreeMap<(usize, usize), (Vec3, Shape)> = BTreeMap::new();
+/// Teilt die Pflanzen in Gruppen, die je ein Netz bilden: ein Stück Trail und eine Sichtweite.
+/// Liefert Mitte, Radius, Sichtweite und die Nummern der Pflanzen.
+pub fn plant_groups(course: &Course) -> impl Iterator<Item = (Vec2, f32, f32, Vec<usize>)> {
+    let mut groups: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
     for (i, plant) in course.plants.iter().enumerate() {
         let piece = (plant.s / PLANT_PIECE) as usize;
         // Farne sind groß und fallen auf, sie bleiben am längsten.
@@ -362,10 +338,29 @@ fn plant_pieces(course: &Course, models: &NatureModels) -> impl Iterator<Item = 
         } else {
             i % 2
         };
-        let (center, shape) = pieces.entry((piece, layer)).or_insert_with(|| {
-            let middle = course.at((piece as f32 + 0.5) * PLANT_PIECE);
-            (Vec3::from_array(middle.pos), Shape::default())
-        });
+        groups.entry((piece, layer)).or_default().push(i);
+    }
+    groups.into_iter().map(|((piece, layer), plants)| {
+        let [x, _, z] = course.at((piece as f32 + 0.5) * PLANT_PIECE).pos;
+        // Die Sichtweite zählt bis zur Mitte, deshalb hat die Gruppe keinen Radius.
+        (Vec2::new(x, z), 0.0, PLANT_RANGES[layer], plants)
+    })
+}
+
+/// Verschmilzt eine Gruppe von Pflanzen zu einem Netz und setzt es in die Welt.
+pub fn spawn_plants(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    models: &NatureModels,
+    course: &Course,
+    plants: &[usize],
+    center: Vec2,
+    range: f32,
+) -> Entity {
+    let ground = plants.first().map_or(0.0, |i| course.plants[*i].pos[1]);
+    let center = Vec3::new(center.x, ground, center.y);
+    let mut shape = Shape::default();
+    for plant in plants.iter().map(|i| &course.plants[*i]) {
         let pick = |models: &[Shape]| ((plant.look * 97.0) as usize) % models.len();
         let model = match plant.kind {
             PlantKind::Fern => &models.ferns[pick(&models.ferns)],
@@ -374,9 +369,14 @@ fn plant_pieces(course: &Course, models: &NatureModels) -> impl Iterator<Item = 
             PlantKind::Grass if pick(&models.grass) == 1 => &models.grass[0],
             PlantKind::Grass => &models.grass[pick(&models.grass)],
         };
-        shape.append(model, plant, *center);
+        shape.append(model, plant, center);
     }
-    pieces
-        .into_iter()
-        .map(|((_, layer), (center, shape))| (shape.into_mesh(), center, PLANT_RANGES[layer]))
+    let object = (
+        Mesh3d(meshes.add(shape.into_mesh())),
+        MeshMaterial3d(models.plant_material.clone()),
+        Transform::from_translation(center),
+        VisibilityRange::abrupt(0.0, range),
+        NotShadowCaster,
+    );
+    commands.spawn(object).id()
 }

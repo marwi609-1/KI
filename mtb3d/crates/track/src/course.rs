@@ -177,6 +177,13 @@ pub struct Checkpoint {
     pub heading: f32,
 }
 
+/// Teil des Trails mit Namen, er reicht bis zum nächsten.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Section {
+    pub name: String,
+    pub s: f32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Course {
     /// Anzeigename.
@@ -193,6 +200,8 @@ pub struct Course {
     pub rocks: Vec<Rock>,
     pub plants: Vec<Plant>,
     pub checkpoints: Vec<Checkpoint>,
+    /// Teile des Trails, der erste beginnt am Start. An jedem weiteren gibt es eine Zwischenzeit.
+    pub sections: Vec<Section>,
     pub length: f32,
     /// Zielbereich. Der Testhang hat keinen.
     pub finish: Option<Finish>,
@@ -251,6 +260,8 @@ pub(crate) struct Row {
     pub berm: f32,
     /// Querneigung in Grad, positiv = rechts tiefer.
     pub side_slope: f32,
+    /// Wiese statt Waldboden, 0..1.
+    pub meadow: f32,
     pub profile: Profile,
 }
 
@@ -414,6 +425,7 @@ fn rows(segments: &[Segment]) -> Vec<Row> {
             feature: seg.feature.height(local, seg.length),
             berm,
             side_slope,
+            meadow: 0.0,
             profile: Profile::TESTHANG,
         };
         // An Kanten zwei Reihen an derselben Stelle: erst die Höhe davor, dann die danach.
@@ -516,23 +528,21 @@ pub(crate) fn trail_mesh(rows: &[Row], columns: &[Column]) -> SurfaceMesh {
         .iter()
         .enumerate()
         .map(|(i, &u)| {
-            let floor = forest_floor(
-                mesh.positions[i][0],
-                mesh.positions[i][2],
-                mesh.normals[i][1],
-            );
-            band_layers(&rows[i / columns.len()], u, floor)
+            let row = &rows[i / columns.len()];
+            let [x, _, z] = mesh.positions[i];
+            band_layers(row, u, forest_floor(x, z, mesh.normals[i][1], row.meadow))
         })
         .collect();
     mesh
 }
 
 /// Waldboden neben dem Trail: Laub und Moos im Wechsel, an steilen Stellen Erde und Steine.
-/// `up` ist der senkrechte Anteil der Normalen.
-pub(crate) fn forest_floor(x: f32, z: f32, up: f32) -> [f32; 4] {
+/// `up` ist der senkrechte Anteil der Normalen, `meadow` macht aus Waldboden eine Wiese (0..1).
+pub(crate) fn forest_floor(x: f32, z: f32, up: f32, meadow: f32) -> [f32; 4] {
     let patches = (x * 0.083 + (z * 0.047).sin() * 1.7).sin() * (z * 0.071 + 0.8).cos()
         + 0.5 * (x * 0.21 - z * 0.17).sin();
     let moss = 0.45 + 0.35 * patches.clamp(-1.0, 1.0);
+    let moss = moss + (0.95 - moss) * meadow;
     let steep = smoothstep(0.93, 0.82, up);
     let grown = 1.0 - 0.75 * steep;
     [0.3 * steep, (1.0 - moss) * grown, moss * grown, 1.0]
@@ -662,7 +672,7 @@ fn hill_mesh(rows: &[Row]) -> SurfaceMesh {
         for c in 0..cols {
             let (x, z) = (x0 + c as f32 * HILL_CELL, z1 - r as f32 * HILL_CELL);
             mesh.positions.push([x, hill_height(rows, x, z).0, z]);
-            mesh.layers.push(forest_floor(x, z, 1.0));
+            mesh.layers.push(forest_floor(x, z, 1.0, 0.0));
         }
     }
     grid_indices(&mut mesh, lines, cols);
@@ -755,6 +765,7 @@ impl Course {
             trees: plant_trees(&rows, segments),
             rocks: Vec::new(),
             plants: Vec::new(),
+            sections: Vec::new(),
             checkpoints: Vec::new(),
             terrain: None,
             jumps: Vec::new(),
