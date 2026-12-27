@@ -41,6 +41,10 @@ fn main() {
         }
     }
     println!("Backflip mit 50 km/h gelingt: {}", report.flips.join(", "));
+    println!(
+        "Doppelter Backflip mit 50 km/h und Absprung gelingt: {}",
+        report.double_flips.join(", ")
+    );
     println!("Neustart reicht nicht ab: {:?}", report.stuck);
     println!(
         "Fahrt: {:?} s, Sturz {:?}, Spitze {:.0} km/h, gerechnet in {:.0} ms",

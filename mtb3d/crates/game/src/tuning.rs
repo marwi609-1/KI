@@ -86,6 +86,7 @@ fn panel_ui(
                     (&mut volume.master, 0.0..=5.0, "Gesamt"),
                     (&mut volume.wind, 0.0..=20.0, "Wind"),
                     (&mut volume.roll, 0.0..=3.0, "Rollen"),
+                    (&mut volume.freewheel, 0.0..=5.0, "Freilauf"),
                     (&mut volume.effects, 0.0..=5.0, "Effekte"),
                     (&mut volume.forest, 0.0..=5.0, "Wald"),
                     (&mut volume.music, 0.0..=5.0, "Musik"),

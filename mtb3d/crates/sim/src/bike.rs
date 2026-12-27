@@ -38,8 +38,8 @@ pub struct Rider {
     flip: bool,
     /// Seit dem Druck auf die Tricktaste gab es noch keinen Flip.
     flip_ready: bool,
-    /// Die Drehung im laufenden Flug ist fertig.
-    flipped: bool,
+    /// Fertige Drehungen im laufenden Flug.
+    turns: u32,
     crouch: f32,
     since_ground: f32,
     average_slope: Option<f32>,
@@ -190,7 +190,7 @@ pub fn apply_forces(
         }
         state.air_time = 0.0;
         state.flip = None;
-        rider.flipped = false;
+        rider.turns = 0;
         rider.since_ground = 0.0;
         if let Some(mut plan) = state.drift.filter(|_| state.crash.is_none()) {
             drift(
@@ -214,7 +214,6 @@ pub fn apply_forces(
             // Erst nach dem Absprung, sonst löst schon jede Welle den Flip aus.
             if rider.flip_ready && state.flip.is_none() && rider.since_ground > COYOTE_TIME {
                 rider.flip_ready = false;
-                rider.flipped = false;
                 state.flip = Some(0.0);
             }
             if let Some(turned) = &mut state.flip {
@@ -222,7 +221,7 @@ pub fn apply_forces(
                 alpha += flip(spec, *turned, v, w, right);
                 if *turned > FLIP_DONE {
                     state.flip = None;
-                    rider.flipped = true;
+                    rider.turns += 1;
                 }
             } else {
                 alpha += fly(world, bike, spec, rider, p, v, w, up, fwd, right, level);
@@ -510,9 +509,7 @@ fn land(
     } else {
         // Knapp zu wenig gedreht zählt auch, wenn die Landung hält. Ein Hüpfer mit gehaltener
         // Tricktaste ist dagegen kein Backflip.
-        if rider.flipped || state.flip.is_some_and(|turned| turned > PI) {
-            state.flips += 1;
-        }
+        state.flips += rider.turns + u32::from(state.flip.is_some_and(|turned| turned > PI));
         return;
     };
     rider.crash(state, reason, hit);

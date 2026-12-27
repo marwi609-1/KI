@@ -114,7 +114,7 @@ pub struct BikeState {
     pub landings: u32,
     /// Bisherige Drehung im laufenden Backflip in Radiant. `None`: Es läuft keiner.
     pub flip: Option<f32>,
-    /// Gestandene Backflips.
+    /// Gestandene Backflips. Ein Doppel zählt bei der Landung zwei auf einmal.
     pub flips: u32,
     /// Tempoänderung durch das letzte Abdrücken in m/s.
     pub last_pump: f32,

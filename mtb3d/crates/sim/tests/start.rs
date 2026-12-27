@@ -15,10 +15,12 @@ fn sims() -> Vec<Sim> {
         }};
     }
     vec![
+        trail!("pumptrack"),
         trail!("abschnitt1"),
         trail!("flow"),
         trail!("steilhang"),
         trail!("abfahrt"),
+        trail!("luftlinie"),
     ]
 }
 

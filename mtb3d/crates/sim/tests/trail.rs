@@ -217,6 +217,87 @@ fn abfahrt_ist_ueberall_fahrbar() {
     }
 }
 
+/// Sehr schwer heißt: Nur wer zwischen 43 und 61 km/h bleibt, kommt ohne Sturz an.
+#[test]
+fn luftlinie_verlangt_das_richtige_tempo() {
+    let course = trail!("luftlinie");
+    assert!((2450.0..2600.0).contains(&course.goal()));
+    ride(&course, &[12.0, 13.0, 14.0, 15.5, 17.0]);
+}
+
+#[test]
+fn luftlinie_hat_grosse_schanzen_und_bleibt_fahrbar() {
+    let course = trail!("luftlinie");
+    let report = check_ride(&course, &BikeSpec::default());
+    assert_eq!(report.crash, None);
+    assert_eq!(report.stuck, Vec::<String>::new());
+    let gaps = report.jumps.iter().filter(|(_, r)| r[0].crash.is_some());
+    assert_eq!(
+        gaps.count(),
+        7,
+        "alle sieben Lücken bestrafen zu wenig Tempo"
+    );
+    for (name, runs) in &report.jumps {
+        assert_eq!(runs[2].crash, None, "{name}: {runs:?}");
+        assert_eq!(runs[2].miss, 0.0, "{name}: schnell trifft die Landung");
+    }
+    // Auf der Fahrbahn steht kein Baum, auch keiner als Slalom.
+    for tree in &course.trees {
+        let [x, _, z] = tree.pos;
+        let away = |s: usize| {
+            let [px, _, pz] = course.at(s as f32).pos;
+            (px - x).hypot(pz - z)
+        };
+        let nearest = (0..course.length as usize)
+            .map(away)
+            .fold(f32::MAX, f32::min);
+        assert!(nearest > 5.0, "Baum {nearest} m neben der Mitte");
+    }
+    // Weiter als auf jedem anderen Trail.
+    let far = |report: &sim::RideReport| {
+        let runs = report.jumps.iter().filter(|(_, r)| r[2].distance > 12.0);
+        runs.count()
+    };
+    assert!(far(&report) >= 11);
+}
+
+#[test]
+fn pumptrack_belohnt_pumpen_und_verzeiht_alles() {
+    let course = trail!("pumptrack");
+    ride(&course, &[5.0, 8.0, 11.0, 14.0, 17.0]);
+    let report = check_ride(&course, &BikeSpec::default());
+    assert_eq!(report.stuck, Vec::<String>::new());
+    // Nach dem Anrollen tritt niemand mehr. Pumpen: auf jeder Welle tief gehen und oben abdrücken.
+    let coast = |pump: bool| {
+        let mut sim = Sim::new(course.clone(), BikeSpec::default());
+        while sim.finished().is_none() {
+            let s = sim.progress().0;
+            let mut input = Autopilot::default().drive(&sim);
+            if s > 16.0 {
+                input.pedal = 0.0;
+            }
+            input.preload = pump
+                && course.jumps.iter().any(|jump| match jump.feature {
+                    track::course::Feature::Waves { length, .. } => {
+                        let next = course.jumps.iter().map(|j| j.s).find(|at| *at > jump.s);
+                        let along = (s - jump.s) / length;
+                        s > jump.s
+                            && s < next.unwrap_or(f32::MAX).min(jump.s + 6.0 * length)
+                            && (0.15..0.7).contains(&along.fract())
+                    }
+                    _ => false,
+                });
+            sim.step(&input);
+            assert_eq!(sim.state().crash, None, "bei {s:.0} m");
+            assert!(sim.tick() < 8000, "bleibt bei {s:.0} m liegen");
+        }
+        sim.tick() as f32 / TICK_HZ as f32
+    };
+    let (rolling, pumping) = (coast(false), coast(true));
+    println!("Rollen {rolling:.0} s, Pumpen {pumping:.0} s");
+    assert!(pumping < 0.85 * rolling, "{pumping} statt {rolling} s");
+}
+
 #[test]
 fn pruefbericht_meldet_landungen() {
     let report = check_ride(&course(), &BikeSpec::default());

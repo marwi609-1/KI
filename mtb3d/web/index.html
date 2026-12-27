@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Peer's Bike Simulator</title>
-    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren auf Zeit mit Tastatur oder Gamepad auf vier Trails mit Starthütte, Sprüngen, Backflip, Wald, Musik und Zieleinlauf mit Zuschauern, der längste dauert rund fünf Minuten. Dazu Titelbild mit Trailauswahl, Zwischenzeiten, Bestzeiten, Pause und eine Messfahrt für die Bildrate." />
+    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren auf Zeit mit Tastatur oder Gamepad auf sechs Trails mit Starthütte, Sprüngen, Backflip, einem Pumptrack zum Aufwärmen, Wald, Musik und Zieleinlauf mit Zuschauern, der längste dauert rund fünf Minuten. Dazu Titelbild mit Trailauswahl, Zwischenzeiten, Bestzeiten, Pause und eine Messfahrt für die Bildrate." />
     <script>
       // Hochauflösende Bildschirme: höchstens so viele Bildpunkte rechnen wie bei 2560 × 1440,
       // den Rest skaliert der Browser. winit liest die Auflösung aus `devicePixelRatio`, außer
@@ -57,12 +57,15 @@
       }
       #panel button b { float: right; font-weight: 600; font-variant-numeric: tabular-nums; }
       #panel button[aria-current="true"], #menu button[aria-current="true"] { border-color: #ffb25c; background: #f0872a; color: #1a1206; text-shadow: none; }
-      #panel .menu > small { margin: 0; padding: 8px 20px; border-radius: 10px; background: #0f1722d0; }
+      #panel .menu > small { margin: 0; padding: min(8px, 0.7vh) 18px; border-radius: 10px; background: #0f1722d0; }
+      /* Sechs Trails: Die Höhe folgt dem Fenster, sonst verdeckt die Auswahl den Schriftzug im Bild. */
+      #title[data-state="menu"] #panel { bottom: 4%; }
+      #title[data-state="menu"] .menu { gap: min(8px, 0.8vh); }
+      #panel .menu button { padding: min(10px, 0.9vh) 18px; font-size: clamp(14px, 2.1vh, 20px); line-height: 1.2; }
+      #panel .menu small { font-size: clamp(11px, 1.6vh, 15px); line-height: 1.2; }
       @media (max-height: 640px) {
         #title { font-size: 16px; }
         #panel { bottom: 4%; width: min(360px, 89%); }
-        #title[data-state="menu"] .menu { gap: 6px; }
-        #panel button { padding: 6px 14px; }
         #panel small { font-size: 13px; }
         #menu { font-size: 16px; }
         #menu > div { padding: 14px 18px; }
@@ -100,11 +103,13 @@
         <p class="press">Klicken oder Taste drücken</p>
         <!-- Kennungen wie in `crates/game/src/tracks.rs`. -->
         <div class="menu">
-          <button data-track="abschnitt1"><b></b>Abschnitt 1<small>650 m · zum Einfahren</small></button>
+          <button data-track="pumptrack"><b></b>Pumptrack<small>600 m · zum Aufwärmen, Wellen und Steilkurven</small></button>
+          <button data-track="abschnitt1"><b></b>Abschnitt 1<small>650 m · die ersten Sprünge</small></button>
           <button data-track="flow"><b></b>Flowtrail<small>1,3 km · leicht und flüssig</small></button>
           <button data-track="steilhang"><b></b>Steilhang<small>1,2 km · steil, für Geübte</small></button>
           <button data-track="abfahrt"><b></b>Große Abfahrt<small>3,6 km · der ganze Berg, rund 5 Minuten</small></button>
-          <small>Auswählen mit Pfeiltasten und Enter, 1 bis 4 oder Mausklick · M Ton aus/an</small>
+          <button data-track="luftlinie"><b></b>Luftlinie<small>2,5 km · sehr schwer, große Schanzen</small></button>
+          <small>Pfeiltasten und Enter, 1 bis 6 oder Mausklick · M Ton aus/an</small>
         </div>
         <p class="error" role="alert"></p>
       </div>

@@ -85,7 +85,7 @@ try {
   await menu("");
 
   // Autopilot: rund 13 m/s, der längste Trail dauert 4:33.
-  const limit = track === 4 ? 330_000 : 130_000;
+  const limit = { 5: 330_000, 6: 240_000 }[track] ?? 130_000;
   const timed = waitLog("mtb3d: Zeit", limit);
   timed.catch(() => {});
   await menu("result", limit);

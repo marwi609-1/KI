@@ -34,6 +34,8 @@ pub struct RideReport {
     pub jumps: Vec<(String, Vec<JumpRun>)>,
     /// Sprünge, an denen ein Backflip mit hohem Tempo gelingt.
     pub flips: Vec<String>,
+    /// Sprünge, an denen mit demselben Tempo und Absprung ein doppelter gelingt.
+    pub double_flips: Vec<String>,
     /// Checkpoints, von denen aus der Neustart nach einem Sturz nicht bis zum nächsten reicht.
     pub stuck: Vec<String>,
     /// Fahrzeit des Autopiloten in Sekunden, wenn er ankommt.
@@ -53,7 +55,7 @@ pub fn check_ride(course: &Course, spec: &BikeSpec) -> RideReport {
         let runs = SPEEDS
             .iter()
             .map(|&speed| {
-                let mut run = try_jump(&mut sim, lip, until, speed, false);
+                let mut run = try_jump(&mut sim, lip, until, speed, 0);
                 if let Some(landing) = jump.landing() {
                     let at = lip + run.distance;
                     run.miss = (at - landing.end).max(0.0) + (at - landing.start).min(0.0);
@@ -62,9 +64,11 @@ pub fn check_ride(course: &Course, spec: &BikeSpec) -> RideReport {
             })
             .collect();
         report.jumps.push((jump.name.clone(), runs));
-        let flip = try_jump(&mut sim, lip, until, SPEEDS[2], true);
-        if flip.crash.is_none() && sim.state().flips > 0 {
-            report.flips.push(jump.name.clone());
+        for (turns, landed) in [(1, &mut report.flips), (2, &mut report.double_flips)] {
+            let flip = try_jump(&mut sim, lip, until, SPEEDS[2], turns);
+            if flip.crash.is_none() && sim.state().flips >= turns {
+                landed.push(jump.name.clone());
+            }
         }
     }
 
@@ -105,7 +109,9 @@ pub fn check_ride(course: &Course, spec: &BikeSpec) -> RideReport {
     report
 }
 
-fn try_jump(sim: &mut Sim, lip: f32, until: f32, speed: f32, flip: bool) -> JumpRun {
+/// `turns`: Backflips im Flug, jeder mit einem eigenen Druck auf die Tricktaste. Ab zwei springt
+/// das Bike an der Kante zusätzlich ab.
+fn try_jump(sim: &mut Sim, lip: f32, until: f32, speed: f32, turns: u32) -> JumpRun {
     sim.start_at((lip - RUN_UP).max(3.0), speed);
     let pilot = Autopilot {
         max_speed: speed,
@@ -119,9 +125,16 @@ fn try_jump(sim: &mut Sim, lip: f32, until: f32, speed: f32, flip: bool) -> Jump
         crash: None,
     };
     let mut first_contact = None;
+    let mut presses = 0;
+    let mut turning = false;
     for _ in 0..6 * TICK_HZ {
         let mut input = pilot.drive(sim);
-        input.flip = flip && sim.progress().0 > lip - 1.0;
+        // Nach jedem Beginn einer Drehung kurz loslassen und neu drücken, falls noch eine fehlt.
+        let started = sim.state().flip.is_some() && !turning;
+        turning = sim.state().flip.is_some();
+        presses += u32::from(started);
+        input.flip = !started && presses < turns && sim.progress().0 > lip - 1.0;
+        input.preload = turns > 1 && sim.progress().0 < lip - 0.4;
         sim.step(&input);
         let at = sim.progress().0;
         let state = sim.state();

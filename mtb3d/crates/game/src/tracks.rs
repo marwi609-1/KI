@@ -19,11 +19,14 @@ use crate::sim_bridge::{Jump, JumpTo};
 /// Mitgelieferte Trails (`content/tracks/<id>.json` und `.png`). Der erste steht hinter dem
 /// Titelbild. Die Auswahl mit denselben Kennungen steht in `web/index.html`.
 const TRACKS: &[Bundled] = &[
+    // Zum Aufwärmen das ruhigste Stück.
+    Bundled::new("pumptrack", "abschnitt1"),
     Bundled::new("abschnitt1", "abschnitt1"),
     Bundled::new("flow", "flow"),
     Bundled::new("steilhang", "steilhang"),
     // Noch ohne eigenes Stück.
     Bundled::new("abfahrt", "flow"),
+    Bundled::new("luftlinie", "steilhang"),
 ];
 
 /// Mitgelieferter Trail.

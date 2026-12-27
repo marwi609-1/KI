@@ -87,6 +87,9 @@ const FADE_OUT: f32 = 0.45;
 const FADE_IN: f32 = 0.35;
 /// So lange stehen Zwischenzeit und Name des nächsten Trailteils da, in Sekunden.
 const SPLIT_TIME: f32 = 4.0;
+/// Schriftgröße der Meldungen, die große ist für mehrfache Backflips.
+const MESSAGE: f32 = 30.0;
+const BIG_MESSAGE: f32 = 48.0;
 /// So lange steht „Los!“ da.
 const GO_TIME: f32 = 0.8;
 /// Weiter neben der Mitte zählt der Fortschritt nicht mehr, dann hilft nur der Checkpoint.
@@ -158,7 +161,7 @@ fn spawn_hud(mut commands: Commands) {
             justify_content: JustifyContent::Center,
             ..default()
         })
-        .with_child((Message, text(30.0)));
+        .with_child((Message, text(MESSAGE)));
     #[cfg(feature = "dev")]
     commands.spawn((
         StatusText,
@@ -340,6 +343,8 @@ struct Shown {
     pump: f32,
     pump_until: f32,
     flips: u32,
+    /// Drehungen bei der letzten Landung.
+    turns: u32,
     flip_until: f32,
     /// Laufende Fahrt und Zahl der schon gemeldeten Zwischenzeiten.
     race: u32,
@@ -359,7 +364,7 @@ fn update_message(
     races: Res<RaceCount>,
     hands: Res<NoHander>,
     mut shown: Local<Shown>,
-    mut text: Single<&mut Text, With<Message>>,
+    text: Single<(&mut Text, &mut TextFont, &mut TextColor), With<Message>>,
 ) {
     let now = time.elapsed_secs();
     let state = &view.state;
@@ -370,7 +375,8 @@ fn update_message(
         }
     }
     if state.flips > shown.flips {
-        shown.flip_until = now + 1.5;
+        shown.turns = state.flips - shown.flips;
+        shown.flip_until = now + if shown.turns > 1 { 2.5 } else { 1.5 };
     }
     shown.flips = state.flips;
     let splits = sim.0.race().map_or(&[][..], |race| race.splits());
@@ -386,6 +392,7 @@ fn update_message(
     let lost = sim.0.progress().1.abs() > LOST_DISTANCE && sim.0.finished().is_none();
     shown.lost_since = shown.lost_since.or(Some(now)).filter(|_| lost);
 
+    let mut big = false;
     let message = if sim.0.finished().is_some() {
         "Im Ziel!".to_string()
     } else if let Some(reason) = state.crash {
@@ -393,12 +400,8 @@ fn update_message(
     } else if shown.lost_since.is_some_and(|since| now - since > 1.5) {
         "Neben dem Trail · R = zurück zum Checkpoint".to_string()
     } else if now < shown.flip_until {
-        let trick = if hands.done {
-            "Backflip No-Hander!"
-        } else {
-            "Backflip!"
-        };
-        trick.to_string()
+        big = shown.turns > 1;
+        flip_text(shown.turns, hands.done)
     } else if now < shown.split_until
         && let Some(split) = splits.last()
     {
@@ -412,9 +415,28 @@ fn update_message(
     } else {
         String::new()
     };
+    let (mut text, mut font, mut color) = text.into_inner();
     if text.0 != message {
         text.0 = message;
+        let (size, tint) = if big {
+            (BIG_MESSAGE, ACCENT)
+        } else {
+            (MESSAGE, Color::WHITE)
+        };
+        font.font_size = FontSize::Px(size);
+        color.0 = tint;
     }
+}
+
+fn flip_text(turns: u32, no_hander: bool) -> String {
+    let times = match turns {
+        0 | 1 => "",
+        2 => "Doppel-",
+        3 => "Dreifach-",
+        _ => "Vielfach-",
+    };
+    let hands = if no_hander { " No-Hander" } else { "" };
+    format!("{times}Backflip{hands}!")
 }
 
 /// Blendet nach einem Sturz ab und am Checkpoint wieder auf.

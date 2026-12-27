@@ -10,6 +10,7 @@ use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
 use bevy::prelude::*;
 use std::f32::consts::PI;
 
+use crate::camera::EgoCamera;
 use crate::look::{TrailMaterial, trail_material};
 use crate::mips;
 use crate::rider::{self, Posture, RiderModel};
@@ -249,21 +250,21 @@ pub fn front_transform(steer_angle: f32) -> Transform {
 pub struct NoHander {
     /// Taste gehalten, siehe `input.rs`.
     pub wanted: bool,
-    /// Im laufenden oder letzten Backflip waren die Hände ganz vom Lenker.
+    /// Im laufenden oder letzten Flug waren die Hände in einem Backflip ganz vom Lenker.
     pub done: bool,
-    /// Bisherige Drehung im letzten Bild, `None` ohne Backflip.
-    turned: Option<f32>,
+    /// Seit der letzten Landung gab es noch keinen Backflip.
+    fresh: bool,
     /// 0 = am Griff, 1 = Arm ausgestreckt.
     out: f32,
 }
 
 impl NoHander {
     /// Rückt die Hände weiter und liefert, wie weit sie weg sind (0 bis 1, weich).
-    fn advance(&mut self, turned: Option<f32>, dt: f32) -> f32 {
-        if self.turned.is_none() && turned.is_some() {
+    fn advance(&mut self, turned: Option<f32>, grounded: bool, dt: f32) -> f32 {
+        if turned.is_some() && std::mem::take(&mut self.fresh) {
             self.done = false;
         }
-        self.turned = turned;
+        self.fresh |= grounded;
         let limit = turned.map_or(0.0, |t| {
             1.0 - ((t - GRAB[0]) / (GRAB[1] - GRAB[0])).clamp(0.0, 1.0)
         });
@@ -278,18 +279,28 @@ impl NoHander {
     }
 }
 
-/// Handgelenk und Ellbogen am Bike, wenn die Hand zum Anteil `free` vom Griff gelöst ist.
-fn reach(side: f32, wrist: Vec3, crouch: f32, free: f32) -> (Vec3, Vec3) {
+/// Um so viel ist das Bike weiter nach vorn gekippt als der Fahrer, in Radiant.
+fn nose_down(bike: Quat, camera: Quat, gaze_deg: f32) -> f32 {
+    let body = camera * Quat::from_rotation_x(-gaze_deg.to_radians());
+    let (pitch, _, _) = (bike.inverse() * body).to_euler(EulerRot::XYZ);
+    pitch.clamp(0.0, 0.8)
+}
+
+/// Handgelenk und Ellbogen am Bike, wenn die Hand zum Anteil `free` vom Griff gelöst ist. Kippt
+/// das Bike um `nose_down` nach vorn, bleiben die Ellbogen beim Fahrer. Sonst höben sie sich nach
+/// großen Sprüngen mitsamt den Ärmelenden ins Bild.
+fn reach(side: f32, wrist: Vec3, crouch: f32, free: f32, nose_down: f32) -> (Vec3, Vec3) {
     let mirror = Vec3::new(side, 1.0, 1.0);
     let sunk = Vec3::Y * crouch;
     let elbow = Vec3::new(
         ELBOW.x + ELBOW_SPREAD * crouch,
         ELBOW.y - ELBOW_DROP * crouch,
         ELBOW.z,
-    );
+    ) * mirror;
+    let elbow = wrist + Quat::from_rotation_x(nose_down) * (elbow - wrist);
     (
         wrist.lerp(FREE_WRIST * mirror - sunk, free) + Vec3::Y * LIFT * (PI * free).sin(),
-        elbow.lerp(FREE_ELBOW - sunk, free) * mirror,
+        elbow.lerp((FREE_ELBOW - sunk) * mirror, free),
     )
 }
 
@@ -301,6 +312,7 @@ fn update_cockpit(
     time: Res<Time>,
     view: Res<BikeView>,
     sim: Res<SimState>,
+    (settings, cameras): (Res<EgoCamera>, Query<&Transform, With<Camera3d>>),
     mut hands: ResMut<NoHander>,
     mut parts: ParamSet<(
         Query<&mut Transform, Moving<Cockpit>>,
@@ -329,11 +341,14 @@ fn update_cockpit(
     for mut t in &mut parts.p3() {
         t.rotate_x(-view.state.speed * time.delta_secs() / WHEEL_RADIUS);
     }
-    let free = hands.advance(view.state.flip, time.delta_secs());
+    let free = hands.advance(view.state.flip, view.state.grounded, time.delta_secs());
     let to_front = front.compute_affine().inverse();
+    let nose = cameras.iter().next().map_or(0.0, |camera| {
+        nose_down(view.body.rotation, camera.rotation, settings.pitch_deg)
+    });
     for (mut t, mut mesh, hand) in &mut parts.p5() {
         let at_grip = front.transform_point(hand.wrist);
-        let (wrist, elbow) = reach(hand.side, at_grip, crouch, free);
+        let (wrist, elbow) = reach(hand.side, at_grip, crouch, free, nose);
         t.translation = to_front.transform_point3(wrist);
         // Die Hand folgt dem Unterarm, sobald sie den Griff loslässt.
         let grip_arm = FOREARM_AT_GRIP * Vec3::new(hand.side, 1.0, 1.0);
@@ -358,7 +373,7 @@ fn update_cockpit(
             t.scale.z = rider::FOREARM / SLEEVE_LENGTH;
             continue;
         }
-        let (wrist, elbow) = reach(*side, at_grip, crouch, free);
+        let (wrist, elbow) = reach(*side, at_grip, crouch, free, nose);
         t.translation = to_front.transform_point3(wrist);
         let aim = to_front.transform_point3(elbow) - t.translation;
         t.rotation = Quat::from_rotation_arc(Vec3::Z, aim.normalize_or(Vec3::Z));

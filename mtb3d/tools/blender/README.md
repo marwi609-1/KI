@@ -6,7 +6,7 @@ Du formst Kurve, Schanzen und Gelände in Blender, exportierst zwei Dateien und 
 
 1. `mtb3d_trail.py` auf den Rechner mit Blender kopieren.
 2. Blender: **Bearbeiten > Einstellungen > Add-ons**, Pfeil oben rechts, **Von Datenträger installieren**, die Datei wählen und den Haken setzen.
-3. Neue leere Datei, Würfel löschen, in der 3D-Ansicht **N** drücken, Reiter **MTB3D**, eine **Startszene** wählen: Abschnitt 1, Flowtrail, Steilhang oder Große Abfahrt. So liegt der Trail auch im Spiel.
+3. Neue leere Datei, Würfel löschen, in der 3D-Ansicht **N** drücken, Reiter **MTB3D**, eine **Startszene** wählen: Pumptrack, Abschnitt 1, Flowtrail, Steilhang, Große Abfahrt oder Luftlinie. So liegt der Trail auch im Spiel.
 4. Datei speichern. Der Export landet im selben Ordner.
 
 ## Ändern und fahren
@@ -27,14 +27,16 @@ Danach **Exportieren** und beide Dateien, z. B. `flow.json` und `flow.png`, **zu
 
 Das Spiel prüft den Trail und zeigt oben rechts das Ergebnis: ob der Autopilot ankommt und wo er bei jeder Schanze mit drei Tempi landet. Die Meterangaben passen zur Anzeige oben links.
 
-## Die vier Trails
+## Die sechs Trails
 
 | Trail | Länge | Gefälle | Engste Kurve | Breite | Hindernisse |
 |---|---|---|---|---|---|
+| Pumptrack | 600 m | 4,5 %, am Anfang 11 % | 11 m | 4 m | 21 Wellen, zwei kleine Tables, Zieltable, vier Kehren, alles rollbar |
 | Abschnitt 1 | 650 m | 16 % | 13 m | 4 m | Wellen, Table, Double, Drop, Slalom |
 | Flowtrail | 1300 m | 15 % | 27 m | 4,6 m | Wellen und Tables, alles rollbar |
 | Steilhang | 1220 m | 19 %, stellenweise 42 % | 11 m | 3 m | drei Doubles, drei Drops, Table, Kuppen, Slalom |
 | Große Abfahrt | 3620 m | 18 %, stellenweise 35 % | 14 m | 3,2 bis 5 m | fünf Teile: Gipfelwiese, Flowkurven, Tannendickicht, Sprunglinie, Zielhang |
+| Luftlinie | 2550 m | 26 %, stellenweise 38 % | 12 m | 2,8 bis 4,6 m | sehr schwer: sieben Lücken bis 11 m, Tables bis 4 m Höhe, Klippen bis 3 m |
 
 ## Gut zu wissen
 
@@ -42,7 +44,7 @@ Das Spiel prüft den Trail und zeigt oben rechts das Ergebnis: ob der Autopilot 
 - **Steilkurven entstehen von selbst** ab rund 60 m Radius, volle Höhe unter 24 m. Regler „Steilkurven“ im Reiter.
 - **Grenzen:** Gefälle bis 45 %, bergauf bis 18 %, Kurvenradius ab 8 m, Breite 1,5 bis 8 m, Schanzen nur auf Geraden (Radius ab 30 m).
 - Nur waagerecht verschobene Punkte behalten ihre Höhe. Weit seitlich am Hang entsteht dadurch ein Einschnitt oder Damm, dann hilft **Punkte auf das Gelände legen**.
-- **Trailteile** (Name, Baumdichte, Wiese, Zwischenzeit) haben kein Bedienfeld. Sie stehen bei `abfahrt` im Skript unter `parts` und in der JSON-Datei unter `sections`. Verschiebst du die Kurve stark, wandern die Grenzen nicht mit.
+- **Trailteile** (Name, Baumdichte, Wiese, Zwischenzeit) haben kein Bedienfeld. Sie stehen bei `pumptrack`, `abfahrt` und `luftlinie` im Skript unter `parts` und in der JSON-Datei unter `sections`. Verschiebst du die Kurve stark, wandern die Grenzen nicht mit.
 - Damit eine Änderung für alle gilt, kommen beide Dateien nach `content/tracks/`. Die `.blend`-Datei bleibt lokal, sie wird nicht versioniert.
 
 ## Prüfen

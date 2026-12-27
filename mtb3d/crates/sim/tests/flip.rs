@@ -80,6 +80,83 @@ fn abspringen_macht_mittlere_tables_moeglich() {
     assert_eq!((sim.state().flips, sim.state().crash), (1, None));
 }
 
+/// Drückt die Tricktaste im Flug zweimal. Liefert auch, wie oft eine Drehung begann.
+fn double(course: &Course, name: &str, speed: f32, hop: bool) -> (Sim, u32) {
+    let mut sim = Sim::new(course.clone(), BikeSpec::default());
+    let jump = course.jumps.iter().find(|j| j.name == name).unwrap();
+    let lip = jump.lip().unwrap();
+    let end = jump.landing().map_or(lip + 20.0, |l| l.end);
+    sim.start_at(lip - 12.0, speed);
+    let pilot = Autopilot {
+        max_speed: speed,
+        ..Autopilot::default()
+    };
+    let (mut starts, mut last) = (0, None);
+    while sim.state().crash.is_none() && sim.progress().0 < end + 5.0 {
+        let s = sim.progress().0;
+        let mut input = pilot.drive(&sim);
+        input.preload = hop && s < lip - 0.4;
+        // Die zweite Drehung kann im selben Takt beginnen, in dem die erste endet.
+        let flip = sim.state().flip;
+        let started = flip.is_some_and(|turned| last.is_none_or(|before| turned < before));
+        last = flip;
+        starts += u32::from(started);
+        input.flip = s > lip - 1.0 && !started && starts < 2;
+        sim.step(&input);
+        assert!(sim.tick() < 600, "kommt nicht an");
+    }
+    (sim, starts)
+}
+
+#[test]
+fn doppelter_zaehlt_an_grossen_schanzen_zwei() {
+    let course = trail!("luftlinie");
+    let report = check_ride(&course, &BikeSpec::default());
+    assert!(
+        report.double_flips.len() >= 8,
+        "nur {:?}",
+        report.double_flips
+    );
+    assert!(report.double_flips.iter().any(|name| name == "Riesentable"));
+    let (sim, starts) = double(&course, "Riesentable", 14.0, true);
+    assert_eq!((sim.state().flips, sim.state().crash, starts), (2, None, 2));
+}
+
+#[test]
+fn abgebrochener_zweiter_laesst_den_ersten_gelten() {
+    let course = trail!("luftlinie");
+    let jump = course.jumps.iter().find(|j| j.name == "Riesentable");
+    let lip = jump.unwrap().lip().unwrap();
+    let mut sim = Sim::new(course.clone(), BikeSpec::default());
+    let mut aborted = 0;
+    // Zweiter Druck so viele Takte nach dem ersten Flip, die späten kurz vor der Landung.
+    for wait in 0..40 {
+        sim.start_at(lip - 12.0, 14.0);
+        let started = sim.tick();
+        let (mut first, mut done) = (false, 0);
+        let mut turned = None;
+        while sim.state().landings == 0 && sim.state().crash.is_none() {
+            let flip = sim.state().flip;
+            first |= flip.is_some();
+            done += u32::from(first && flip.is_none());
+            let mut input = Autopilot::default().drive(&sim);
+            input.flip = sim.progress().0 > lip - 1.0 && (!first || done > wait);
+            turned = flip.filter(|_| done > 0);
+            sim.step(&input);
+            assert!(sim.tick() - started < 600, "landet nie");
+        }
+        if turned.is_some() && sim.state().crash.is_none() {
+            aborted += 1;
+            assert_eq!(
+                sim.state().flips,
+                1,
+                "{wait} Takte gewartet, {turned:?} rad"
+            );
+        }
+    }
+    assert!(aborted > 0, "nirgends eine zweite Drehung abgebrochen");
+}
+
 /// Lässt das Bike aus dieser Höhe über dem Testhang fallen, mit `speed` nach vorne.
 fn drop_from(height: f32, speed: f32, lean_deg: f32) -> Sim {
     let mut sim = Sim::default();

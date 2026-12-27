@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu WebAssembly, Physik mit Rapier, Darstellung mit Bevy (WebGL2). Ziel ist ein Trail von rund 5 Minuten Fahrzeit auf Zeit. Nicht zu verwechseln mit [`mtb-trail/`](../mtb-trail/).
 
-**Stand:** Phase 4 (ganzer Trail und Zeitfahren). Vier Trails aus Blender: Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht), Steilhang (1,2 km, anspruchsvoller) und die **Große Abfahrt** (3,6 km, rund fünf Minuten, fünf Teile von der Gipfelwiese bis zum Zielhang). Gefahren wird auf Zeit mit Countdown, Zwischenzeiten und Bestzeit. Dazu gibt es den Testhang aus Phase 1. Nächste Schritte in [`PLAN.md`](PLAN.md).
+**Stand:** Phase 4 (ganzer Trail und Zeitfahren). Sechs Trails aus Blender: der **Pumptrack** zum Aufwärmen (600 m, Wellen und Steilkurven), Abschnitt 1 (650 m), Flowtrail (1,3 km, leicht), Steilhang (1,2 km, anspruchsvoller), die **Luftlinie** (2,5 km, sehr schwer, große Schanzen) und die **Große Abfahrt** (3,6 km, rund fünf Minuten, fünf Teile von der Gipfelwiese bis zum Zielhang). Gefahren wird auf Zeit mit Countdown, Zwischenzeiten und Bestzeit. Dazu gibt es den Testhang aus Phase 1. Nächste Schritte in [`PLAN.md`](PLAN.md).
 
 ## Aufbau
 
@@ -47,7 +47,7 @@ Prüfen (Playwright muss über `NODE_PATH` auffindbar sein):
 ```bash
 node e2e/smoke.mjs                         # lädt dist/, fährt, meldet Konsolenfehler
 node e2e/size-check.mjs                    # Größenbudgets aus PLAN.md
-node e2e/race.mjs dist-test 1              # Autopilot fährt Trail 1 auf Zeit: Pause, Ergebnis, Bestzeit (4 = Große Abfahrt, 5 Minuten)
+node e2e/race.mjs dist-test 1              # Autopilot fährt Trail 1 auf Zeit: Pause, Ergebnis, Bestzeit (5 = Große Abfahrt, 5 Minuten; 6 = Luftlinie, 3 Minuten)
 ```
 
 Test-Link (Release-Optimierung mit Entwicklerwerkzeugen, relative Pfade):
@@ -72,14 +72,15 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Bremsen | S | linker Trigger |
 | Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | unterer Knopf: A, auf Joy-Con B (Süd) |
 | Backflip, nur in der Luft, braucht einen großen Sprung | E | rechter Knopf: B, auf Joy-Con A (Ost) |
+| Doppelter Backflip, nur an sehr großen Schanzen, am besten mit Absprung | E in der ersten Drehung noch einmal drücken und halten | ebenso mit dem rechten Knopf |
 | No-Hander, nur im Backflip (halten) | Y | unterer Knopf (Süd), oder den rechten ein zweites Mal drücken |
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
 | Pause, von dort weiter, neu starten oder zur Trailauswahl | Esc oder P | Start oder Select |
-| In der Trailauswahl | Pfeiltasten und Enter, 1 bis 4 oder Mausklick | Stick oder Steuerkreuz, jede andere Taste außer Select startet |
+| In der Trailauswahl | Pfeiltasten und Enter, 1 bis 6 oder Mausklick | Stick oder Steuerkreuz, jede andere Taste außer Select startet |
 | Ton aus und an | M | – |
 | Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten, 0 kurz vor das Ziel | – |
-| Nächste Strecke (nur `dev`): Abschnitt 1, Flowtrail, Steilhang, Große Abfahrt, Testhang | 9 | – |
+| Nächste Strecke (nur `dev`): Pumptrack, Abschnitt 1, Flowtrail, Steilhang, Große Abfahrt, Luftlinie, Testhang | 9 | – |
 | Trail aus Blender laden (nur `dev`) | JSON und PNG ins Fenster ziehen | – |
 | Regler für Bike und Kamera (nur `dev`) | F2 | – |
 | Messfahrt, ca. 1 Minute (nur `dev`) | F6 | – |

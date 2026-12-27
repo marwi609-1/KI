@@ -1,5 +1,5 @@
-//! Fahrgeräusche, einzelne Töne und Musik. Wind, Rollen und Countdown erzeugt das Spiel selbst,
-//! Landung, Sturz, Jubel und Wald sind Dateien.
+//! Fahrgeräusche, einzelne Töne und Musik. Wind, Rollen, Freilauf, Countdown und den Jingle zum
+//! doppelten Backflip erzeugt das Spiel selbst, Landung, Sturz, Jubel und Wald sind Dateien.
 //!
 //! Der Browser spielt Rauschen in Schleife und filtert es. Hier werden je Bild nur Lautstärken
 //! und Filter nachgeführt. Das Abspielen läuft in einem eigenen Thread des Browsers und knackt
@@ -14,7 +14,7 @@ use sim::{BikeState, CrashReason};
 
 use crate::menu::Screen;
 use crate::scene::LoadInfo;
-use crate::sim_bridge::{self, BikeView, RaceCount, SimState};
+use crate::sim_bridge::{self, BikeView, PlayerInput, RaceCount, SimState};
 use crate::tracks::{Playlist, TrackFile};
 
 pub struct SoundPlugin;
@@ -22,6 +22,7 @@ pub struct SoundPlugin;
 impl Plugin for SoundPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(SoundSettings::default())
+            .init_resource::<Jingle>()
             .add_systems(Startup, engine::listen)
             .add_systems(
                 Update,
@@ -31,6 +32,7 @@ impl Plugin for SoundPlugin {
                     countdown,
                     bumps,
                     cheer,
+                    jingle,
                     load_sounds,
                     play_music,
                 )
@@ -46,7 +48,8 @@ pub struct SoundSettings {
     pub master: f32,
     pub wind: f32,
     pub roll: f32,
-    /// Countdown, Landung, Sturz und Jubel.
+    pub freewheel: f32,
+    /// Countdown, Landung, Sturz, Jubel und Jingle.
     pub effects: f32,
     pub forest: f32,
     pub music: f32,
@@ -59,6 +62,7 @@ impl Default for SoundSettings {
             master: 1.0,
             wind: 1.0,
             roll: 1.0,
+            freewheel: 1.0,
             effects: 1.0,
             forest: 1.0,
             music: 1.0,
@@ -66,6 +70,10 @@ impl Default for SoundSettings {
         }
     }
 }
+
+/// So viele Sekunden spielt der Jingle noch.
+#[derive(Resource, Default)]
+struct Jingle(f32);
 
 /// Tempo in m/s, bei dem Wind und Rollen ihre normale Lautstärke haben (rund 50 km/h).
 const REFERENCE_SPEED: f32 = 14.0;
@@ -76,6 +84,11 @@ const MASTER_LEVEL: f32 = 0.25;
 const WIND_LEVEL: f32 = 0.045;
 const RUMBLE_LEVEL: f32 = 0.99;
 const GRAVEL_LEVEL: f32 = 0.66;
+const FREEWHEEL_LEVEL: f32 = 2.0;
+/// 18 Rasten im Freilauf auf 2,3 m Radumfang. Mehr Rasten würden bei hohem Tempo surren.
+const CLICKS_PER_METER: f32 = 7.8;
+/// Klicks je Sekunde in der Schleife bei normaler Abspielgeschwindigkeit (rund 55 km/h).
+const CLICK_RATE: f32 = 120.0;
 /// So laut wie die Musik, damit der Start auch über sie hinweg zu hören ist.
 const COUNTDOWN_LEVEL: f32 = 0.6;
 const CRASH_LEVEL: f32 = 1.4;
@@ -88,6 +101,11 @@ const LANDING_HARD: f32 = 4.5;
 const CHEER_LEVEL: [f32; 2] = [0.7, 1.4];
 /// So weit vor der Ziellinie fängt er an, in Metern.
 const CHEER_FROM: f32 = 40.0;
+const JINGLE_LEVEL: f32 = 0.8;
+/// So lange tritt die Musik für den Jingle zurück, in Sekunden, und wie leise sie dabei ist.
+/// Beide haben meist verschiedene Tonarten.
+const JINGLE_TIME: f32 = 1.9;
+const JINGLE_MUSIC: f32 = 0.25;
 /// Leise hinter der Musik, zu hören vor allem im Stand.
 const FOREST_LEVEL: f32 = 1.5;
 /// Die Stücke sind auf −16 LUFS gebracht.
@@ -99,11 +117,12 @@ const SOUNDS: &str = env!("MTB3D_SOUNDS");
 /// In der Pause läuft die Musik leise weiter.
 const PAUSE_MUSIC: f32 = 0.35;
 
-/// Einzelne Töne. Die ersten beiden erzeugt das Spiel, die übrigen sind Dateien.
+/// Einzelne Töne. Die ersten drei erzeugt das Spiel, die übrigen sind Dateien.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Sound {
     Beat,
     Go,
+    Jingle,
     LandingSoft,
     LandingMedium,
     LandingHard,
@@ -140,6 +159,8 @@ struct Mix {
     gravel: f32,
     gravel_hz: f32,
     gravel_rate: f32,
+    freewheel: f32,
+    freewheel_rate: f32,
     /// Blendet den Jubel aus, sobald das Bike nicht mehr im Ziel ist.
     crowd: f32,
     forest: f32,
@@ -183,9 +204,36 @@ fn mix(state: &BikeState, off_trail: f32, time: f32, set: &SoundSettings) -> Mix
         gravel: GRAVEL_LEVEL * (rolling * (1.0 - 0.6 * off_trail) + slide) * set.roll,
         gravel_hz: (1500.0 + 900.0 * v.min(1.6)) * (1.0 - 0.4 * off_trail),
         gravel_rate: 0.45 + 0.6 * v.min(1.8),
+        freewheel: 0.0,
+        freewheel_rate: 0.0,
         crowd: 0.0,
         forest: FOREST_LEVEL * set.forest,
         music: MUSIC_LEVEL * set.music,
+    }
+}
+
+/// Tempo des Hinterrads am Umfang in m/s. In der Luft dreht es sich weiter, bis jemand bremst.
+fn spin_wheel(wheel: f32, state: &BikeState, brake: f32, dt: f32) -> f32 {
+    // Im Zieldrift blockiert das Rad, nach einem Sturz läuft es aus.
+    let slowing = if state.drift.is_some() || (!state.grounded && brake > 0.1) {
+        0.06
+    } else if state.crash.is_some() {
+        0.5
+    } else if state.grounded {
+        return state.speed.max(0.0);
+    } else {
+        8.0
+    };
+    wheel * (-dt / slowing).exp()
+}
+
+/// Wie weit der Freilauf klickt, 0 bis 1. Beim Treten greift er und schweigt. Schneller, als
+/// Treten wirkt, dreht das Rad den Beinen davon, und in der Luft tritt niemand.
+fn coasting(state: &BikeState, pedal: f32, top_speed: f32) -> f32 {
+    if state.grounded && state.crash.is_none() && pedal > 0.05 {
+        ((state.speed / top_speed - 0.97) / 0.06).clamp(0.0, 1.0)
+    } else {
+        1.0
     }
 }
 
@@ -200,8 +248,10 @@ fn update(
     time: Res<Time<Real>>,
     view: Res<BikeView>,
     sim: Res<SimState>,
+    input: Res<PlayerInput>,
     settings: Res<SoundSettings>,
     screen: Res<Screen>,
+    (mut jingle, mut wheel): (ResMut<Jingle>, Local<f32>),
 ) {
     let (_, across) = sim.0.progress();
     let off_trail = ((across.abs() - 1.8) / 1.2).clamp(0.0, 1.0);
@@ -213,6 +263,19 @@ fn update(
     let mut mix = mix(&state, off_trail, time.elapsed_secs(), &settings);
     if *screen != Screen::Title && cheering(&sim) > 0 {
         mix.crowd = 1.0;
+    }
+    if matches!(*screen, Screen::Riding | Screen::Result) {
+        *wheel = spin_wheel(*wheel, &state, input.0.brake, time.delta_secs());
+        mix.freewheel_rate = *wheel * CLICKS_PER_METER / CLICK_RATE;
+        // Langsam abgespielt sind die Impulse breiter und damit lauter, das gleicht der Faktor aus.
+        mix.freewheel = FREEWHEEL_LEVEL
+            * mix.freewheel_rate
+            * coasting(&state, input.0.pedal, sim.0.spec().drive.pedal_top_speed)
+            * settings.freewheel;
+    }
+    if jingle.0 > 0.0 {
+        jingle.0 -= time.delta_secs();
+        mix.music *= JINGLE_MUSIC;
     }
     match *screen {
         Screen::Title => mix.forest = 0.0,
@@ -318,6 +381,22 @@ fn cheer(sim: Res<SimState>, settings: Res<SoundSettings>, mut last: Local<usize
     *last = stage;
 }
 
+/// Ein gestandener doppelter Backflip bekommt einen Jingle, jede Drehung mehr klingt höher.
+fn jingle(
+    view: Res<BikeView>,
+    settings: Res<SoundSettings>,
+    mut playing: ResMut<Jingle>,
+    mut flips: Local<u32>,
+) {
+    let turns = view.state.flips.saturating_sub(*flips);
+    *flips = view.state.flips;
+    if turns > 1 {
+        let pitch = 2.0_f32.powf((turns - 2) as f32 * 2.0 / 12.0);
+        engine::play(Sound::Jingle, JINGLE_LEVEL * settings.effects, pitch);
+        playing.0 = JINGLE_TIME;
+    }
+}
+
 /// Töne, die noch laden.
 type Waiting = Vec<(Sound, Handle<TrackFile>)>;
 
@@ -396,7 +475,7 @@ mod engine {
         BiquadFilterNode, BiquadFilterType, GainNode,
     };
 
-    use super::{Mix, Sound};
+    use super::{CLICK_RATE, Mix, Sound};
 
     /// So schnell folgt der Klang den Zielwerten, in Sekunden: Abheben hört man sofort.
     const FAST: f64 = 0.025;
@@ -407,6 +486,9 @@ mod engine {
     /// und `tools/sounds/bake_sounds.py`.
     const LOOP_START: f64 = 2.0;
     const LOOP_TAIL: f64 = 0.5;
+    /// Rasten des Freilaufs und Klangfarbe eines Klicks in Hertz.
+    const TEETH: usize = 18;
+    const CLICK_HZ: f32 = 3200.0;
 
     struct Voice {
         source: AudioBufferSourceNode,
@@ -420,6 +502,7 @@ mod engine {
         wind: Voice,
         rumble: Voice,
         gravel: Voice,
+        freewheel: Voice,
         /// Einzelne Töne in der Reihenfolge von `Sound`, `None`: nicht geladen.
         sounds: [Option<AudioBuffer>; Sound::Forest as usize],
         crowd: GainNode,
@@ -581,6 +664,8 @@ mod engine {
 
             let noise = buffer(&context, 4.0, white)?;
             let stones = buffer(&context, 3.0, crackle)?;
+            // Zehn Umdrehungen, damit die Schleife nahtlos bleibt.
+            let clicks = buffer(&context, 10.0 * TEETH as f32 / CLICK_RATE, ratchet)?;
             let voice = |buffer: &AudioBuffer, kind, q| -> Result<Voice, JsValue> {
                 let source = context.create_buffer_source()?;
                 source.set_buffer(Some(buffer));
@@ -605,11 +690,15 @@ mod engine {
             // Langsamer abgespielt, damit Wind und Grollen nicht im Gleichtakt rauschen.
             rumble.source.playback_rate().set_value(0.73);
             let gravel = voice(&stones, BiquadFilterType::Bandpass, 0.6)?;
+            // Der Filter gibt jedem Klick denselben Klang, egal wie schnell die Schleife läuft.
+            let freewheel = voice(&clicks, BiquadFilterType::Bandpass, 4.0)?;
+            freewheel.filter.frequency().set_value(CLICK_HZ);
             let mut sounds = [const { None }; Sound::Forest as usize];
             sounds[Sound::Beat as usize] =
                 Some(buffer(&context, 0.22, |s, rate, _| tone(s, rate, 660.0))?);
             sounds[Sound::Go as usize] =
                 Some(buffer(&context, 0.75, |s, rate, _| tone(s, rate, 1320.0))?);
+            sounds[Sound::Jingle as usize] = Some(buffer(&context, 2.4, fanfare)?);
             let silent = || -> Result<GainNode, JsValue> {
                 let gain = context.create_gain()?;
                 gain.gain().set_value(0.0);
@@ -625,6 +714,7 @@ mod engine {
                 wind,
                 rumble,
                 gravel,
+                freewheel,
                 sounds,
                 crowd,
                 forest,
@@ -708,6 +798,12 @@ mod engine {
             to(self.gravel.gain.gain(), m.gravel, FAST);
             to(self.gravel.filter.frequency(), m.gravel_hz, SLOW);
             to(self.gravel.source.playback_rate(), m.gravel_rate, SLOW);
+            to(self.freewheel.gain.gain(), m.freewheel, FAST);
+            to(
+                self.freewheel.source.playback_rate(),
+                m.freewheel_rate,
+                FAST,
+            );
             to(self.crowd.gain(), m.crowd, SLOW);
             to(self.forest.gain(), m.forest, SLOW);
             to(self.music.gain(), m.music, SLOW);
@@ -751,6 +847,52 @@ mod engine {
         }
     }
 
+    /// Kurze Bläserfanfare in C-Dur: Auftakt, dann ein gehaltener Akkord.
+    fn fanfare(samples: &mut [f32], rate: f32, seed: u32) {
+        /// Beginn und Dauer in Sekunden, Frequenz in Hertz.
+        const NOTES: [(f32, f32, f32); 9] = [
+            (0.0, 0.1, 392.0),
+            (0.1, 0.1, 523.25),
+            (0.2, 0.1, 659.26),
+            (0.3, 0.2, 783.99),
+            (0.5, 0.1, 659.26),
+            (0.6, 1.8, 523.25),
+            (0.6, 1.8, 659.26),
+            (0.6, 1.8, 783.99),
+            (0.6, 1.8, 1046.5),
+        ];
+        const ATTACK: f32 = 0.012;
+        // Links und rechts leicht verstimmt, das klingt nach mehreren Bläsern.
+        let detune = if seed.is_multiple_of(2) {
+            1.0015
+        } else {
+            0.9985
+        };
+        samples.fill(0.0);
+        for (start, length, hertz) in NOTES {
+            let from = (start * rate) as usize;
+            let notes = &mut samples[from..];
+            let count = ((length * rate) as usize).min(notes.len());
+            for partial in 1..=7 {
+                let k = partial as f32;
+                let (sin, cos) = (std::f32::consts::TAU * hertz * detune * k / rate).sin_cos();
+                // Höhere Obertöne verklingen schneller, so wird der Akkord allmählich weicher.
+                let fade = (-0.55 * k / rate).exp();
+                let (mut re, mut im) = (1.0 / k, 0.0);
+                for (i, s) in notes[..count].iter_mut().enumerate() {
+                    let edge = (i as f32 / (ATTACK * rate)).min(1.0);
+                    let end = ((count - i) as f32 / (0.25 * length * rate)).min(1.0);
+                    *s += im * edge * end;
+                    (re, im) = (fade * (re * cos - im * sin), fade * (re * sin + im * cos));
+                }
+            }
+        }
+        let peak = samples.iter().fold(0.0_f32, |top, s| top.max(s.abs()));
+        for s in samples {
+            *s *= 0.9 / peak;
+        }
+    }
+
     fn white(samples: &mut [f32], _rate: f32, seed: u32) {
         let mut seed = seed * 7919;
         for s in samples {
@@ -773,6 +915,23 @@ mod engine {
                 samples[(start + i) % length] +=
                     loud * random(&mut seed) * (-(i as f32) / decay).exp();
             }
+        }
+    }
+
+    /// Rasten des Freilaufs: gleichmäßige Impulse. Jede Raste ist etwas anders laut, und das
+    /// wiederholt sich mit jeder Umdrehung wie bei einem echten Rad.
+    fn ratchet(samples: &mut [f32], rate: f32, _: u32) {
+        let mut seed = 4711;
+        let teeth: [f32; TEETH] = std::array::from_fn(|_| 0.8 + 0.2 * random(&mut seed));
+        samples.fill(0.0);
+        let length = samples.len();
+        let clicks = (length as f32 / rate * CLICK_RATE).round() as usize;
+        for click in 0..clicks {
+            // Zwischen zwei Abtastwerten verteilt, sonst stolpert der Takt.
+            let at = click as f32 * length as f32 / clicks as f32;
+            let (i, part) = (at as usize, at.fract());
+            samples[i] += teeth[click % TEETH] * (1.0 - part);
+            samples[(i + 1) % length] += teeth[click % TEETH] * part;
         }
     }
 }

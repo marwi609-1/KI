@@ -458,7 +458,21 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [ ] Vor einem öffentlichen Link die ElevenLabs-Bedingungen für Soundeffekte lesen. Bisher ist nur die Musik geprüft.
   - [x] Kein API-Schlüssel im Spiel oder Repo, erzeugt wurde über den ElevenLabs-Zugang von Claude. Das Spiel lädt nur fertige Dateien. Budget 1,5 MB, belegt sind 0,82 MB.
   - [x] Browser geben Ton erst nach einem Tastendruck oder Klick frei, Gamepad-Knöpfe zählen nicht überall. Taste M schaltet stumm. In einem verdeckten Tab ruht der Ton.
-  - Offen: Freilauf-Klicken, von beiden Quellen möglich.
+  - [x] **Freilauf** (27.12.2026), erzeugt das Spiel selbst: 18 Rasten je Radumdrehung, die Klickfolge folgt dem Hinterrad. Beim Treten schweigt er. Über 30 km/h klickt er auch bei gedrückter Taste, weil Treten dort nicht mehr wirkt (`pedal_top_speed`). In der Luft dreht das Rad weiter und ist am deutlichsten zu hören, Bremsen hält es an. Im Zieldrift und im Stand still. Regler „Freilauf“ im Panel F2. Gemessen an einer Aufnahme: Klickfolge auf rund 2 % genau, am Boden im hellen Bereich etwa so laut wie das Rollen. Simulation und Bestzeiten bleiben gleich. Klang beurteilt Marco.
+- **Trail „Luftlinie“** (Wunsch Marco, 27.12.2026: rund 2500 m, sehr schwer, große Schanzen):
+  - [x] 2549 m, 657 m Höhe, 25,8 % im Mittel, höchstens 38 %, engste Kurve 12 m, 2,8 bis 4,6 m breit. Fünf Teile: Abflug, Schlucht, Flugschneise, Steilwand, Finale.
+  - [x] 17 Schanzen: sieben Lücken bis 11 m, fünf Tables, fünf Klippen bis 3 m, dazu Wellen. Der Slalom zwischen vier Bäumen ist auf Marcos Wunsch wieder entfallen (27.12.2026), auf der Fahrbahn steht kein Baum. Höchste ist der Riesentable mit 4 m, der Höchstwert des Dateiformats. Mit 50 km/h fliegt das Bike an den Lücken und Tables 12 bis 17 m weit.
+  - [x] Der Autopilot kommt mit konstant 43 bis 61 km/h ohne Sturz an (3:39 bis 2:49). Mit 40 km/h ist an der ersten Lücke Schluss, mit 65 km/h überspringt er Landungen und stürzt. Von jedem Checkpoint reicht der Anlauf über die nächste Schanze. Backflips gelingen an 13 Schanzen.
+  - [x] Tests in `sim/tests/trail.rs`, `start.rs` und `drift.rs`. Musik bis auf Weiteres vom Steilhang.
+  - [x] Dabei gefunden: Nach großen Sprüngen ragten die offenen Ärmelenden ins Bild, weil sich die Ellbogen mit dem nach vorn gekippten Bike hoben. Jetzt bleiben sie beim Fahrer (`game/src/cockpit.rs`), das gilt auf allen Trails. Kamera unverändert.
+  - [x] Schwierigkeit ist gut (Marco, 27.12.2026).
+  - [ ] Marco: Name beurteilen, Bildrate auf dem Laptop.
+- **Pumptrack** (Wunsch Marco, 27.12.2026: Bahn zum Aufwärmen, ganz oben in der Auswahl):
+  - [x] 604 m, 27 m Höhe, 21 Wellen in fünf Gruppen, zwei kleine Tables und ein Zieltable, fünf Steilkurven im Zickzack auf offener Wiese, 4 m breit, alles rollbar. Drei Teile: Anrollen, Wellenfeld, Zielgerade.
+  - [x] Nach dem Anrollen nur 2 bis 4 % Gefälle, damit Pumpen zählt. Gemessen: nur rollen 88 s, treten 75 s, gut gepumpt 68 s. Ein erster Entwurf mit 11 % rollte von allein, Pumpen brachte dort nichts.
+  - [x] Kein Tempo führt zum Sturz. Tests in `sim/tests/trail.rs`, `start.rs` und `drift.rs`. Musik bis auf Weiteres von Abschnitt 1.
+  - [x] In der Auswahl rücken die übrigen Trails um eine Zifferntaste weiter, Bestzeiten bleiben.
+  - [ ] Marco: Fahrgefühl, Länge und Name beurteilen.
 - **Musik** (Wunsch Marco, 26.12.2026): Jeder Trail hat ein eigenes Stück, von Marco mit ElevenLabs gemacht. Originale in `quellen/musik/`.
   - [x] `content/music/<trail>.mp3`, erzeugt mit `tools/music/bake_music.py`: nahtlose Schleife auf ganze Takte, gleiche Lautheit, 128 kbit/s, 1,1 bis 1,5 MB je Stück. Lädt erst nach dem Start und nur für den laufenden Trail. Zählt nicht zum Tonbudget von 1,5 MB, aber zum Download von 20 MB.
   - [x] Zuordnung nach Tempo, Vorschlag Claude: Abschnitt 1 = „Instrumental bi…“ (70 BPM), Flowtrail = „Instrumental li…“ (174 BPM), Steilhang = „Instrumental pu…“ (170 BPM). Von Marco abgenommen (26.12.2026).
@@ -472,6 +486,10 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [x] Der Blick dreht ganz mit. Ein Regler im Panel F2 beruhigt ihn bis auf ein Nicken.
   - [x] Tests in `sim/tests/flip.rs`, und `pruefen` nennt für jeden Trail die Sprünge, an denen der Flip bei 50 km/h gelingt: Abschnitt 1 Table und Double. Steilhang beide Doubles, Table, Zieldouble. Große Abfahrt Waldtable, Sprung 2, 3 und 6, Hangdouble, Zielsprung. Flowtrail keiner, dort klappt es nur an Table 2 mit zusätzlichem Absprung.
   - [x] **No-Hander** (Wunsch Marco, 27.12.2026, eigene Taste): Wer im Backflip Y hält, auf dem Controller A, lässt den Lenker los und streckt die Arme aus. Gemeint ist der untere Knopf oder ein zweiter Druck auf den rechten, denn „A“ steht auf Xbox-Controllern unten und auf Joy-Con rechts, und rechts startet den Backflip. Kurz vor Ende der Drehung greifen die Hände auf jeden Fall zu. Reine Darstellung (`game/src/cockpit.rs`), Fahrphysik und Bestzeiten bleiben gleich. Die Hände sind dafür eigene Netze, die offene Hand entsteht in `bake_cockpit.py` aus demselben Handschuh (Modell +200 KB, Texturen unverändert, kein weiterer Shader).
+  - [x] **Doppelter Backflip** (Wunsch Marco, 27.12.2026): zweimal die Tricktaste, die zweite schon in der ersten Drehung drücken und halten. Bisher zählte eine Landung höchstens einen Flip, und eine kaum begonnene zweite Drehung löschte sogar den fertigen ersten. Jetzt zählt jede Drehung. Die Meldung „Doppel-Backflip!“ steht größer, in Orange und 2,5 s da, auch mit No-Hander und bei drei Drehungen.
+  - [x] Dazu ein Jingle: 2,4 s Bläserfanfare, vom Spiel selbst erzeugt, also ohne Datei und Credits. Die Musik tritt solange zurück. Bei drei Drehungen klingt er höher. Lautstärke über den Regler „Effekte“.
+  - [x] `pruefen` nennt die Sprünge, an denen der doppelte mit 50 km/h und Absprung gelingt: elf auf der Luftlinie, dazu der Table am Steilhang. Fahrphysik unverändert.
+  - [ ] Marco: Jingle beurteilen (Klang, Lautstärke).
   - [ ] Marco: Übelkeit und Drehtempo beurteilen.
   - [x] No-Hander passt (Marco, 27.12.2026).
 - **Vibration bei Sturz** (Wunsch Marco, 26.12.2026):
