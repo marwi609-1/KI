@@ -22,6 +22,7 @@ fn courses() -> Vec<track::course::Course> {
         trail!("steilhang"),
         trail!("abfahrt"),
         trail!("luftlinie"),
+        trail!("talschuss"),
     ]
 }
 

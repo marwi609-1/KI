@@ -27,6 +27,7 @@ const TRACKS: &[Bundled] = &[
     // Noch ohne eigenes Stück.
     Bundled::new("abfahrt", "flow"),
     Bundled::new("luftlinie", "steilhang"),
+    Bundled::new("talschuss", "steilhang"),
 ];
 
 /// Mitgelieferter Trail.

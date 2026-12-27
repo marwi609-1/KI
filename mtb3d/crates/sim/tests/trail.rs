@@ -47,6 +47,21 @@ fn ride(course: &Course, speeds: &[f32]) {
     });
 }
 
+/// Auf der Fahrbahn steht kein Baum, auch keiner als Slalom.
+fn assert_no_tree_on_track(course: &Course) {
+    for tree in &course.trees {
+        let [x, _, z] = tree.pos;
+        let away = |s: usize| {
+            let [px, _, pz] = course.at(s as f32).pos;
+            (px - x).hypot(pz - z)
+        };
+        let nearest = (0..course.length as usize)
+            .map(away)
+            .fold(f32::MAX, f32::min);
+        assert!(nearest > 5.0, "Baum {nearest} m neben der Mitte");
+    }
+}
+
 #[test]
 fn hinter_dem_ziel_bremst_das_bike_von_selbst() {
     for course in [course(), trail!("flow"), trail!("steilhang")] {
@@ -241,24 +256,30 @@ fn luftlinie_hat_grosse_schanzen_und_bleibt_fahrbar() {
         assert_eq!(runs[2].crash, None, "{name}: {runs:?}");
         assert_eq!(runs[2].miss, 0.0, "{name}: schnell trifft die Landung");
     }
-    // Auf der Fahrbahn steht kein Baum, auch keiner als Slalom.
-    for tree in &course.trees {
-        let [x, _, z] = tree.pos;
-        let away = |s: usize| {
-            let [px, _, pz] = course.at(s as f32).pos;
-            (px - x).hypot(pz - z)
-        };
-        let nearest = (0..course.length as usize)
-            .map(away)
-            .fold(f32::MAX, f32::min);
-        assert!(nearest > 5.0, "Baum {nearest} m neben der Mitte");
-    }
+    assert_no_tree_on_track(&course);
     // Weiter als auf jedem anderen Trail.
     let far = |report: &sim::RideReport| {
         let runs = report.jumps.iter().filter(|(_, r)| r[2].distance > 12.0);
         runs.count()
     };
     assert!(far(&report) >= 11);
+}
+
+/// Schwer, aber mit mehr Spielraum als die Luftlinie: ohne Sturz mit 40 bis 65 km/h.
+#[test]
+fn talschuss_ist_schnell_und_fahrbar() {
+    let course = trail!("talschuss");
+    let goal = course.goal();
+    assert!((1450.0..1550.0).contains(&goal), "{goal}");
+    ride(&course, &[11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0]);
+    let report = check_ride(&course, &BikeSpec::default());
+    assert_eq!(report.crash, None);
+    assert_eq!(report.stuck, Vec::<String>::new());
+    for (name, runs) in &report.jumps {
+        assert_eq!(runs[2].crash, None, "{name}: {runs:?}");
+        assert_eq!(runs[2].miss, 0.0, "{name}: schnell trifft die Landung");
+    }
+    assert_no_tree_on_track(&course);
 }
 
 #[test]

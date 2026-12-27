@@ -356,7 +356,7 @@ try {
       expect(jingles.length === 1, `${jingles.length} Jingles beim doppelten Backflip`);
     };
     // Alle Strecken durchschalten, je zwei Blicke. Danach läuft der Testhang.
-    for (const name of ["Flowtrail", "Steilhang", "Große Abfahrt", "Luftlinie", "Testhang", "Pumptrack"]) {
+    for (const name of ["Flowtrail", "Steilhang", "Große Abfahrt", "Luftlinie", "Talschuss", "Testhang", "Pumptrack"]) {
       const shown = waitLog(`Strecke ${name}`, 10_000);
       await page.keyboard.press("Digit9");
       await shown;

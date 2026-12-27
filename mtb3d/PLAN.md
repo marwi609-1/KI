@@ -473,6 +473,12 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [x] Kein Tempo führt zum Sturz. Tests in `sim/tests/trail.rs`, `start.rs` und `drift.rs`. Musik bis auf Weiteres von Abschnitt 1.
   - [x] In der Auswahl rücken die übrigen Trails um eine Zifferntaste weiter, Bestzeiten bleiben.
   - [ ] Marco: Fahrgefühl, Länge und Name beurteilen.
+- **Trail „Talschuss“** (Wunsch Marco, 27.12.2026: noch eine Downhill-Strecke, 1500 m):
+  - [x] 1500 m, 388 m Höhe, 26 % im Mittel, höchstens 41 %, engste Kurve 11 m, 2,9 bis 4,4 m breit. Vier Teile: Startschuss, Wurzelwald, Forststraße, Zielhang.
+  - [x] Rennabfahrt statt Sprunglinie: zwei Wurzelfelder, vier Felsstufen bis 2,4 m, zwei Lücken bis 8 m, drei Tables bis 3 m, Kuppen. Kein Baum auf der Fahrbahn.
+  - [x] Der Autopilot kommt mit konstant 40 bis 65 km/h ohne Sturz an (2:21 bis 1:39), mit 36 km/h ist an der zweiten Lücke Schluss. Höhere und kürzere Wurzeln warfen das Bike bei 50 km/h ab, deshalb sind sie jetzt 18 bis 20 cm hoch.
+  - [x] Tests in `sim/tests/trail.rs`, `start.rs` und `drift.rs`. Musik bis auf Weiteres vom Steilhang. Letzter Eintrag der Auswahl (Taste 7), die übrigen Tasten bleiben.
+  - [ ] Marco: Fahrgefühl, Schwierigkeit und Name beurteilen, Bildrate auf dem Laptop.
 - **Musik** (Wunsch Marco, 26.12.2026): Jeder Trail hat ein eigenes Stück, von Marco mit ElevenLabs gemacht. Originale in `quellen/musik/`.
   - [x] `content/music/<trail>.mp3`, erzeugt mit `tools/music/bake_music.py`: nahtlose Schleife auf ganze Takte, gleiche Lautheit, 128 kbit/s, 1,1 bis 1,5 MB je Stück. Lädt erst nach dem Start und nur für den laufenden Trail. Zählt nicht zum Tonbudget von 1,5 MB, aber zum Download von 20 MB.
   - [x] Zuordnung nach Tempo, Vorschlag Claude: Abschnitt 1 = „Instrumental bi…“ (70 BPM), Flowtrail = „Instrumental li…“ (174 BPM), Steilhang = „Instrumental pu…“ (170 BPM). Von Marco abgenommen (26.12.2026).

@@ -21,6 +21,7 @@ fn sims() -> Vec<Sim> {
         trail!("steilhang"),
         trail!("abfahrt"),
         trail!("luftlinie"),
+        trail!("talschuss"),
     ]
 }
 
