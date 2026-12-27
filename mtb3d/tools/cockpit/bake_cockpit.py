@@ -6,12 +6,13 @@ Texturen. Die übrigen Teile holen ihre Farbe aus einfarbigen Feldern derselben 
 
 Ergebnis: `content/models/cockpit.glb` und `content/textures/cockpit_{color,normal,arm}.jpg`
 (arm = Abschattung, Rauheit, Metall). Netze: front (dreht mit dem Lenker), frame (steht), lowers (federt),
-wheel (rollt), arm_l und arm_r (Ursprung am Handgelenk, zeigen nach +Z).
+wheel (rollt), arm_l und arm_r (Ursprung am Handgelenk, zeigen nach +Z), hand_l und hand_r (Faust am
+Griff, Ursprung am Handgelenk), open_l und open_r (dieselben Hände mit gestreckten Fingern).
 
 Koordinaten wie im Spiel: X rechts, Y oben, −Z vorn, Ursprung am Steuerrohr. Neigung 25°.
 
 Aufruf aus mtb3d/ (etwa eine Minute, 4 GB Speicher), mit --vorschau <png> zusätzlich ein Bild
-aus der Sicht des Fahrers:
+aus der Sicht des Fahrers, mit --offen darin die offenen Hände:
 uv run --python 3.11 --with bpy==4.2.0 --with scikit-image --with scipy --with pillow \
     tools/cockpit/bake_cockpit.py
 """
@@ -218,6 +219,59 @@ def glove(p, details=False):
     color[label] = (0.86, 0.33, 0.07)
     rough[label] = 0.6
     return result, color, rough
+
+
+# Gestreckte Finger für den No-Hander: Richtung je Glied, Zeigefinger bis kleiner Finger, Daumen.
+OPEN = [
+    [(-0.24, 0.02, -1), (-0.22, -0.10, -1), (-0.20, -0.22, -1)],
+    [(-0.07, 0.00, -1), (-0.06, -0.16, -1), (-0.05, -0.30, -1)],
+    [(0.10, -0.02, -1), (0.09, -0.20, -1), (0.08, -0.36, -1)],
+    [(0.30, -0.04, -1), (0.27, -0.22, -1), (0.24, -0.38, -1)],
+    [(-0.80, -0.25, -0.55), (-0.72, -0.22, -0.70), (-0.62, -0.20, -0.80)],
+]
+
+
+def turn_between(a, b, hinge):
+    """Drehung, die Richtung `a` nach `b` bringt. `hinge`: Querachse des Gelenks oder None."""
+    a, b = (np.asarray(x, float) / np.linalg.norm(x) for x in (a, b))
+    if hinge is None:
+        return np.array(Vector(a).rotation_difference(Vector(b)).to_matrix())
+
+    def frame(d):
+        x = hinge - d * (hinge @ d)
+        x /= np.linalg.norm(x)
+        return np.array([x, d, np.cross(x, d)]).T
+
+    return frame(b) @ frame(a).T
+
+
+def open_hand(p):
+    """Streckt die Finger: Jeder Punkt folgt den Gliedern, an deren Oberfläche er liegt."""
+    p = np.asarray(p, float)
+    near, moved = [], []
+    for joints, radii in FINGERS:
+        base = (0.004 + joints[0][0] * 0.62, 0.034, 0.064)
+        near.append(capsule(p, base, joints[0], 0.0145, radii[0] + 0.0012)[0])
+        moved.append(p)
+    for a, b, ra, rb in (((-0.010, 0.026, 0.058), THUMB[0][0], 0.0165, 0.0145),
+                         ((0.024, 0.024, 0.054), (0.031, 0.021, 0.012), 0.0155, 0.0125)):
+        near.append(capsule(p, a, b, ra, rb)[0])
+        moved.append(p)
+    near.append(np.where((p - WRIST) @ forearm_in_hand() > 0, -0.01, 9.0))
+    moved.append(p)
+    for (joints, radii), directions in zip([*FINGERS, THUMB], OPEN):
+        hinge = np.array([1.0, 0, 0]) if joints is not THUMB[0] else None
+        at = np.array(joints[0], float)
+        for j in range(3):
+            a, b = np.array(joints[j], float), np.array(joints[j + 1], float)
+            turn = turn_between(b - a, directions[j], hinge)
+            near.append(capsule(p, a, b, radii[j], radii[j + 1])[0])
+            moved.append((p - a) @ turn.T + at)
+            at = at + turn @ (b - a)
+    near = np.array(near)
+    weight = np.exp(-(near - near.min(axis=0)) / 0.0016)
+    weight /= weight.sum(axis=0)
+    return np.einsum("sv,svk->vk", weight, np.array(moved))
 
 
 SLEEVE_LENGTH = 0.33
@@ -834,21 +888,38 @@ def main():
     arm_r, arm_maps = bake_fabric("arm_r", sleeve, (-0.075, -0.075, 0.004), (0.075, 0.075, SLEEVE_LENGTH + 0.004), 0.0012,
                                   1100, SLEEVE_AREA, lambda v: v, 1100)
     write_textures([(GLOVE_AREA, glove_maps), (SLEEVE_AREA, arm_maps)])
-    glove_l = mirror(glove_r, "glove_l")
+    wrist = from_hand(WRIST)
+    open_r = glove_r.copy()
+    open_r.data = glove_r.data.copy()
+    open_r.name = "open_r"
+    bpy.context.collection.objects.link(open_r)
+    for hand, change in ((glove_r, lambda v: v), (open_r, open_hand)):
+        flat = np.empty(len(hand.data.vertices) * 3, np.float32)
+        hand.data.vertices.foreach_get("co", flat)
+        # Blender (X rechts, Y vorn, Z oben) zurück ins Spiel, dann in die Hand.
+        x, y, z = flat.reshape(-1, 3).T
+        at = (np.c_[x, z, -y] - GRIP_CENTER) @ HAND.T
+        x, y, z = (from_hand(change(at)) - wrist).T
+        hand.data.vertices.foreach_set("co", np.c_[x, -z, y].astype(np.float32).ravel())
+        hand.data.update()
+        # Die Farbe steckt in der Textur, je Punkt käme sie sonst ein zweites Mal dazu.
+        hand.data.color_attributes.remove(hand.data.color_attributes["Farbe"])
+        hand.location = to_blender(wrist)
+    glove_r.name = "hand_r"
+    glove_l, open_l = mirror(glove_r, "hand_l"), mirror(open_r, "open_l")
     front = front_parts().build("front")
     lowers = lower_parts().build("lowers")
     frame = frame_parts().build("frame")
     wheel = wheel_parts().build("wheel", AXLE)
     # wheel_parts rechnet schon um die Achse herum.
     wheel.data.transform(Matrix.Translation(Vector(to_blender(AXLE))))
-    wrist = from_hand(WRIST)
     arm_r.location = to_blender(wrist)
     arm_l = mirror(arm_r, "arm_l")
-    objects = [front, frame, lowers, wheel, glove_r, glove_l, arm_l, arm_r]
-    shade_corners(objects, [glove_r, glove_l, arm_l, arm_r])
-    activate(glove_l, glove_r, front)
-    bpy.ops.object.join()
-    objects = [front, frame, lowers, wheel, arm_l, arm_r]
+    fabric = [glove_l, glove_r, open_l, open_r, arm_l, arm_r]
+    objects = [front, frame, lowers, wheel, *fabric]
+    # Die offenen Hände schweben neben dem Griff und dürfen ihn nicht abdunkeln.
+    open_l.hide_render = open_r.hide_render = True
+    shade_corners(objects, fabric)
     for o in objects:
         o.data.materials.clear()
         activate(o)
@@ -881,6 +952,9 @@ def main():
             aim = np.array([x, y * c - z * s, y * s + z * c])
             o.rotation_mode = "QUATERNION"
             o.rotation_quaternion = Vector((0, -1, 0)).rotation_difference(Vector(to_blender(aim)))
+        if "--offen" in sys.argv:
+            glove_l.hide_render = glove_r.hide_render = True
+            open_l.hide_render = open_r.hide_render = False
         preview(sys.argv[sys.argv.index("--vorschau") + 1], objects)
 
 

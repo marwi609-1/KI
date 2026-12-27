@@ -472,7 +472,7 @@ def preview(path, soft, rear):
 
     put(rear, Matrix(), bike)
     for name, o in front.items():
-        if name.startswith("arm"):
+        if name.startswith(("arm", "open")):
             continue
         put(o, turn @ o.matrix_local, bike)
     wheel = front["wheel"]

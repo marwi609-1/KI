@@ -155,3 +155,25 @@ fn landung_kopfueber_stuerzt_und_meldet_die_wucht() {
     ));
     assert!(state.crash_impact > 2.0, "{}", state.crash_impact);
 }
+
+#[test]
+fn ein_huepfer_zaehlt_nicht_als_backflip() {
+    let mut hops = 0;
+    for height in 10..40 {
+        let mut sim = drop_from(height as f32 * 0.01, 8.0, 0.0);
+        let mut turned = 0.0;
+        for _ in 0..60 {
+            sim.step(&FLIP);
+            turned = sim.state().flip.unwrap_or(turned);
+            if sim.state().landings > 0 {
+                break;
+            }
+        }
+        // Höher dreht es zu weit und stürzt, niedriger gilt es nicht als Landung.
+        if sim.state().landings > 0 && sim.state().crash.is_none() && turned > 0.0 {
+            hops += 1;
+            assert_eq!(sim.state().flips, 0, "{height} cm, {turned} rad");
+        }
+    }
+    assert!(hops > 0, "kein Hüpfer mit angefangener Drehung dabei");
+}

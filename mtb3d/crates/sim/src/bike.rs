@@ -4,7 +4,7 @@
 //! regelt der Fahrer die Schräglage aktiv. Kräfte greifen am Schwerpunkt an, nur das Nicken
 //! entsteht aus den Hebelarmen der Räder. So stören sich Federung und Balance nicht.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
 
 use rapier3d::math::Vector;
 use rapier3d::prelude::*;
@@ -508,8 +508,9 @@ fn land(
     } else if yaw > c.yaw_deg {
         CrashReason::SidewaysLanding
     } else {
-        // Knapp zu wenig gedreht zählt auch, wenn die Landung hält.
-        if rider.flipped || state.flip.is_some() {
+        // Knapp zu wenig gedreht zählt auch, wenn die Landung hält. Ein Hüpfer mit gehaltener
+        // Tricktaste ist dagegen kein Backflip.
+        if rider.flipped || state.flip.is_some_and(|turned| turned > PI) {
             state.flips += 1;
         }
         return;

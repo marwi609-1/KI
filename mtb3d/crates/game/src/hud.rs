@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use sim::CrashReason;
 
+use crate::cockpit::NoHander;
 use crate::records::{Records, clock, gap};
 #[cfg(feature = "dev")]
 use crate::scene::LoadInfo;
@@ -75,7 +76,7 @@ struct Fade;
 const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
-     E in der Luft = Backflip, braucht einen großen Sprung\n\
+     E in der Luft = Backflip, braucht einen großen Sprung · dabei Y = No-Hander\n\
      R letzter Checkpoint · Enter Neustart · Esc Pause · M Ton aus/an";
 const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 0 vor das Ziel · 9 nächste Strecke\n\
      F2 Regler · F6 Messfahrt · F8 Autopilot\n\
@@ -349,12 +350,14 @@ struct Shown {
 }
 
 /// Meldet Ziel, Stürze, Zwischenzeiten und gelungenes Pumpen, das Wichtigste zuerst.
+#[allow(clippy::too_many_arguments)]
 fn update_message(
     time: Res<Time>,
     view: Res<BikeView>,
     sim: Res<SimState>,
     records: Res<Records>,
     races: Res<RaceCount>,
+    hands: Res<NoHander>,
     mut shown: Local<Shown>,
     mut text: Single<&mut Text, With<Message>>,
 ) {
@@ -390,7 +393,12 @@ fn update_message(
     } else if shown.lost_since.is_some_and(|since| now - since > 1.5) {
         "Neben dem Trail · R = zurück zum Checkpoint".to_string()
     } else if now < shown.flip_until {
-        "Backflip!".to_string()
+        let trick = if hands.done {
+            "Backflip No-Hander!"
+        } else {
+            "Backflip!"
+        };
+        trick.to_string()
     } else if now < shown.split_until
         && let Some(split) = splits.last()
     {

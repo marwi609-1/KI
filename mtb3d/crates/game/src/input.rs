@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use crate::cockpit::NoHander;
 use crate::menu;
 use crate::sim_bridge::{BikeView, Jump, JumpTo, PlayerInput};
 
@@ -16,7 +17,7 @@ impl Plugin for InputPlugin {
             .run_if(not(bevy_egui::input::egui_wants_any_keyboard_input))
             .run_if(not(crate::bench::is_autopiloted));
         app.add_systems(RunFixedMainLoop, system)
-            .add_systems(Update, rumble);
+            .add_systems(Update, (rumble, no_hander));
         #[cfg(feature = "dev")]
         app.add_systems(
             Update,
@@ -79,6 +80,26 @@ fn read_input(
     c.flip = flip;
     // Einmalige Befehle bleiben gesetzt, bis ein Simulationsschritt sie verbraucht hat.
     c.reset |= reset;
+}
+
+/// Taste Y (`KeyZ` meint die Position, auf deutschen Tastaturen steht dort Y) oder Knopf A, wirkt
+/// nur im Backflip. Je nach Controller steht „A“ auf dem unteren (Xbox) oder dem rechten Knopf (Joy-Con). Der rechte startet schon den Backflip,
+/// deshalb zählt dort erst der zweite Druck.
+fn no_hander(
+    keys: Res<ButtonInput<KeyCode>>,
+    gamepads: Query<&Gamepad>,
+    view: Res<BikeView>,
+    mut hands: ResMut<NoHander>,
+    mut second: Local<bool>,
+) {
+    let flipping = view.state.flip.is_some();
+    let east = |f: fn(&Gamepad, GamepadButton) -> bool| {
+        gamepads.iter().any(|pad| f(pad, GamepadButton::East))
+    };
+    *second = east(Gamepad::pressed) && (*second || flipping && east(Gamepad::just_pressed));
+    hands.wanted = *second
+        || keys.pressed(KeyCode::KeyZ)
+        || gamepads.iter().any(|pad| pad.pressed(GamepadButton::South));
 }
 
 /// Lässt den Controller beim Sturz vibrieren, stärker bei mehr Wucht. Bevys eigene Vibration tut

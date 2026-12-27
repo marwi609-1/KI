@@ -69,8 +69,9 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Gewicht vor, zurück, in der Luft nicken | Pfeil hoch, runter | linker Stick senkrecht |
 | Treten | W | rechter Trigger |
 | Bremsen | S | linker Trigger |
-| Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | A (Süd) |
-| Backflip, nur in der Luft, braucht einen großen Sprung | E | B (Ost) |
+| Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | unterer Knopf: A, auf Joy-Con B (Süd) |
+| Backflip, nur in der Luft, braucht einen großen Sprung | E | rechter Knopf: B, auf Joy-Con A (Ost) |
+| No-Hander, nur im Backflip (halten) | Y | unterer Knopf (Süd), oder den rechten ein zweites Mal drücken |
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
 | Pause, von dort weiter, neu starten oder zur Trailauswahl | Esc oder P | Start oder Select |
