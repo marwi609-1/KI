@@ -14,5 +14,6 @@
 | `models/nature.glb`, `textures/grass_*.jpg`, Farn | [Poly Haven: Fern 02](https://polyhaven.com/a/fern_02) (1k) | Rob Tuytel, Rico Cilliers | CC0 | 26.12.2026 | zwei Wedel aus der Textur übernommen, Netze neu gebaut |
 | `models/cockpit.glb`, `textures/cockpit_*.jpg` | eigenes Modell (`tools/cockpit/bake_cockpit.py`) | – | wie der Code | 26.12.2026 | – |
 | `models/rider.glb`, `textures/rider_*.jpg` | eigenes Modell (`tools/rider/bake_rider.py`) | – | wie der Code | 27.12.2026 | – |
+| `textures/start.jpg` | eigene Zeichnung (`tools/start/bake_start.py`), Schrift Fira Sans | – | wie der Code | 27.12.2026 | – |
 | `textures/signs.jpg` | eigene Zeichnung (`tools/signs/bake_signs.py`), Schrift Fira Sans | – | wie der Code | 26.12.2026 | – |
 | `fonts/FiraSans-SemiBold-subset.ttf` | [Fira Sans](https://github.com/mozilla/Fira) | Mozilla, Carrois | SIL OFL 1.1 (`fonts/OFL.txt`) | aus `trucks/` | auf Latin-1 reduziert |

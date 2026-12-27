@@ -193,6 +193,9 @@ pub struct SceneAssets {
     signs: Handle<Image>,
     /// Alles am Ziel. Dieselbe Shaderfassung wie die Bäume, damit nichts nachgeladen werden muss.
     pub signs_material: Handle<TrailMaterial>,
+    /// Holz und Banner der Starthütte.
+    start: Handle<Image>,
+    pub start_material: Handle<TrailMaterial>,
 }
 
 fn setup(
@@ -237,12 +240,8 @@ fn setup(
         Transform::default().looking_to(-SUN_DIRECTION, Vec3::Y),
     ));
 
-    commands.insert_resource(SceneAssets {
-        ground,
-        // Entsteht erst, wenn die Texturen geladen und zu Stapeln umgebaut sind.
-        ground_material: grounds.reserve_handle(),
-        sky: assets.load("env/sky.jpg"),
-        signs: assets
+    let load_sign = |file: &str| {
+        assets
             .load_builder()
             .with_settings(|s: &mut ImageLoaderSettings| {
                 s.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
@@ -250,8 +249,17 @@ fn setup(
                     ..ImageSamplerDescriptor::linear()
                 });
             })
-            .load("textures/signs.jpg"),
+            .load(format!("textures/{file}.jpg"))
+    };
+    commands.insert_resource(SceneAssets {
+        ground,
+        // Entsteht erst, wenn die Texturen geladen und zu Stapeln umgebaut sind.
+        ground_material: grounds.reserve_handle(),
+        sky: assets.load("env/sky.jpg"),
+        signs: load_sign("signs"),
         signs_material: materials.reserve_handle(),
+        start: load_sign("start"),
+        start_material: materials.reserve_handle(),
         diffuse: assets.load("env/diffuse.ktx2"),
         specular: assets.load("env/specular.ktx2"),
     });
@@ -287,7 +295,13 @@ fn finish_loading(
     let all = scene
         .ground
         .iter()
-        .chain([&scene.sky, &scene.diffuse, &scene.specular, &scene.signs])
+        .chain([
+            &scene.sky,
+            &scene.diffuse,
+            &scene.specular,
+            &scene.signs,
+            &scene.start,
+        ])
         .map(|h| h.clone().untyped())
         .chain(nature_files.handles())
         .chain(cockpit_files.handles())
@@ -374,20 +388,26 @@ fn finish_loading(
         extension: GroundShader { color, shape },
     };
     let _ = grounds.insert(&scene.ground_material, ground);
-    if let Some(mut signs) = images.get_mut(&scene.signs) {
-        mips::generate(&mut signs);
+    // Beide mit denselben Einstellungen, sonst käme eine weitere Shaderfassung dazu.
+    for (image, material) in [
+        (&scene.signs, &scene.signs_material),
+        (&scene.start, &scene.start_material),
+    ] {
+        if let Some(mut image) = images.get_mut(image) {
+            mips::generate(&mut image);
+        }
+        let _ = materials.insert(
+            material,
+            trail_material(StandardMaterial {
+                base_color_texture: Some(image.clone()),
+                alpha_mode: AlphaMode::Mask(0.4),
+                double_sided: true,
+                cull_mode: None,
+                perceptual_roughness: 0.8,
+                ..default()
+            }),
+        );
     }
-    let _ = materials.insert(
-        &scene.signs_material,
-        trail_material(StandardMaterial {
-            base_color_texture: Some(scene.signs.clone()),
-            alpha_mode: AlphaMode::Mask(0.4),
-            double_sided: true,
-            cull_mode: None,
-            perceptual_roughness: 0.8,
-            ..default()
-        }),
-    );
     info.mips_ms = start.elapsed().as_secs_f64() * 1000.0;
 
     if let Some(mut sky) = images.get_mut(&scene.sky) {

@@ -9,6 +9,7 @@ use crate::course::{
 };
 use crate::finish::{self, RUN_OUT, with_run_out};
 use crate::schema::{ForestDesc, SectionDesc, TrailDesc, TrailPoint};
+use crate::start;
 use crate::terrain::HeightGrid;
 
 /// Kleinster erlaubter Kurvenradius in Metern.
@@ -52,6 +53,14 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
     let rocks = scatter_rocks(desc, &nearest, &terrain, &trees);
     let shade = terrain.tree_shade(&trees);
     let plants = grow(desc, &nearest, &terrain, &shade, &rocks);
+    let start = start::build(&rows, &terrain);
+    let mut stations = stations(&rows);
+    for station in &mut stations {
+        // Am Start rollt das Bike auf Holz.
+        if let Some(y) = start.height(station.s) {
+            station.pos[1] = y;
+        }
+    }
     let mut course = Course {
         name: desc.display_name.clone(),
         trail: split_rows(&band, columns.len(), CHUNK_ROWS),
@@ -71,7 +80,8 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
             })
             .collect(),
         length: rows.last().map_or(0.0, |r| r.s),
-        stations: stations(&rows),
+        stations,
+        start: Some(start),
         finish: Some(finish::build(&rows, &terrain)),
         terrain: Some(terrain),
     };
@@ -409,7 +419,7 @@ fn checkpoints(desc: &TrailDesc, course: &Course) -> Vec<Checkpoint> {
             });
         }
     };
-    add(3.0);
+    add(start::STAND);
     let mut target = CHECKPOINT_STEP;
     while target < course.length - RUN_OUT - 60.0 {
         // Die nächste freie Stelle vor oder hinter der gewünschten.

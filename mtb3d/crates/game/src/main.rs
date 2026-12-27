@@ -22,6 +22,7 @@ mod rider;
 mod scene;
 mod sim_bridge;
 mod sound;
+mod start;
 mod surroundings;
 mod tracks;
 #[cfg(feature = "dev")]
@@ -65,7 +66,7 @@ fn main() {
         scene::ScenePlugin,
         nature::NaturePlugin,
         surroundings::SurroundingsPlugin,
-        finish::FinishPlugin,
+        (finish::FinishPlugin, start::StartPlugin),
         cockpit::CockpitPlugin,
         (
             camera::EgoCameraPlugin,

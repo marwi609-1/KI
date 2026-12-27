@@ -20,6 +20,7 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Musik und Titelbild liegen nicht im Repo (siehe `PLAN.md`), ohne sie läuft das Spiel ohne Musik und zeigt den Namen als Text |
 | `tools/signs/` | Zeichnet Zielbanner, Banden und Flaggen mit dem Spielnamen |
 | `tools/nature/` | Baut Bäume, Felsen, Gras und Farn samt Texturen aus Poly-Haven-Modellen |
+| `tools/start/` | Zeichnet Holz und Startschild der Starthütte |
 | `tools/textures/` | Baut die Bodentexturen aus vier Poly-Haven-Texturen |
 | `web/`, `e2e/` | Einstiegsseite, Browser-Smoke-Test, Größenprüfung |
 

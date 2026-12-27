@@ -6,6 +6,7 @@
 pub mod course;
 pub mod finish;
 pub mod schema;
+pub mod start;
 pub mod terrain;
 pub mod testhang;
 pub mod trail;

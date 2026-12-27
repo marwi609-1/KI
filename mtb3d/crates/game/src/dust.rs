@@ -12,6 +12,7 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
+use sim::track::start::Start;
 
 use crate::camera;
 use crate::menu::{self, Screen};
@@ -233,7 +234,13 @@ fn throw(
     let state = &view.state;
     let landed = state.landings > dust.landings;
     dust.landings = state.landings;
-    if state.crash.is_some() || !state.grounded || *screen == Screen::Result {
+    // Auf dem Holz der Startrampe staubt nichts.
+    let on_wood = |start: &Start| sim.0.progress().0 < start.end();
+    if state.crash.is_some()
+        || !state.grounded
+        || *screen == Screen::Result
+        || sim.0.course().start.as_ref().is_some_and(on_wood)
+    {
         return;
     }
     let below = sim.0.spec().body.com_height - state.crouch;

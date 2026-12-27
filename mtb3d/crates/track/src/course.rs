@@ -8,6 +8,7 @@
 use std::f32::consts::{PI, TAU};
 
 use crate::finish::Finish;
+use crate::start::Start;
 use crate::terrain::HeightGrid;
 
 /// Abstand der Stützstellen entlang der Mitte in Metern.
@@ -205,6 +206,7 @@ pub struct Course {
     pub length: f32,
     /// Zielbereich. Der Testhang hat keinen.
     pub finish: Option<Finish>,
+    pub start: Option<Start>,
 }
 
 /// Maße des Querschnitts, alle Abstände von der Mitte in Metern.
@@ -770,6 +772,7 @@ impl Course {
             terrain: None,
             jumps: Vec::new(),
             finish: None,
+            start: None,
             length: rows.last().map_or(0.0, |r| r.s),
             stations: stations(&rows),
         };

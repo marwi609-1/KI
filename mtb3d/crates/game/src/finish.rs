@@ -31,8 +31,8 @@ impl Plugin for FinishPlugin {
 }
 
 /// Ausschnitt der Schildertextur: links, oben, rechts, unten (0..1).
-type Area = [f32; 4];
-const BOARDS: [Area; 2] = [[0.0, 0.002, 1.0, 0.248], [0.0, 0.252, 1.0, 0.498]];
+pub type Area = [f32; 4];
+pub const BOARDS: [Area; 2] = [[0.0, 0.002, 1.0, 0.248], [0.0, 0.252, 1.0, 0.498]];
 const BANNER: Area = [0.0, 0.502, 1.0, 0.748];
 const FLAGS: [Area; 2] = [[0.002, 0.752, 0.373, 0.998], [0.377, 0.752, 0.748, 0.998]];
 const CHECKER: Area = [0.752, 0.752, 0.873, 0.998];
@@ -125,8 +125,9 @@ fn cheer(time: Res<Time>, sim: Res<SimState>, mut fans: Query<(&Fan, &mut Transf
     }
 }
 
+/// Sammelt Flächen für ein Netz.
 #[derive(Default)]
-struct Builder {
+pub struct Builder {
     positions: Vec<Vec3>,
     normals: Vec<Vec3>,
     uvs: Vec<[f32; 2]>,
@@ -136,7 +137,7 @@ struct Builder {
 
 impl Builder {
     /// Viereck von vorn gesehen: unten links, unten rechts, oben rechts, oben links.
-    fn quad(&mut self, corners: [Vec3; 4], uvs: [[f32; 2]; 4], color: Color) {
+    pub fn quad(&mut self, corners: [Vec3; 4], uvs: [[f32; 2]; 4], color: Color) {
         let [a, b, _, d] = corners;
         let first = self.positions.len() as u32;
         self.normals
@@ -148,14 +149,14 @@ impl Builder {
             .extend([0, 1, 2, 0, 2, 3].map(|i: u32| first + i));
     }
 
-    fn picture(&mut self, corners: [Vec3; 4], [x0, y0, x1, y1]: Area) {
+    pub fn picture(&mut self, corners: [Vec3; 4], [x0, y0, x1, y1]: Area) {
         let uvs = [[x0, y1], [x1, y1], [x1, y0], [x0, y0]];
         self.quad(corners, uvs, Color::WHITE);
     }
 
     /// Kasten, vorn und hinten bedruckt. `from` und `to` sind die unteren Ecken der Mittelebene,
     /// von vorn gelesen links und rechts.
-    fn printed_box(&mut self, from: Vec3, to: Vec3, height: f32, depth: f32, area: Area) {
+    pub fn printed_box(&mut self, from: Vec3, to: Vec3, height: f32, depth: f32, area: Area) {
         let up = Vec3::Y * height;
         let out = (to - from).cross(Vec3::Y).normalize_or(Vec3::Z) * depth * 0.5;
         let (a, b) = (from + out, to + out);
@@ -194,7 +195,7 @@ impl Builder {
         }
     }
 
-    fn build(self) -> Mesh {
+    pub fn build(self) -> Mesh {
         Mesh::new(
             PrimitiveTopology::TriangleList,
             RenderAssetUsages::RENDER_WORLD,

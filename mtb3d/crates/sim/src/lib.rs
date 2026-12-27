@@ -204,6 +204,9 @@ impl Sim {
         if let Some(finish) = &course.finish {
             insert_finish(&mut world, finish);
         }
+        if let Some(start) = &course.start {
+            insert_start(&mut world, start);
+        }
         let bike = insert_bike(&mut world, &spec);
         let mut sim = Self {
             world,
@@ -512,21 +515,46 @@ const DRIFT_LANE: f32 = 1.2;
 /// Weiter außen fehlt der Platz zum Querstellen, dort rollt das Bike nur aus. In Metern.
 const DRIFT_START: f32 = 4.6;
 
+fn insert_board(world: &mut PhysicsWorld, board: &track::finish::Board, height: f32, depth: f32) {
+    let (a, b) = (Vector::from_array(board.from), Vector::from_array(board.to));
+    let along = b - a;
+    let turn = Rotation::from_rotation_y((-along.z).atan2(along.x))
+        * Rotation::from_rotation_z(along.y.atan2(along.x.hypot(along.z)));
+    let middle = (a + b) * 0.5 + Vector::Y * height * 0.5;
+    world.insert(
+        RigidBodyBuilder::fixed().pose(RPose::from_parts(middle, turn)),
+        ColliderBuilder::cuboid(along.length() * 0.5, height * 0.5, depth * 0.5).friction(0.2),
+    );
+}
+
+/// Wände und Banden am Start halten bis zu dieser Höhe, auch wo sie niedriger aussehen: Der
+/// Stoßkörper des Bikes sitzt am Schwerpunkt und käme sonst darüber hinweg.
+const START_GUARD: f32 = 1.8;
+
+/// Holzboden, Wände der Starthütte und die Banden an der Rampe.
+fn insert_start(world: &mut PhysicsWorld, start: &track::start::Start) {
+    use track::start::WALL_DEPTH;
+    let vertices = start.deck.iter().flat_map(|p| [p.left, p.right]);
+    let indices = (0..start.deck.len() as u32 - 1)
+        .map(|i| i * 2)
+        .flat_map(|i| [[i, i + 1, i + 3], [i, i + 3, i + 2]]);
+    let floor = ColliderBuilder::trimesh_with_flags(
+        vertices.map(Vector::from_array).collect(),
+        indices.collect(),
+        TriMeshFlags::FIX_INTERNAL_EDGES,
+    )
+    .expect("Netz ist nicht leer");
+    world.insert(RigidBodyBuilder::fixed(), floor.friction(0.4));
+    for board in start.walls.iter().chain(&start.rails) {
+        insert_board(world, board, START_GUARD, WALL_DEPTH);
+    }
+}
+
 /// Banden und die Füße des Zielbogens.
 fn insert_finish(world: &mut PhysicsWorld, finish: &track::finish::Finish) {
     use track::finish::{ARCH_RADIUS, BOARD_DEPTH, BOARD_HEIGHT};
     for board in &finish.boards {
-        let (a, b) = (Vector::from_array(board.from), Vector::from_array(board.to));
-        let along = b - a;
-        let turn = Rotation::from_rotation_y((-along.z).atan2(along.x))
-            * Rotation::from_rotation_z(along.y.atan2(along.x.hypot(along.z)));
-        let middle = (a + b) * 0.5 + Vector::Y * BOARD_HEIGHT * 0.5;
-        let shape =
-            ColliderBuilder::cuboid(along.length() * 0.5, BOARD_HEIGHT * 0.5, BOARD_DEPTH * 0.5);
-        world.insert(
-            RigidBodyBuilder::fixed().pose(RPose::from_parts(middle, turn)),
-            shape.friction(0.2),
-        );
+        insert_board(world, board, BOARD_HEIGHT, BOARD_DEPTH);
     }
     for [x, y, z] in finish.arch {
         world.insert(
