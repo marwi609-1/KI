@@ -251,7 +251,7 @@ try {
     const landed = await flip(2, 4_000);
     if (landed.length) errors.push("Backflip am Table misslingt");
     const [effect] = await flip(5, 2_300);
-    if (effect?.[0] !== "dual-rumble" || !(effect[1].strongMagnitude >= 0.4)) errors.push("Controller vibriert beim Sturz nicht");
+    if (effect?.[0] !== "dual-rumble" || !(effect[1].strongMagnitude >= 0.7 && effect[1].weakMagnitude >= 0.7)) errors.push("Controller vibriert beim Sturz nicht");
     // Musik: Am Start steht das Bike, zu hören ist nur das Stück. Jeder Trail hat ein eigenes.
     await page.keyboard.press("Enter");
     playMusic();

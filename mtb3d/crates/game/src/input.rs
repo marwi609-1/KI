@@ -86,7 +86,7 @@ fn read_input(
 fn rumble(view: Res<BikeView>, mut crashed: Local<bool>) {
     let state = &view.state;
     if state.crash.is_some() && !*crashed {
-        let strength = (state.crash_impact / 8.0).clamp(0.4, 1.0);
+        let strength = (state.crash_impact / 6.0).clamp(0.7, 1.0);
         menu::tell_page("mtb3d-crash", &strength.to_string());
     }
     *crashed = state.crash.is_some();

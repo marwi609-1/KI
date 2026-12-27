@@ -214,11 +214,11 @@
       // Sturz: Der Controller vibriert, wenn Browser und Gerät das können.
       addEventListener("mtb3d-crash", ({ detail }) => {
         const strength = Number(detail);
-        const duration = 200 + 350 * strength;
+        const duration = 900 * strength;
         for (const pad of navigator.getGamepads?.() ?? []) {
           const motor = pad?.vibrationActuator;
           if (motor?.playEffect) {
-            motor.playEffect("dual-rumble", { duration, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {});
+            motor.playEffect("dual-rumble", { duration, strongMagnitude: strength, weakMagnitude: strength }).catch(() => {});
           } else pad?.hapticActuators?.[0]?.pulse?.(strength, duration);
         }
       });

@@ -458,7 +458,8 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [ ] Marco: Übelkeit und Drehtempo beurteilen.
 - **Vibration bei Sturz** (Wunsch Marco, 26.12.2026):
   - [x] Der Controller vibriert, Stärke nach Aufprall. Das Spiel meldet den Sturz an die Seite, `web/index.html` spricht die Gamepad-Schnittstelle des Browsers an. Bevys eigene Vibration tut im Browser nichts (`gilrs-core` 0.6.8). Geprüft bisher nur mit einem nachgebildeten Controller.
-  - [ ] Marco: mit den Joy-Con prüfen, ob die Vibration ankommt. Das hängt von Browser und Controller ab.
+  - [x] Kommt am Controller an, war Marco aber zu schwach (27.12.2026). Jetzt laufen beide Motoren gleich stark mit 70 bis 100 % (vorher 40 bis 100 %, der schwache Motor nur 60 % davon), und der Stoß dauert 0,63 bis 0,9 s statt 0,34 bis 0,55 s. 100 % ist die Grenze der Browser-Schnittstelle.
+  - [ ] Marco beurteilt die neue Stärke.
   - [x] Ersatz an der Tastatur: Beim Sturz wackelt das Bild.
 - **Zieldrift mit Seitenansicht** (Wunsch Marco, 27.12.2026, gebaut am 27.12.2026): Nach dem Zieleinlauf stellt sich das Bike quer und rutscht aus. Die Kamera löst sich aus dem Helm, schwenkt um das Bike und zeigt es am Ende schräg von vorn, mit Zielbogen und Zuschauern dahinter.
   - [x] **Fahrer und Bike von außen:** selbst gebaut mit `tools/rider/bake_rider.py`, ohne fremde Modelle (635 KB Modell, 676 KB Texturen). Rad, Lenker, Hände und Unterarme kommen vom vorhandenen Vorderteil. Material der Welt, also kein weiterer Shader. Die Haltung entsteht in `game/src/rider.rs`: Arme und Beine beugen sich zwischen festen Punkten, der innere Fuß geht vom Pedal und setzt im Stand auf. Der Fahrer ist nur in der Seitenansicht eingeschaltet.
