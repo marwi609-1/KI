@@ -10,6 +10,7 @@ use bevy::prelude::*;
 
 use crate::look::{TrailMaterial, trail_material};
 use crate::mips;
+use crate::rider::{self, Posture, RiderModel};
 use crate::sim_bridge::{self, BikeView, SimState};
 
 pub struct CockpitPlugin;
@@ -22,7 +23,8 @@ impl Plugin for CockpitPlugin {
                 RunFixedMainLoop,
                 update_cockpit
                     .in_set(RunFixedMainLoopSystems::AfterFixedMainLoop)
-                    .after(sim_bridge::interpolate),
+                    .after(sim_bridge::interpolate)
+                    .after(rider::sit),
             );
     }
 }
@@ -32,7 +34,7 @@ const HEAD_ANGLE_DEG: f32 = 25.0;
 /// Lenkerkopf über dem Boden und vor der Bikemitte, in Metern.
 const HEAD: Vec3 = Vec3::new(0.0, 0.95, -0.42);
 /// Radius des Vorderrads in Metern.
-const WHEEL_RADIUS: f32 = 0.37;
+pub const WHEEL_RADIUS: f32 = 0.37;
 /// Rechter Ellbogen im Stand, in Metern. Beim Tiefgehen wandert er nach unten und außen.
 const ELBOW: Vec3 = Vec3::new(0.47, 1.16, -0.12);
 const ELBOW_DROP: f32 = 0.5;
@@ -73,7 +75,7 @@ pub struct CockpitModel {
 }
 
 #[derive(Component)]
-struct Cockpit;
+pub struct Cockpit;
 
 /// Alles, was sich mit dem Lenker dreht.
 #[derive(Component)]
@@ -86,12 +88,23 @@ struct Sprung;
 #[derive(Component)]
 struct FrontWheel;
 
+/// Länge des Ärmels im Modell in Metern.
+const SLEEVE_LENGTH: f32 = 0.33;
+
 /// Unterarm, Ursprung im Handgelenk. Der Wert ist −1 für links und 1 für rechts.
 #[derive(Component)]
-struct Forearm(f32);
+pub struct Forearm(f32);
 
 fn load(mut commands: Commands, assets: Res<AssetServer>) {
-    let texture = |name: &str, srgb: bool| {
+    commands.insert_resource(CockpitFiles {
+        model: assets.load("models/cockpit.glb"),
+        textures: load_textures(&assets, "cockpit"),
+    });
+}
+
+/// Farbe, Normalen und `arm` (Abschattung, Rauheit, Metall) aus `textures/<name>_*.jpg`.
+pub fn load_textures(assets: &AssetServer, name: &str) -> [Handle<Image>; 3] {
+    [("color", true), ("normal", false), ("arm", false)].map(|(kind, srgb)| {
         assets
             .load_builder()
             .with_settings(move |s: &mut ImageLoaderSettings| {
@@ -101,16 +114,23 @@ fn load(mut commands: Commands, assets: Res<AssetServer>) {
                     ..ImageSamplerDescriptor::linear()
                 });
             })
-            .load(format!("textures/cockpit_{name}.jpg"))
-    };
-    commands.insert_resource(CockpitFiles {
-        model: assets.load("models/cockpit.glb"),
-        textures: [
-            texture("color", true),
-            texture("normal", false),
-            texture("arm", false),
-        ],
-    });
+            .load(format!("textures/{name}_{kind}.jpg"))
+    })
+}
+
+pub fn textured(
+    color: Handle<Image>,
+    normal: Handle<Image>,
+    arm: Handle<Image>,
+) -> StandardMaterial {
+    StandardMaterial {
+        base_color_texture: Some(color),
+        normal_map_texture: Some(normal),
+        metallic_roughness_texture: Some(arm),
+        perceptual_roughness: 1.0,
+        metallic: 1.0,
+        ..default()
+    }
 }
 
 /// Bereitet Texturen und Netze vor. Erst aufrufen, wenn alle Dateien da sind.
@@ -142,18 +162,11 @@ pub fn prepare(
         lowers: part("lowers")?,
         wheel: part("wheel")?,
         arms: [part("arm_l")?, part("arm_r")?],
-        material: materials.add(trail_material(StandardMaterial {
-            base_color_texture: Some(color),
-            normal_map_texture: Some(normal),
-            metallic_roughness_texture: Some(arm),
-            perceptual_roughness: 1.0,
-            metallic: 1.0,
-            ..default()
-        })),
+        material: materials.add(trail_material(textured(color, normal, arm))),
     })
 }
 
-fn spawn_cockpit(mut commands: Commands, model: Res<CockpitModel>) {
+fn spawn_cockpit(mut commands: Commands, model: Res<CockpitModel>, rider_model: Res<RiderModel>) {
     let visible = |part: &Part| {
         (
             Mesh3d(part.0.clone()),
@@ -163,6 +176,7 @@ fn spawn_cockpit(mut commands: Commands, model: Res<CockpitModel>) {
     };
     let group = || (Transform::default(), Visibility::default());
     commands.spawn((Cockpit, group())).with_children(|bike| {
+        rider::spawn(bike, &rider_model, &model.wheel.0, &model.material);
         bike.spawn(visible(&model.frame))
             .insert(front_transform(0.0));
         bike.spawn((FrontAssembly, group())).with_children(|front| {
@@ -178,7 +192,7 @@ fn spawn_cockpit(mut commands: Commands, model: Res<CockpitModel>) {
     });
 }
 
-fn front_transform(steer_angle: f32) -> Transform {
+pub fn front_transform(steer_angle: f32) -> Transform {
     Transform::from_translation(HEAD).with_rotation(
         Quat::from_rotation_x(HEAD_ANGLE_DEG.to_radians()) * Quat::from_rotation_y(-steer_angle),
     )
@@ -188,6 +202,7 @@ type Moving<T> = (With<T>, Without<Camera3d>);
 
 #[allow(clippy::type_complexity)]
 fn update_cockpit(
+    posture: Res<Posture>,
     time: Res<Time>,
     view: Res<BikeView>,
     sim: Res<SimState>,
@@ -219,6 +234,13 @@ fn update_cockpit(
     }
     let to_front = front.compute_affine().inverse();
     for (mut t, Forearm(side)) in &mut parts.p4() {
+        if posture.shown {
+            let wrist = front.transform_point(t.translation);
+            let aim = to_front.transform_point3(posture.elbow(*side, wrist)) - t.translation;
+            t.rotation = Quat::from_rotation_arc(Vec3::Z, aim.normalize_or(Vec3::Z));
+            t.scale.z = rider::FOREARM / SLEEVE_LENGTH;
+            continue;
+        }
         let elbow = Vec3::new(
             side * (ELBOW.x + ELBOW_SPREAD * crouch),
             ELBOW.y - ELBOW_DROP * crouch,

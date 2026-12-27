@@ -623,8 +623,11 @@ def fabric_material(name, weave, strength):
     return m
 
 
-def bake_fabric(name, field, low, high, step, faces, area, transform, weave):
-    """Feines Modell berechnen, vereinfachen, Texturen backen. Liefert das leichte Netz."""
+def bake_fabric(name, field, low, high, step, faces, area, transform, weave, atlas=SIZE, cage=0.004):
+    """Feines Modell berechnen, vereinfachen, Texturen backen. Liefert das leichte Netz.
+
+    `atlas`: Größe der ganzen Textur. `cage`: so weit weicht das leichte Netz höchstens ab.
+    """
     v, f = polygonize(field, low, high, step)
     _, color, rough = field(v.astype(np.float32), details=True)
     fine = new_object(f"{name}_fine", transform(v), f)
@@ -677,7 +680,7 @@ def bake_fabric(name, field, low, high, step, faces, area, transform, weave):
         scene.cycles.samples = 48 if kind == "AO" else 4
         activate(fine, light)
         bpy.ops.object.bake(type="EMIT" if kind in ("color", "rough") else kind, use_selected_to_active=True,
-                            cage_extrusion=0.004, max_ray_distance=0.012, margin=8)
+                            cage_extrusion=cage, max_ray_distance=3 * cage, margin=8)
         pixels = np.empty(size[0] * size[1] * 4, np.float32)
         image.pixels.foreach_get(pixels)
         result[kind] = pixels.reshape(size[1], size[0], 4)[::-1, :, :3]
@@ -687,7 +690,7 @@ def bake_fabric(name, field, low, high, step, faces, area, transform, weave):
     uv = np.empty(len(light.data.loops) * 2, np.float32)
     light.data.uv_layers[0].data.foreach_get("uv", uv)
     uv = uv.reshape(-1, 2)
-    uv = np.c_[(x0 + uv[:, 0] * size[0]) / SIZE[0], 1 - (y0 + (1 - uv[:, 1]) * size[1]) / SIZE[1]]
+    uv = np.c_[(x0 + uv[:, 0] * size[0]) / atlas[0], 1 - (y0 + (1 - uv[:, 1]) * size[1]) / atlas[1]]
     light.data.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
     light.data.uv_layers[0].name = "UVMap"
     return light, result
@@ -881,7 +884,8 @@ def main():
         preview(sys.argv[sys.argv.index("--vorschau") + 1], objects)
 
 
-main()
-# Blender stürzt als Modul beim Aufräumen ab, alles ist hier schon geschrieben.
-sys.stdout.flush()
-os._exit(0)
+if __name__ == "__main__":
+    main()
+    # Blender stürzt als Modul beim Aufräumen ab, alles ist hier schon geschrieben.
+    sys.stdout.flush()
+    os._exit(0)

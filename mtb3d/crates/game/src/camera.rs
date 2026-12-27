@@ -13,6 +13,7 @@ pub struct EgoCameraPlugin;
 impl Plugin for EgoCameraPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(EgoCamera::default())
+            .init_resource::<SideView>()
             .add_systems(Startup, spawn_camera)
             .add_systems(
                 RunFixedMainLoop,
@@ -115,9 +116,36 @@ const SHOCK_DECAY: f32 = 6.0;
 /// Übergang zwischen Fahrt und Flip, in 1/s.
 const FLIP_EASE: f32 = 12.0;
 
+/// Seitenansicht am Ziel. Der Fahrer ist erst zu sehen, wenn die Kamera aus seinem Kopf heraus ist.
+#[derive(Resource, Default)]
+pub struct SideView {
+    pub shows_rider: bool,
+}
+
+/// Abstand zum Bike und Höhe über dem Boden in Metern, Bildwinkel in Grad.
+const SIDE_DISTANCE: f32 = 3.7;
+const SIDE_HEIGHT: f32 = 1.25;
+const SIDE_FOV: f32 = 46.0;
+/// So weit darf die Kamera von der Bahnmitte weg, in Metern. Die Banden stehen bei 5 m.
+const SIDE_LIMIT: f32 = 4.3;
+/// Die Kamera weicht erst nach hinten aus und schwenkt dann um die Nase des Bikes nach vorn, bis
+/// der Zielbogen dahinter steht. Zeiten in Sekunden, Winkel in Grad: 0 = hinter dem Bike.
+const PULL_BACK: f32 = 0.7;
+const SWING: std::ops::Range<f32> = 0.45..2.5;
+const SWING_DEG: f32 = 163.0;
+/// Dort ist die Kamera aus dem Helm heraus.
+const CLEAR_OF_HEAD: f32 = 0.14;
+/// Im Stand rückt das Bike nach rechts, links steht dann das Ergebnis. In Grad.
+const MAKE_ROOM_DEG: f32 = 9.0;
+
 /// Gedächtnis der Kamera.
 #[derive(Default)]
 pub struct Memory {
+    /// Zeit seit Beginn der Seitenansicht und seit dem Stillstand.
+    side_time: f32,
+    still_time: f32,
+    /// Seite, über die die Kamera schwenkt: 1 = rechts der Bahn, −1 = links.
+    swing_side: f32,
     smooth: Option<Smooth>,
     /// Blick ohne Stöße und Lage des Kopfs zur Bikemitte.
     base: Transform,
@@ -172,6 +200,7 @@ pub fn follow(
     sim: Res<SimState>,
     mut view: ResMut<BikeView>,
     mut memory: Local<Memory>,
+    mut side_view: ResMut<SideView>,
     mut cameras: Query<(&mut Transform, &mut Projection), With<Camera3d>>,
 ) {
     let m = &mut *memory;
@@ -189,6 +218,9 @@ pub fn follow(
     }
     let (lift, shake) = m.jolt(&view.state, dt);
     let speed_part = (view.state.speed / FULL_SPEED).clamp(0.0, 1.0);
+    let side = side_look(m, &sim, &view, dt);
+    side_view.shows_rider =
+        side.is_some_and(|(at, _)| at.translation.distance(m.base.translation) > CLEAR_OF_HEAD);
 
     for (mut transform, mut projection) in &mut cameras {
         transform.translation = m.base.translation + Vec3::Y * lift * settings.shake;
@@ -197,8 +229,59 @@ pub fn follow(
             && let Projection::Perspective(p) = &mut *projection
         {
             p.fov = (settings.fov_deg + settings.fov_speed_deg * speed_part).to_radians();
+            if let Some((_, share)) = side {
+                p.fov = p.fov.lerp(SIDE_FOV.to_radians(), share);
+            }
+        }
+        if let Some((at, _)) = side {
+            *transform = at;
         }
     }
+}
+
+fn ease(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Blick von der Seite während des Drifts am Ziel und wie weit der Wechsel dorthin schon ist.
+fn side_look(m: &mut Memory, sim: &SimState, view: &BikeView, dt: f32) -> Option<(Transform, f32)> {
+    let drift = view.state.drift.filter(|_| view.state.crash.is_none())?;
+    let right = Vec3::from_array(drift.right);
+    if m.side_time == 0.0 {
+        // Um die Nase herum, außer das Bike rutscht dort zu nah an der Bande.
+        let across = sim.0.progress().1 + 0.4 * Vec3::from_array(sim.0.velocity()).dot(right);
+        let crowded = across * drift.side > 1.5;
+        m.swing_side = if crowded { -drift.side } else { drift.side };
+    }
+    m.side_time += dt;
+    if drift.stopped.is_some() {
+        m.still_time += dt;
+    }
+    let share = ease(m.side_time / PULL_BACK);
+    let swing = ease((m.side_time - SWING.start) / (SWING.end - SWING.start));
+    // Im Stand wandert die Kamera langsam weiter.
+    let angle = (SWING_DEG * swing + 1.2 * m.still_time.min(12.0)).to_radians();
+    let travel = Vec3::from_array(drift.travel);
+    let beside = travel.cross(Vec3::Y) * m.swing_side;
+    let ground = view.body.translation - Vec3::Y * sim.0.spec().body.com_height;
+    let away = beside * angle.sin() - travel * angle.cos();
+    let mut at = ground + away * SIDE_DISTANCE + Vec3::Y * SIDE_HEIGHT;
+    // Vor den Banden bleiben, auch wenn das Bike weit außen rutscht.
+    let across = drift.lane + (at - Vec3::from_array(drift.stop)).dot(right);
+    at += right * (across.clamp(-SIDE_LIMIT, SIDE_LIMIT) - across);
+    let room = MAKE_ROOM_DEG.to_radians() * ease(m.still_time / 1.2);
+    let aim = Transform::from_translation(at).looking_at(ground + Vec3::Y * 0.88, Vec3::Y);
+    let rotation = Quat::from_rotation_y(room) * aim.rotation;
+    let ego = m.base;
+    Some((
+        Transform {
+            translation: ego.translation.lerp(at, share),
+            rotation: ego.rotation.slerp(rotation, share),
+            ..default()
+        },
+        share,
+    ))
 }
 
 /// Blick des Fahrers ohne Stöße.

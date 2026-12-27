@@ -234,8 +234,14 @@ fn spawn_hud(mut commands: Commands) {
 }
 
 fn update_speed(view: Res<BikeView>, mut text: Query<&mut Text, With<SpeedText>>) {
+    let state = &view.state;
+    // Im Drift am Ziel rutscht das Bike quer, das zählt auch als Tempo.
+    let speed = match state.drift {
+        Some(_) => state.speed.hypot(state.slide),
+        None => state.speed.max(0.0),
+    };
     for mut t in &mut text {
-        t.0 = format!("{:.0} km/h", view.state.speed.max(0.0) * 3.6);
+        t.0 = format!("{:.0} km/h", speed * 3.6);
     }
 }
 
@@ -319,7 +325,7 @@ fn update_countdown(sim: Res<SimState>, mut text: Single<&mut Text, With<Countdo
 
 fn update_help(view: Res<BikeView>, mut help: Query<&mut Visibility, With<HelpText>>) {
     for mut v in &mut help {
-        v.set_if_neq(if view.state.speed < 1.0 {
+        v.set_if_neq(if view.state.speed < 1.0 && view.state.drift.is_none() {
             Visibility::Inherited
         } else {
             Visibility::Hidden

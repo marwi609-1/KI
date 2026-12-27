@@ -22,6 +22,7 @@ use sim::track::course::SurfaceMesh;
 use crate::cockpit::{self, CockpitFiles};
 use crate::look::{GroundMaterial, GroundShader, TrailMaterial, trail_material};
 use crate::nature::{self, NatureFiles};
+use crate::rider::{self, RiderFiles};
 use crate::tracks::Playlist;
 use crate::{gpu_wait, menu, mips};
 
@@ -273,7 +274,7 @@ fn finish_loading(
     mut images: ResMut<Assets<Image>>,
     mut info: ResMut<LoadInfo>,
     mut stage: ResMut<LoadStage>,
-    files: (Res<NatureFiles>, Res<CockpitFiles>),
+    files: (Res<NatureFiles>, Res<CockpitFiles>, Res<RiderFiles>),
     mut meshes: ResMut<Assets<Mesh>>,
     models: ModelAssets,
     mut grounds: ResMut<Assets<GroundMaterial>>,
@@ -282,14 +283,15 @@ fn finish_loading(
     mut cameras: Query<(Entity, &mut Camera), With<Camera3d>>,
     mut reported: Local<f32>,
 ) {
-    let (nature_files, cockpit_files) = files;
+    let (nature_files, cockpit_files, rider_files) = files;
     let all = scene
         .ground
         .iter()
         .chain([&scene.sky, &scene.diffuse, &scene.specular, &scene.signs])
         .map(|h| h.clone().untyped())
         .chain(nature_files.handles())
-        .chain(cockpit_files.handles());
+        .chain(cockpit_files.handles())
+        .chain(rider_files.handles());
     if info.failed {
         return;
     }
@@ -339,7 +341,16 @@ fn finish_loading(
         &models.meshes,
         &mut materials,
     );
-    let (Some(nature), Some(cockpit)) = (nature, cockpit) else {
+    let rider = rider::prepare(
+        &rider_files,
+        &mut images,
+        &mut meshes,
+        &models.files,
+        &models.nodes,
+        &models.meshes,
+        &mut materials,
+    );
+    let (Some(nature), Some(cockpit), Some(rider)) = (nature, cockpit, rider) else {
         error!("Modelle konnten nicht vorbereitet werden");
         info.failed = true;
         return;
@@ -423,6 +434,7 @@ fn finish_loading(
         ));
     }
     commands.insert_resource(nature);
+    commands.insert_resource(rider);
     commands.insert_resource(cockpit);
     info.warmup_ms = since_page_start_ms();
     *stage = LoadStage::WarmUp { frames: 0, calm: 0 };

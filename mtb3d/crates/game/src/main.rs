@@ -18,6 +18,7 @@ mod menu;
 mod mips;
 mod nature;
 mod records;
+mod rider;
 mod scene;
 mod sim_bridge;
 mod sound;
@@ -66,7 +67,11 @@ fn main() {
         surroundings::SurroundingsPlugin,
         finish::FinishPlugin,
         cockpit::CockpitPlugin,
-        (camera::EgoCameraPlugin, dust::DustPlugin),
+        (
+            camera::EgoCameraPlugin,
+            dust::DustPlugin,
+            rider::RiderPlugin,
+        ),
         hud::HudPlugin,
         sound::SoundPlugin,
         records::RecordsPlugin,

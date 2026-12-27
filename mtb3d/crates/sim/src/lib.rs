@@ -123,6 +123,27 @@ pub struct BikeState {
     pub crash_time: f32,
     /// Wucht des Sturzes in m/s.
     pub crash_impact: f32,
+    /// Drift hinter der Ziellinie. Beginnt mit dem ersten Bodenkontakt dort.
+    pub drift: Option<Drift>,
+}
+
+/// Drift nach dem Zieleinlauf: Das Bike stellt sich quer und rutscht bis zum Stand.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Drift {
+    /// Wohin die Nase zeigt: 1 = rechts, −1 = links.
+    pub side: f32,
+    /// Hier kommt das Bike etwa zum Stehen, am Boden.
+    pub stop: [f32; 3],
+    /// Richtung der Fahrt, waagerecht und normiert.
+    pub travel: [f32; 3],
+    /// Quer zur Bahn nach rechts und wie weit `stop` in dieser Richtung von der Mitte liegt.
+    pub right: [f32; 3],
+    pub lane: f32,
+    /// Größter Winkel zur Fahrt in Radiant. Bei sehr wenig Tempo bleibt er klein.
+    pub angle: f32,
+    /// Zeit seit Beginn und seit dem Stillstand in Sekunden.
+    pub time: f32,
+    pub stopped: Option<f32>,
 }
 
 pub struct Sim {
@@ -207,11 +228,20 @@ impl Sim {
         let mut input = input.clamped();
         self.tick += 1;
         if let Some(time) = &mut self.finished {
-            // Hinter dem Ziel rollt das Bike aus, lenken geht noch.
+            // Hinter dem Ziel fährt das Bike von selbst. A oder D bestimmen nur, zu welcher Seite
+            // es sich querstellt.
             *time += DT;
-            input.pedal = 0.0;
-            input.brake = FINISH_BRAKE;
-            input.reset = false;
+            if self.state.drift.is_none()
+                && self.state.grounded
+                && self.state.crash.is_none()
+                && self.across.abs() < DRIFT_START
+            {
+                self.state.drift = Some(self.plan_drift(input.steer));
+            }
+            input = ControlInput {
+                brake: FINISH_BRAKE,
+                ..ControlInput::default()
+            };
         }
         if self.race.as_mut().is_some_and(|race| !race.tick()) {
             input = ControlInput {
@@ -283,6 +313,41 @@ impl Sim {
         let ground = self.course.at(self.along).pos[1];
         if pos[1] < ground - 25.0 {
             self.crash(CrashReason::LeftTrail, 0.0);
+        }
+    }
+
+    /// Legt fest, wo der Drift endet: weit genug hinter dem Bogen, mit Abstand zu den Banden.
+    fn plan_drift(&self, steer: f32) -> Drift {
+        let v = self.world.bodies[self.bike].linvel();
+        let speed = v.x.hypot(v.z);
+        let last = self.course.length - DRIFT_MARGIN;
+        let way = speed * speed / (2.0 * DRIFT_DECEL) + 0.35 * speed;
+        let s = (self.along + way.max(DRIFT_MIN_WAY)).min(last);
+        let station = self.course.at(s);
+        let (sin, cos) = station.heading.sin_cos();
+        let u = self.across.clamp(-DRIFT_LANE, DRIFT_LANE);
+        let [x, y, z] = station.pos;
+        let side = if steer.abs() > 0.2 {
+            steer.signum()
+        } else if self.across < 0.0 {
+            // Die Nase zeigt zur Mitte, dort ist mehr Platz.
+            1.0
+        } else {
+            -1.0
+        };
+        let ahead = Vector::new(-sin, 0.0, -cos);
+        Drift {
+            side,
+            stop: [x + cos * u, y, z - sin * u],
+            travel: Vector::new(v.x, 0.0, v.z)
+                .try_normalize()
+                .unwrap_or(ahead)
+                .to_array(),
+            right: [cos, 0.0, -sin],
+            lane: u,
+            angle: DRIFT_ANGLE_DEG.to_radians() * ((speed - 1.5) / 3.5).clamp(0.0, 1.0),
+            time: 0.0,
+            stopped: None,
         }
     }
 
@@ -434,8 +499,18 @@ impl Sim {
 /// Ab dieser Breite in Metern hält ein Fels das Bike auf, kleinere sind nur zu sehen.
 const SOLID_ROCK: f32 = 0.7;
 
-/// Bremskraft hinter dem Ziel (0..1), sanft genug zum Zuschauen.
+/// Bremskraft hinter dem Ziel (0..1), bis der Drift beginnt.
 const FINISH_BRAKE: f32 = 0.6;
+
+/// Drift am Ziel: übliche Verzögerung in m/s², größter Winkel zur Fahrt, kürzester Weg, Abstand
+/// zum Ende des Auslaufs und zur Mitte, jeweils in Metern.
+const DRIFT_DECEL: f32 = 5.5;
+const DRIFT_ANGLE_DEG: f32 = 82.0;
+const DRIFT_MIN_WAY: f32 = 7.0;
+const DRIFT_MARGIN: f32 = 11.0;
+const DRIFT_LANE: f32 = 1.2;
+/// Weiter außen fehlt der Platz zum Querstellen, dort rollt das Bike nur aus. In Metern.
+const DRIFT_START: f32 = 4.6;
 
 /// Banden und die Füße des Zielbogens.
 fn insert_finish(world: &mut PhysicsWorld, finish: &track::finish::Finish) {

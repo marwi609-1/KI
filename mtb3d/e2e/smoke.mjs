@@ -131,7 +131,18 @@ await page.route("**/assets/music/*", async (route) => {
 
 const waitLog = (text, timeout) =>
   page.waitForEvent("console", { predicate: (m) => m.text().includes(text), timeout });
-const shot = (name) => page.screenshot({ path: join(shots, `${name}.png`), timeout: 120_000 });
+// Während des Ladens verweigert Chromium das Bild manchmal, dann bis zu zweimal neu versuchen.
+const shot = async (name) => {
+  for (let left = 2; ; left--) {
+    try {
+      return await page.screenshot({ path: join(shots, `${name}.png`), timeout: 120_000 });
+    } catch (error) {
+      if (left === 0 || !error.message.includes("Unable to capture screenshot")) throw error;
+      console.log(`Hinweis: Bild ${name} noch einmal`);
+      await new Promise((ok) => setTimeout(ok, 500));
+    }
+  }
+};
 
 const titleState = (state) =>
   page.waitForSelector(`#title[data-state="${state}"]`, { state: "attached", timeout: 30_000 });

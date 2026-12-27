@@ -37,7 +37,7 @@ impl Plugin for DustPlugin {
 }
 
 /// Mehr Teilchen gibt es nie gleichzeitig.
-const MAX: usize = 128;
+const MAX: usize = 192;
 /// Aufstandspunkt des Vorderrads vor der Bikemitte, in Metern.
 const FRONT: f32 = 0.62;
 /// Ab diesem Tempo fliegt Erde, in m/s.
@@ -158,6 +158,35 @@ impl Dust {
     }
 }
 
+impl Dust {
+    /// Drift am Ziel: Beide Räder schieben Erde und Staub in Fahrtrichtung vor sich her.
+    fn spray(&mut self, view: &BikeView, below: f32, travel: Vec3, dt: f32) {
+        let speed = view.state.slide.hypot(view.state.speed);
+        let slide = (view.state.slide.abs() / 5.0).min(1.0);
+        self.crumbs = (self.crumbs + 150.0 * slide * dt).min(12.0);
+        self.clouds = (self.clouds + 42.0 * slide * dt).min(6.0);
+        while self.crumbs >= 1.0 || self.clouds >= 1.0 {
+            let crumb = self.crumbs >= 1.0;
+            let store = if crumb {
+                &mut self.crumbs
+            } else {
+                &mut self.clouds
+            };
+            *store -= 1.0;
+            // Das Hinterrad rutscht weiter und wirft mehr.
+            let along = if self.random(0.0, 1.0) < 0.35 {
+                -FRONT
+            } else {
+                FRONT
+            };
+            let place = Vec3::new(0.0, 0.03 - below, along + self.random(-0.12, 0.12));
+            let wheel = Transform::from_translation(view.body.transform_point(place))
+                .looking_to(travel, Vec3::Y);
+            self.emit(&wheel, speed * 0.75, 0.2 + 0.6 * slide, crumb);
+        }
+    }
+}
+
 #[derive(Component)]
 struct DustMesh;
 
@@ -214,6 +243,12 @@ fn throw(
             .transform_point(Vec3::new(0.0, 0.03 - below, -FRONT)),
         ..view.body
     };
+    if let Some(drift) = state.drift {
+        if drift.stopped.is_none() {
+            dust.spray(&view, below, Vec3::from_array(drift.travel), dt);
+        }
+        return;
+    }
     let speed = state.speed;
     if landed {
         let force = ((state.last_landing_speed - 1.0) / 5.0).clamp(0.0, 1.0);

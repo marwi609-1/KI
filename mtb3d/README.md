@@ -14,6 +14,7 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `content/` | Trails (`tracks/*.json` und `.png`), Bikewerte (`bikes/*.json`), Texturen, Himmel, Schrift; Quellen und Lizenzen in [`content/LICENSES.md`](content/LICENSES.md) |
 | `tools/blender/` | Blender-Add-on für Trails, Anleitung in [`tools/blender/README.md`](tools/blender/README.md) |
 | `tools/cockpit/` | Baut Lenker, Bremsen, Gabel, Vorderrad, Handschuhe und Ärmel samt Texturen |
+| `tools/rider/` | Baut den Fahrer und das Heck des Bikes für die Seitenansicht am Ziel, samt Texturen |
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
 | `tools/wasm-size.sh` | Ruft Trunk nach dem Bau auf: trägt die echte Größe des WASM-Moduls für den Ladebalken ein |
 | `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Musik und Titelbild liegen nicht im Repo (siehe `PLAN.md`), ohne sie läuft das Spiel ohne Musik und zeigt den Namen als Text |

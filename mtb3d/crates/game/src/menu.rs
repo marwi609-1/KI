@@ -60,8 +60,12 @@ fn allows_keys() -> bool {
     true
 }
 
-/// So lange nach der Ziellinie bleibt der Blick frei, in Sekunden.
-const RESULT_DELAY: f32 = 1.5;
+/// Nach dem Drift bleibt der Blick noch so lange frei, in Sekunden. Nach einem Sturz zählt die
+/// Zeit ab der Ziellinie.
+const RESULT_DELAY: f32 = 1.1;
+const CRASH_DELAY: f32 = 1.5;
+/// Spätestens dann kommt das Ergebnis.
+const LAST_RESULT: f32 = 9.0;
 
 /// Führt aus, was auf der Seite gewählt wurde.
 fn obey(
@@ -136,7 +140,16 @@ fn show_result(
     mut screen: ResMut<Screen>,
 ) {
     // Nach „Noch einmal“ steht das Bike bis zum nächsten Schritt noch im Ziel.
-    if jump.0.is_some() || sim.0.finished().is_none_or(|time| time < RESULT_DELAY) {
+    let Some(time) = sim.0.finished().filter(|_| jump.0.is_none()) else {
+        return;
+    };
+    let state = sim.0.state();
+    let over = match state.drift {
+        _ if state.crash.is_some() => time > CRASH_DELAY,
+        Some(drift) => drift.stopped.is_some_and(|t| t > RESULT_DELAY),
+        None => false,
+    };
+    if !over && time < LAST_RESULT {
         return;
     }
     *screen = Screen::Result;

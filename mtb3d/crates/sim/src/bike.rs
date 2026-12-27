@@ -9,7 +9,7 @@ use std::f32::consts::TAU;
 use rapier3d::math::Vector;
 use rapier3d::prelude::*;
 
-use crate::{BikeSpec, BikeState, ControlInput, CrashReason, GRAVITY};
+use crate::{BikeSpec, BikeState, ControlInput, CrashReason, Drift, GRAVITY};
 
 /// Kürzere Flüge zählen nicht als Sprung.
 const MIN_FLIGHT: f32 = 0.15;
@@ -192,7 +192,12 @@ pub fn apply_forces(
         state.flip = None;
         rider.flipped = false;
         rider.since_ground = 0.0;
-        if state.crash.is_none() {
+        if let Some(mut plan) = state.drift.filter(|_| state.crash.is_none()) {
+            drift(
+                spec, &mut plan, state, &mut force, &mut alpha, normal, p, v, w, up, fwd, dt,
+            );
+            state.drift = Some(plan);
+        } else if state.crash.is_none() {
             ride(
                 spec, rider, state, &mut force, &mut alpha, normal, load, v, w, up, fwd,
             );
@@ -367,6 +372,105 @@ fn ride(
     let nod = along * spec.body.com_height * spec.brake.pitch * (1.0 + 0.4 * rider.weight)
         - rider.weight * 0.16 * mass * GRAVITY;
     *alpha += right * (nod / spec.body.inertia);
+}
+
+/// So lange dauert es, bis das Bike quer steht, in Sekunden.
+const SWING_TIME: f32 = 0.6;
+/// Darunter steht das Bike, in m/s.
+const STANDING: f32 = 0.35;
+/// So weit darf der Schwerpunkt im Drift von der Bahnmitte weg, in Metern. Die Banden stehen bei
+/// 5 m, das quer stehende Bike braucht einen davon. Dazu die Verzögerung davor in m/s².
+const LANE_LIMIT: f32 = 3.6;
+const CATCH_DECEL: f32 = 12.0;
+
+/// Drift am Ziel: Das Bike stellt sich quer, der Fahrer lehnt sich gegen die Fahrt.
+#[allow(clippy::too_many_arguments)]
+fn drift(
+    spec: &BikeSpec,
+    plan: &mut Drift,
+    state: &mut BikeState,
+    force: &mut Vector,
+    alpha: &mut Vector,
+    normal: Vector,
+    p: Vector,
+    v: Vector,
+    w: Vector,
+    up: Vector,
+    fwd: Vector,
+    dt: f32,
+) {
+    let mass = spec.body.mass;
+    let flat = |a: Vector| a - normal * a.dot(normal);
+    let sliding = flat(v);
+    let speed = sliding.length();
+    let to = flat(Vector::from_array(plan.stop) - p);
+    plan.time += dt;
+    if speed > 1.0 {
+        plan.travel = Vector::new(v.x, 0.0, v.z).normalize_or_zero().to_array();
+    }
+    let travel = flat(Vector::from_array(plan.travel)).normalize_or(fwd);
+    let way = to.dot(travel);
+
+    // Rutschen: am geplanten Punkt stehen, dabei sanft auf ihn zu halten.
+    let mut decel = 0.0;
+    let mut accel = if let Some(time) = &mut plan.stopped {
+        *time += dt;
+        sliding / -0.08
+    } else {
+        decel = (speed * speed / (2.0 * way.max(0.2))).clamp(2.5, 9.0);
+        let aim = if way > 1.5 {
+            to.normalize_or(travel)
+        } else {
+            travel
+        };
+        let across = aim * speed - sliding;
+        let across = (across - travel * across.dot(travel)) / 0.4;
+        if speed < STANDING {
+            plan.stopped = Some(0.0);
+        }
+        across.clamp_length_max(5.0) - travel * decel
+    };
+    // Das Gefälle zählt schon mit.
+    accel += flat(Vector::Y) * GRAVITY;
+    accel = accel.clamp_length_max(spec.tires.grip * GRAVITY);
+    // Vor den Banden abfangen, notfalls stärker, als Reifen es könnten.
+    let right = Vector::from_array(plan.right);
+    let across = plan.lane + (p - Vector::from_array(plan.stop)).dot(right);
+    let outward = right * across.signum();
+    let room = LANE_LIMIT - across.abs();
+    let allowed = if room > 0.0 {
+        (2.0 * CATCH_DECEL * room).sqrt()
+    } else {
+        4.0 * room
+    };
+    let excess = v.dot(outward) - allowed;
+    if excess > 0.0 {
+        accel -= outward * (excess / 0.08).min(3.0 * CATCH_DECEL);
+    }
+    *force += accel * mass;
+
+    // Querstellen: Winkel der Nase zur Fahrt um die Bodennormale, positiv = nach links.
+    let ahead = flat(fwd).normalize_or(fwd);
+    let side = ahead.cross(normal);
+    let t = (plan.time / SWING_TIME).min(1.0);
+    let wanted = -plan.side * plan.angle * t * t * (3.0 - 2.0 * t);
+    let turned = travel.cross(ahead).dot(normal).atan2(travel.dot(ahead));
+    *alpha += normal * (12.0 * 12.0 * (wanted - turned) - 2.0 * 12.0 * w.dot(normal));
+
+    // Gegen die Fahrt lehnen, im Stand nur noch leicht, dort trägt der Fuß.
+    let broadside = travel.dot(side);
+    let target = if plan.stopped.is_some() {
+        -0.12 * broadside
+    } else {
+        -(decel / GRAVITY).atan() * 1.25 * broadside
+    };
+    let level_side = Vector::new(side.x, 0.0, side.z).normalize_or(side);
+    let lean = up.dot(level_side).atan2(up.dot(level_side.cross(ahead)));
+    *alpha += ahead * (7.0 * 7.0 * (target - lean) - 2.0 * 7.0 * w.dot(ahead));
+
+    state.slide = v.dot(side);
+    // Das Vorderrad zeigt dorthin, wohin das Bike rutscht.
+    state.steer_angle = 0.5 * broadside * (speed / 4.0).min(1.0);
 }
 
 /// Prüft die Landung nach einem Flug.

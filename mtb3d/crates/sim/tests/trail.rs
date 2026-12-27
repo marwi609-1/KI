@@ -73,17 +73,20 @@ fn hinter_dem_ziel_bremst_das_bike_von_selbst() {
 fn sturz_hinter_dem_ziel_fuehrt_nicht_zurueck() {
     let mut s = Sim::new(course(), BikeSpec::default());
     let goal = s.course().goal();
-    s.start_at(goal - 15.0, 14.0);
+    s.start_at(goal - 9.0, 14.0);
     let mut crashed = false;
-    for _ in 0..8 * TICK_HZ {
+    for tick in 0..8 * TICK_HZ {
+        // Ein Backflip über die Linie, für den die Höhe nicht reicht.
         s.step(&ControlInput {
-            steer: 0.3,
+            preload: tick < 24,
+            flip: tick >= 24,
             ..Default::default()
         });
         crashed |= s.state().crash.is_some();
     }
-    assert!(crashed, "die Bande muss getroffen werden");
+    assert!(crashed, "der Flip muss misslingen");
     assert!(s.finished().is_some() && s.progress().0 > goal);
+    assert_eq!(s.state().drift, None);
 }
 
 #[test]
