@@ -12,6 +12,7 @@
 // Screenshots landen in e2e/screenshots/ (nicht versioniert).
 
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { createRequire } from "node:module";
@@ -106,16 +107,20 @@ const expect = (ok, text) => {
   if (!ok) errors.push(`Ton: ${text}`);
 };
 const levels = {};
+// Musik und Titelbild liegen nicht im öffentlichen Repo. Ohne sie muss das Spiel genauso laufen.
+const has = (file) => existsSync(join(root, "assets", file));
+const music = has("music/title.mp3") && has("music/abschnitt1.mp3");
+const allowed = (url) => url.endsWith("/title/title.webp") && !has("title/title.webp");
 const errors = [];
 const logs = [];
 page.on("console", (msg) => {
   logs.push(`[${msg.type()}] ${msg.text()}`);
-  if (msg.type() === "error") errors.push(msg.text());
+  if (msg.type() === "error" && !allowed(msg.location().url)) errors.push(msg.text());
 });
 page.on("pageerror", (err) => {
   if (!String(err).includes("Using exceptions for control flow")) errors.push(String(err));
 });
-page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+page.on("response", (r) => r.status() >= 400 && !allowed(r.url()) && errors.push(`${r.status()} ${r.url()}`));
 // Die Musik der Trails wartet, bis die Fahrgeräusche gemessen sind.
 let playMusic;
 const musicAllowed = new Promise((ok) => (playMusic = ok));
@@ -135,10 +140,23 @@ let failed = false;
 try {
   await mkdir(shots, { recursive: true });
   const ready = waitLog("mtb3d: bereit", 120_000);
+  // Der Ladebalken darf nur vorwärts laufen und muss Download und Dateien zeigen.
+  await page.addInitScript(() => {
+    window.loadSteps = [];
+    for (const name of ["mtb3d-download", "mtb3d-progress"]) {
+      addEventListener(name, (e) => window.loadSteps.push([name, Number(e.detail)]));
+    }
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await shot("00-laden");
   await ready;
   await titleState("press");
+  const steps = await page.evaluate(() => window.loadSteps);
+  for (const name of ["mtb3d-download", "mtb3d-progress"]) {
+    const shares = steps.filter(([n]) => n === name).map(([, share]) => share);
+    const rising = shares.every((share, i) => i === 0 || share >= shares[i - 1]);
+    if (shares.length < 3 || !rising || shares.at(-1) !== 1) errors.push(`Ladebalken ${name}: ${shares.length} Schritte bis ${shares.at(-1)}`);
+  }
   expect((await listen(50)) === null, "läuft schon vor der ersten Eingabe");
   await shot("00-titel");
 
@@ -147,7 +165,7 @@ try {
   await titleState("menu");
   await page.waitForTimeout(2_500);
   levels.titel = await listen(1_500);
-  expect(levels.titel?.rms > 0.015, "keine Titelmusik");
+  expect(!music || levels.titel?.rms > 0.015, "keine Titelmusik");
   await page.keyboard.press("ArrowDown");
   await shot("00-auswahl");
   await page.keyboard.press("ArrowUp");
@@ -194,12 +212,41 @@ try {
     const quiet = lows.slice(0, -10).map((_, i) => lows.slice(i, i + 10).reduce((x, v) => x + v) / 10);
     expect(Math.min(...quiet) < levels.sprung.low * 0.35, "Rollen verstummt im Sprung nicht");
     expect(levels.sprung.rms > levels.fahrt.rms, "wird mit dem Tempo nicht lauter");
+    // Backflip am Table mit dem Autopiloten (F8) und gehaltener Taste E. Danach misslingt einer
+    // an den Wellen, und der Controller vibriert. Er ist nachgebildet und nur in diesem Moment da,
+    // denn das Spiel selbst verlangt einen echten.
+    await page.evaluate(() => {
+      window.rumbles = [];
+      const vibrationActuator = { playEffect: async (...effect) => window.rumbles.push(effect) };
+      const real = navigator.getGamepads.bind(navigator);
+      navigator.getGamepads = () =>
+        window.event?.type === "mtb3d-crash" ? [{ vibrationActuator }, null] : real();
+    });
+    // Checkpoint 2 führt zum Table, Checkpoint 5 zum Drop, der für eine Drehung zu klein ist.
+    const flip = async (checkpoint, approach) => {
+      await page.keyboard.press(`Digit${checkpoint}`);
+      await page.keyboard.press("F8");
+      await page.waitForTimeout(approach);
+      await page.keyboard.down("KeyE");
+      for (let i = 0; i < 5; i++) {
+        await page.waitForTimeout(300);
+        await shot(`09-flip-${checkpoint}-${i}`);
+      }
+      await page.waitForTimeout(500);
+      await page.keyboard.up("KeyE");
+      await page.keyboard.press("F8");
+      return page.evaluate(() => window.rumbles.splice(0));
+    };
+    const landed = await flip(2, 4_000);
+    if (landed.length) errors.push("Backflip am Table misslingt");
+    const [effect] = await flip(5, 2_300);
+    if (effect?.[0] !== "dual-rumble" || !(effect[1].strongMagnitude >= 0.4)) errors.push("Controller vibriert beim Sturz nicht");
     // Musik: Am Start steht das Bike, zu hören ist nur das Stück. Jeder Trail hat ein eigenes.
     await page.keyboard.press("Enter");
     playMusic();
     await page.waitForTimeout(2_500);
     levels.musik = await listen(2_000);
-    expect(levels.musik.rms > 0.015, "keine Musik");
+    expect(!music || levels.musik.rms > 0.015, "keine Musik");
     await page.keyboard.press("KeyM");
     await page.waitForTimeout(800);
     levels.musikStumm = await listen(300);
@@ -213,7 +260,7 @@ try {
       await page.waitForTimeout(1_500);
       if (levels.musik) {
         const l = (levels[`musik ${name}`] = await listen(1_000));
-        expect(l.rms > 0.015 === (name !== "Testhang"), `falsche Musik auf ${name}`);
+        if (music) expect(l.rms > 0.015 === (name !== "Testhang"), `falsche Musik auf ${name}`);
       }
       const file = `05-${name.toLowerCase().replace(" ", "-")}`;
       await shot(file);

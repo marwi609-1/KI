@@ -50,6 +50,8 @@ pub struct ControlInput {
     pub brake: f32,
     /// Pumpen/Springen: gehalten = tief gehen, losgelassen = abdrücken.
     pub preload: bool,
+    /// Backflip, wirkt nur in der Luft. Ein Druck ergibt eine Drehung.
+    pub flip: bool,
     /// Zurück zum letzten Checkpoint (gilt für einen Takt).
     pub reset: bool,
 }
@@ -108,11 +110,19 @@ pub struct BikeState {
     /// Dauer des letzten Flugs und Aufpralltempo senkrecht zum Boden.
     pub last_air_time: f32,
     pub last_landing_speed: f32,
+    /// Landungen nach einem Flug, auch missglückte.
+    pub landings: u32,
+    /// Bisherige Drehung im laufenden Backflip in Radiant. `None`: Es läuft keiner.
+    pub flip: Option<f32>,
+    /// Gestandene Backflips.
+    pub flips: u32,
     /// Tempoänderung durch das letzte Abdrücken in m/s.
     pub last_pump: f32,
     pub crash: Option<CrashReason>,
     /// Zeit seit dem Sturz in Sekunden.
     pub crash_time: f32,
+    /// Wucht des Sturzes in m/s.
+    pub crash_impact: f32,
 }
 
 pub struct Sim {
@@ -236,7 +246,7 @@ impl Sim {
             impact += self.world.bodies[self.bike].linvel().distance(expected);
         }
         if impact > self.spec.crash.impact_speed {
-            self.crash(CrashReason::Impact);
+            self.crash(CrashReason::Impact, impact);
         }
         self.update_progress();
     }
@@ -272,12 +282,12 @@ impl Sim {
         }
         let ground = self.course.at(self.along).pos[1];
         if pos[1] < ground - 25.0 {
-            self.crash(CrashReason::LeftTrail);
+            self.crash(CrashReason::LeftTrail, 0.0);
         }
     }
 
-    fn crash(&mut self, reason: CrashReason) {
-        self.rider.crash(&mut self.state, reason);
+    fn crash(&mut self, reason: CrashReason, impact: f32) {
+        self.rider.crash(&mut self.state, reason, impact);
     }
 
     /// Stellt das Bike an den Start und beginnt eine Fahrt auf Zeit mit Countdown.

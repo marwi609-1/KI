@@ -52,7 +52,9 @@
     "pitch_rate_deg": 110.0,
     "yaw_rate_deg": 60.0,
     "response": 0.14,
-    "landing_assist": 0.8
+    "landing_assist": 0.8,
+    "flip_rate_deg": 460.0,
+    "flip_response": 0.05
   },
   "crash": {
     "landing_speed": 8.5,

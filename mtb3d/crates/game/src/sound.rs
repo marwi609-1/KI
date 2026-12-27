@@ -63,6 +63,8 @@ const RUMBLE_LEVEL: f32 = 0.99;
 const GRAVEL_LEVEL: f32 = 0.66;
 /// Die Stücke sind auf −16 LUFS gebracht.
 const MUSIC_LEVEL: f32 = 1.6;
+/// Stücke in `content/music/` beim Bauen, siehe `build.rs`. Im öffentlichen Repo fehlen sie.
+const PIECES: &str = env!("MTB3D_MUSIC");
 /// In der Pause läuft die Musik leise weiter.
 const PAUSE_MUSIC: f32 = 0.35;
 
@@ -169,6 +171,7 @@ fn play_music(
     } else {
         list.music()
     };
+    let track = track.filter(|id| PIECES.split(',').any(|piece| piece == *id));
     if *playing != track {
         *playing = track;
         engine::stop_music();

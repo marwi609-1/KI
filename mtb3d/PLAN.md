@@ -2,7 +2,7 @@
 
 Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, Fahren auf Zeit. Rust, WebAssembly, Bevy (WebGL2), Rapier. Eigenständiges Projekt, nicht zu verwechseln mit `mtb-trail/`.
 
-**Status (26.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“). Phase 2 ist gebaut: Marco findet Flowtrail und Steilhang gut und die Bildrate auf dem Laptop in Ordnung. Der Blender-Umbau durch Marco ist zurückgestellt, weil Claude die Trails erzeugt. Phase 3 ist bis auf Marcos Urteil zu Licht und Himmel abgenommen. Phase 4 ist gebaut, es fehlen Marcos Testfahrt und die Messung auf dem Laptop.
+**Status (27.12.2026):** Phase 0 ist von Marco abgenommen, Ergebnisse in Abschnitt 7. Phase 1 ist gebaut und nach Marcos Test mit Joy-Con für gut befunden („alles ist ok“). Phase 2 ist gebaut: Marco findet Flowtrail und Steilhang gut und die Bildrate auf dem Laptop in Ordnung. Der Blender-Umbau durch Marco ist zurückgestellt, weil Claude die Trails erzeugt. Phase 3 ist bis auf Marcos Urteil zu Licht und Himmel abgenommen. Phase 4 ist gebaut, es fehlen Marcos Testfahrt und die Messung auf dem Laptop. Aus Phase 5 sind Backflip, Stöße, Vibration, Staub und Ladebalken gebaut, das Urteil von Marco steht aus.
 
 **Ideengeber** ist Descenders (Nintendo Switch), und zwar nur für das Fahrgefühl: schnell, verzeihend, flüssig, große Sprünge. Nicht übernommen werden Name, Strecken, Look, Fortschrittssystem und zufällig erzeugte Strecken.
 
@@ -448,24 +448,37 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [x] Zuordnung nach Tempo, Vorschlag Claude: Abschnitt 1 = „Instrumental bi…“ (70 BPM), Flowtrail = „Instrumental li…“ (174 BPM), Steilhang = „Instrumental pu…“ (170 BPM). Von Marco abgenommen (26.12.2026).
   - [x] Regler „Musik“ im Panel F2, Taste M schaltet sie mit stumm. Lautstärke von Marco eingestellt (26.12.2026, zweite Runde mit Musik): alles 2,5-mal so laut wie vorher, die Musik klar vor dem Rollen.
   - [x] Lizenz geklärt (26.12.2026, Musikbedingungen vom 09.10.2026, Starter-Tarif): Im Spiel erlaubt, ohne Namensnennung. „Studio Games“ sind ausgenommen, das betrifft nur Spiele mit Einnahmen ab 500.000 $. Die MP3s zum Herunterladen anzubieten gilt als „Music Library“ und ist verboten. Deshalb bleibt `content/music/` **dauerhaft** aus dem öffentlichen Repo, die Stücke kommen nur mit dem gebauten Spiel. Vor einer öffentlichen Veröffentlichung des Spiels die Bedingungen noch einmal lesen.
-  - [ ] Ohne diese Dateien läuft das Spiel, meldet aber einen Ladefehler, und der Browsertest schlägt fehl.
-- **TODO Backflip** (Wunsch Marco, 26.12.2026), einzige Ausnahme von „kein Tricksystem“:
-  - [ ] Eigene Tricktaste auf Tastatur und Gamepad, wirkt nur in der Luft. Belegung mit Marco abstimmen.
-  - [ ] Volle Rückwärtsdrehung innerhalb der Flugzeit. Normales Nicken schafft nur 110°/s, bei rund 1 s Flug sind etwa 360°/s nötig. Drehtempo als Wert in `content/bikes/enduro.json`.
-  - [ ] Die Landehilfe darf nicht gegen den Flip arbeiten, und eine Sturzprüfung bei zu wenig oder zu viel Drehung (heute ab 55°) muss bleiben. Reicht die Höhe nicht, stürzt man.
-  - [ ] Ego-Kamera: ob der Blick ganz mitdreht oder ruhiger bleibt, mit Marco testen (Übelkeit).
-  - [ ] Tests: Flip gelingt an einem großen Sprung und misslingt an einem kleinen. Prüfen, welche Sprünge auf Flowtrail und Steilhang genug Flugzeit haben.
-- **TODO Vibration bei Sturz** (Wunsch Marco, 26.12.2026):
-  - [ ] Beim Sturz vibriert der Controller, Stärke nach Aufprall. Bevys eigene Vibration tut im Browser nichts (`gilrs-core` 0.6.8), also direkt über die Gamepad-Schnittstelle des Browsers.
-  - [ ] Zuerst mit Marcos Joy-Con im Browser prüfen, ob die Vibration dort überhaupt ankommt. Das hängt von Browser und Controller ab.
-  - [ ] An der Tastatur gibt es keine Vibration. Mit Marco klären, ob dort stattdessen das Bild kurz wackeln soll.
+  - [x] Ohne diese Dateien läuft das Spiel ohne Fehlermeldung (27.12.2026): `game/build.rs` merkt sich beim Bauen, welche Stücke da sind, und fragt nur nach diesen. Der Browsertest kommt damit zurecht.
+- **Backflip** (Wunsch Marco, 26.12.2026), einzige Ausnahme von „kein Tricksystem“. Gebaut am 27.12.2026, Fahrgefühl beurteilt Marco:
+  - [x] Tricktaste E, am Gamepad B (Ost). Wirkt nur in der Luft, ein Druck ist genau eine Drehung.
+  - [x] Drehtempo 460°/s, Wert `flip_rate_deg` in `content/bikes/enduro.json`, Regler im Panel F2. Weil sich die Bikedaten geändert haben, beginnen alle Bestzeiten neu.
+  - [x] Die Landehilfe ruht während der Drehung. Wer zu früh aufkommt, stürzt („Kopfüber gelandet“).
+  - [x] Der Blick dreht ganz mit. Ein Regler im Panel F2 beruhigt ihn bis auf ein Nicken.
+  - [x] Tests in `sim/tests/flip.rs`, und `pruefen` nennt für jeden Trail die Sprünge, an denen der Flip bei 50 km/h gelingt: Abschnitt 1 Table und Double. Steilhang beide Doubles, Table, Zieldouble. Große Abfahrt Waldtable, Sprung 2, 3 und 6, Hangdouble, Zielsprung. Flowtrail keiner, dort klappt es nur an Table 2 mit zusätzlichem Absprung.
+  - [ ] Marco: Übelkeit und Drehtempo beurteilen.
+- **Vibration bei Sturz** (Wunsch Marco, 26.12.2026):
+  - [x] Der Controller vibriert, Stärke nach Aufprall. Das Spiel meldet den Sturz an die Seite, `web/index.html` spricht die Gamepad-Schnittstelle des Browsers an. Bevys eigene Vibration tut im Browser nichts (`gilrs-core` 0.6.8). Geprüft bisher nur mit einem nachgebildeten Controller.
+  - [ ] Marco: mit den Joy-Con prüfen, ob die Vibration ankommt. Das hängt von Browser und Controller ab.
+  - [x] Ersatz an der Tastatur: Beim Sturz wackelt das Bild.
+- **TODO Zieldrift mit Seitenansicht** (Wunsch Marco, 27.12.2026): Nach dem Zieleinlauf driftet der Fahrer seitlich. Die Ansicht wechselt dabei aus der Ego-Perspektive in eine Ansicht von der Seite.
+  - [ ] **Fahrer und Bike von außen:** Bisher gibt es nur, was man aus der Ego-Sicht sieht (Lenker, Hände, Unterarme, Rahmen, Gabel, Vorderrad). Es fehlen Hinterrad, Antrieb, Sattel und der ganze Fahrer mit Helm, Rumpf und Beinen. Das ist der größte Teil der Arbeit. Quelle vorher mit Marco abstimmen: selbst in Blender bauen oder CC0-Vorlage. Material der Welt mitbenutzen (Regel 7), Download klein halten.
+  - [ ] **Drift:** Hinter der Ziellinie stellt sich das Bike quer und rutscht aus, Staub und Erde fliegen vom Hinterrad (`game/src/dust.rs`, bisher nur Vorderrad). Läuft von selbst in `sim`, ohne Sturz und ohne die Banden zu treffen, bei jedem Zieltempo. Heute bremst das Bike dort nur sanft ab.
+  - [ ] **Kamera:** weicher Wechsel oder Schnitt zur Seite, mit Marco testen. Zielbogen und Zuschauer sollen im Bild sein, Banden und Bäume nicht im Weg stehen. Die Ergebnistabelle darf den Drift nicht verdecken.
+  - [ ] Die Zielzeit ändert sich dadurch nicht, sie steht ab der Ziellinie fest. Test: Drift auf allen Trails ohne Sturz.
 - **Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026, vorgezogen):
   - [x] Titelbild mit Spielname, Titelmusik und Auswahl der Trails. Es ist schon beim Laden zu sehen. Browser erlauben Ton erst nach einer Eingabe, deshalb zuerst „Klicken oder Taste drücken“, dann Musik und Auswahl. Bedienbar mit Maus, Tastatur und Gamepad. Aus der Fahrt geht es über die Pause zurück.
   - Bild und Auswahl stehen als HTML in `web/index.html`, der Zustand in `game/src/menu.rs`. Hinter dem Titelbild steht die Simulation.
   - Bild (`content/title/title.webp`, 262 KB) und Musik („Instrumental at“, Schleife von 44 s, 0,75 MB) hat Marco mit ElevenLabs gemacht. Beides bleibt lokal. Ohne Bild steht der Name als Text da. Ob das Bild ins öffentliche Repo darf, vor dem Einchecken anhand der Bedingungen prüfen.
   - [ ] Eventuell gesprochener Titel „Peer's Bike Simulator“. Der Name bleibt zunächst so (Marco, 26.12.2026), im Gespräch war auch „Peer's Bike Park“. Vor dem Erzeugen der Ansage noch einmal bestätigen lassen. Lizenz und Credits wie beim Ton, zählt zum Tonbudget von 1,5 MB.
-- Staub und Erde an den Rädern, Landestoß an Lenker und Kamera.
-- Ladebildschirm mit Fortschritt, Hinweis auf Touch-Geräten, letzte Optimierung.
+- [x] **Staub und Erde an den Rädern, Stoß bei Landung und Sturz** (27.12.2026): `game/src/dust.rs`, höchstens 128 Teilchen in einem Netz. Dafür gibt es eine eigene kleine Materialart, also einen Shader mehr. Die Kamera federt bei der Landung ein und wackelt beim Sturz, Regler „Stöße“ im Panel F2.
+  - Messung Server (Release, 2547 × 1145, alles an, je zwei Läufe im Wechsel). Kostet dort keine messbare Bildrate, der Start dauert so lange wie vorher. Laptop noch offen, wegen des zusätzlichen Shaders auch die Ladezeit:
+
+  | Trail | FPS vorher | FPS nachher | 95 % vorher | 95 % nachher |
+  |---|---|---|---|---|
+  | Flowtrail | 39,1 und 39,5 | 39,2 und 40,0 | 50,5 und 50,0 ms | 49,5 und 49,2 ms |
+  | Steilhang | 44,0 und 43,6 | 43,5 und 43,4 | 40,0 und 44,8 ms | 29,4 und 30,1 ms |
+- [x] **Ladebalken** (27.12.2026): Download bis 60 %, Dateien und Strecken bis 85 %, danach läuft er langsam weiter, während die Grafik vorbereitet wird. Für diesen letzten Teil gibt es keinen echten Messwert. Trunk trägt die Größe des WASM-Moduls vor der Optimierung ein, `tools/wasm-size.sh` korrigiert sie nach dem Bau.
+- [ ] Hinweis auf Touch-Geräten, letzte Optimierung.
 - **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.
 
 ## 8. Risiken

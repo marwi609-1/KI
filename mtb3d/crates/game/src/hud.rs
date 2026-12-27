@@ -75,6 +75,7 @@ struct Fade;
 const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Leertaste halten = tief gehen, loslassen = springen oder pumpen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
+     E in der Luft = Backflip, braucht einen großen Sprung\n\
      R letzter Checkpoint · Enter Neustart · Esc Pause · M Ton aus/an";
 const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 0 vor das Ziel · 9 nächste Strecke\n\
      F2 Regler · F6 Messfahrt · F8 Autopilot\n\
@@ -331,6 +332,8 @@ fn update_help(view: Res<BikeView>, mut help: Query<&mut Visibility, With<HelpTe
 struct Shown {
     pump: f32,
     pump_until: f32,
+    flips: u32,
+    flip_until: f32,
     /// Laufende Fahrt und Zahl der schon gemeldeten Zwischenzeiten.
     race: u32,
     splits: usize,
@@ -357,6 +360,10 @@ fn update_message(
             shown.pump_until = now + 0.7;
         }
     }
+    if state.flips > shown.flips {
+        shown.flip_until = now + 1.5;
+    }
+    shown.flips = state.flips;
     let splits = sim.0.race().map_or(&[][..], |race| race.splits());
     if shown.race != races.0 {
         shown.race = races.0;
@@ -376,6 +383,8 @@ fn update_message(
         crash_text(reason).to_string()
     } else if shown.lost_since.is_some_and(|since| now - since > 1.5) {
         "Neben dem Trail · R = zurück zum Checkpoint".to_string()
+    } else if now < shown.flip_until {
+        "Backflip!".to_string()
     } else if now < shown.split_until
         && let Some(split) = splits.last()
     {

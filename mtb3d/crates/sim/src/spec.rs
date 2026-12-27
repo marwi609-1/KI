@@ -123,6 +123,9 @@ pub struct Air {
     pub response: f32,
     /// Hilfe zur Ausrichtung an der Landung, 0 = keine, 1 = volle.
     pub landing_assist: f32,
+    /// Drehtempo beim Backflip und wie schnell es erreicht ist (Sekunden).
+    pub flip_rate_deg: f32,
+    pub flip_response: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -174,6 +177,8 @@ impl BikeSpec {
             ("pedal_top_speed", self.drive.pedal_top_speed),
             ("charge_time", self.pump.charge_time),
             ("response", self.air.response),
+            ("flip_rate_deg", self.air.flip_rate_deg),
+            ("flip_response", self.air.flip_response),
         ];
         for (name, v) in positive {
             if !(v.is_finite() && v > 0.0) {

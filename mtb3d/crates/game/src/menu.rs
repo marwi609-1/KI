@@ -101,6 +101,11 @@ fn obey(
     page::show(next);
 }
 
+/// Schickt der Seite ein Ereignis mit einem Text.
+pub fn tell_page(event: &str, detail: &str) {
+    page::send(event, detail);
+}
+
 /// Zurück zur Fahrt, ohne dass jemand auf der Seite etwas gewählt hat.
 #[cfg(feature = "dev")]
 pub fn ride_on(screen: &mut Screen) {

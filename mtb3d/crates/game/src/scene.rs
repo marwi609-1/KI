@@ -23,7 +23,7 @@ use crate::cockpit::{self, CockpitFiles};
 use crate::look::{GroundMaterial, GroundShader, TrailMaterial, trail_material};
 use crate::nature::{self, NatureFiles};
 use crate::tracks::Playlist;
-use crate::{gpu_wait, mips};
+use crate::{gpu_wait, menu, mips};
 
 pub struct ScenePlugin;
 
@@ -280,6 +280,7 @@ fn finish_loading(
     mut materials: ResMut<Assets<TrailMaterial>>,
     tracks: Res<Playlist>,
     mut cameras: Query<(Entity, &mut Camera), With<Camera3d>>,
+    mut reported: Local<f32>,
 ) {
     let (nature_files, cockpit_files) = files;
     let all = scene
@@ -294,10 +295,10 @@ fn finish_loading(
     }
     // Die Trails müssen stehen: Der erste wird hinter dem Ladebildschirm einmal gezeichnet, und
     // die Auswahl geht danach sofort.
-    let mut waiting = !tracks.is_prepared();
+    let (mut done, mut total) = tracks.progress();
     for handle in all {
         match server.load_state(&handle) {
-            LoadState::Loaded => {}
+            LoadState::Loaded => done += 1,
             LoadState::Failed(err) => {
                 if !info.failed {
                     error!("Datei fehlt: {err}");
@@ -305,10 +306,18 @@ fn finish_loading(
                 }
                 return;
             }
-            _ => waiting = true,
+            _ => {}
         }
+        total += 1;
     }
-    if waiting {
+    // Danach steht das Bild erst einmal. Ein Bild Abstand, damit der Ladebalken weiterläuft.
+    let share = done as f32 / total as f32;
+    if share > *reported {
+        *reported = share;
+        menu::tell_page("mtb3d-progress", &share.to_string());
+        return;
+    }
+    if done < total {
         return;
     }
 

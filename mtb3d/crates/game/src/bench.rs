@@ -152,8 +152,10 @@ fn cycle_variant(keys: Res<ButtonInput<KeyCode>>, mut variant: ResMut<Variant>) 
     }
 }
 
-fn autopilot(sim: Res<SimState>, mut input: ResMut<PlayerInput>) {
+/// Die Tricktaste bleibt beim Menschen, so lassen sich Flips an jeder Schanze ansehen.
+fn autopilot(sim: Res<SimState>, keys: Res<ButtonInput<KeyCode>>, mut input: ResMut<PlayerInput>) {
     input.0 = Autopilot::default().drive(&sim.0);
+    input.0.flip = keys.pressed(KeyCode::KeyE);
 }
 
 #[allow(clippy::too_many_arguments)]

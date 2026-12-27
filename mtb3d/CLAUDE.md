@@ -17,7 +17,7 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 4. Keine Strecken- oder Bikewerte im Code, sondern unter `content/`. Ausnahmen: der Testhang als Test-Fixture (`track/src/testhang.rs`) und der Zielbereich, den jeder Trail automatisch bekommt (`track/src/finish.rs`).
 5. Entwicklerwerkzeuge nur hinter dem Feature `dev` der Crate `game`.
 6. Code aus `trucks/` wird kopiert, nie importiert.
-7. Flächen in der Welt nutzen `TrailMaterial`, der Boden `GroundMaterial` (beide `game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden. Bäume, Felsen, Gras und Ziel teilen sich dieselbe Shaderfassung.
+7. Flächen in der Welt nutzen `TrailMaterial`, der Boden `GroundMaterial` (beide `game/src/look.rs`), nie `StandardMaterial` allein. Jede weitere Materialart kostet unter Windows Sekunden beim Laden. Bäume, Felsen, Gras und Ziel teilen sich dieselbe Shaderfassung. Einzige Ausnahme ist das kleine `DustMaterial` für Staub und Erde (`game/src/dust.rs`).
 8. Jedes Objekt kostet Zeit, auch unsichtbar. Umgebung entlang des Trails entsteht deshalb nur rund ums Bike (`game/src/surroundings.rs`), nie für die ganze Strecke auf einmal.
 9. Zeit zählt `sim` in Takten (`sim/src/race.rs`), nie die Darstellung.
 
@@ -32,7 +32,7 @@ Antworten und Doku auf Deutsch, Code-Bezeichner auf Englisch, Kommentare auf Deu
 
 ## Assets
 
-- Jede Datei aus fremder Quelle steht mit Quelle, Autor, Lizenz, Datum und Änderungen in `content/LICENSES.md`. Nur CC0 oder Eigenes, Ausnahme ist die Schrift (OFL). Musik und Titelbild (ElevenLabs) liegen nur lokal in `content/music/` und `content/title/`, von Git ausgeschlossen.
+- Jede Datei aus fremder Quelle steht mit Quelle, Autor, Lizenz, Datum und Änderungen in `content/LICENSES.md`. Nur CC0 oder Eigenes, Ausnahme ist die Schrift (OFL). Musik und Titelbild (ElevenLabs) liegen nur lokal in `content/music/` und `content/title/`, von Git ausgeschlossen. Das Spiel muss auch ohne sie fehlerfrei laufen, `game/build.rs` listet beim Bauen die vorhandenen Stücke.
 - Originaltexturen, HDRIs und `.blend`-Dateien bleiben lokal (`quellen/`, `blender/`, beide ignoriert).
 - Dateien werden zur Laufzeit geladen, nicht eingebettet, damit das WASM unter der Artifact-Grenze bleibt.
 

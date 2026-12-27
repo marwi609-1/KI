@@ -20,6 +20,7 @@ const PEDAL: ControlInput = ControlInput {
     pedal: 1.0,
     brake: 0.0,
     preload: false,
+    flip: false,
     reset: false,
 };
 

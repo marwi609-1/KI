@@ -2,7 +2,8 @@
 
 use bevy::prelude::*;
 
-use crate::sim_bridge::{Jump, JumpTo, PlayerInput};
+use crate::menu;
+use crate::sim_bridge::{BikeView, Jump, JumpTo, PlayerInput};
 
 pub struct InputPlugin;
 
@@ -14,7 +15,8 @@ impl Plugin for InputPlugin {
         let system = system
             .run_if(not(bevy_egui::input::egui_wants_any_keyboard_input))
             .run_if(not(crate::bench::is_autopiloted));
-        app.add_systems(RunFixedMainLoop, system);
+        app.add_systems(RunFixedMainLoop, system)
+            .add_systems(Update, rumble);
         #[cfg(feature = "dev")]
         app.add_systems(
             Update,
@@ -44,6 +46,7 @@ fn read_input(
     let mut steer = on(KeyCode::KeyD) - on(KeyCode::KeyA);
     let mut weight = on(KeyCode::ArrowUp) - on(KeyCode::ArrowDown);
     let mut preload = keys.pressed(KeyCode::Space);
+    let mut flip = keys.pressed(KeyCode::KeyE);
     let mut reset = keys.just_pressed(KeyCode::KeyR);
     if keys.just_pressed(KeyCode::Enter) {
         jump.0 = Some(Jump::Race);
@@ -63,6 +66,7 @@ fn read_input(
             weight = y;
         }
         preload |= pad.pressed(GamepadButton::South);
+        flip |= pad.pressed(GamepadButton::East);
         reset |= pad.just_pressed(GamepadButton::North);
     }
 
@@ -72,8 +76,20 @@ fn read_input(
     c.steer = steer;
     c.weight = weight;
     c.preload = preload;
+    c.flip = flip;
     // Einmalige Befehle bleiben gesetzt, bis ein Simulationsschritt sie verbraucht hat.
     c.reset |= reset;
+}
+
+/// Lässt den Controller beim Sturz vibrieren, stärker bei mehr Wucht. Bevys eigene Vibration tut
+/// im Browser nichts, deshalb übernimmt das die Seite (`web/index.html`).
+fn rumble(view: Res<BikeView>, mut crashed: Local<bool>) {
+    let state = &view.state;
+    if state.crash.is_some() && !*crashed {
+        let strength = (state.crash_impact / 8.0).clamp(0.4, 1.0);
+        menu::tell_page("mtb3d-crash", &strength.to_string());
+    }
+    *crashed = state.crash.is_some();
 }
 
 /// Tasten 1 bis 8 springen zu den Checkpoints, F4 zum nächsten, 0 kurz vor das Ziel, jeweils mit

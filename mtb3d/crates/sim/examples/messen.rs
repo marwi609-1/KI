@@ -9,6 +9,7 @@ const NONE: ControlInput = ControlInput {
     pedal: 0.0,
     brake: 0.0,
     preload: false,
+    flip: false,
     reset: false,
 };
 

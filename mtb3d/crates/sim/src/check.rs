@@ -32,6 +32,8 @@ pub struct JumpRun {
 pub struct RideReport {
     /// Je Sprung der Name und die drei Versuche.
     pub jumps: Vec<(String, Vec<JumpRun>)>,
+    /// Sprünge, an denen ein Backflip mit hohem Tempo gelingt.
+    pub flips: Vec<String>,
     /// Checkpoints, von denen aus der Neustart nach einem Sturz nicht bis zum nächsten reicht.
     pub stuck: Vec<String>,
     /// Fahrzeit des Autopiloten in Sekunden, wenn er ankommt.
@@ -51,7 +53,7 @@ pub fn check_ride(course: &Course, spec: &BikeSpec) -> RideReport {
         let runs = SPEEDS
             .iter()
             .map(|&speed| {
-                let mut run = try_jump(&mut sim, lip, until, speed);
+                let mut run = try_jump(&mut sim, lip, until, speed, false);
                 if let Some(landing) = jump.landing() {
                     let at = lip + run.distance;
                     run.miss = (at - landing.end).max(0.0) + (at - landing.start).min(0.0);
@@ -60,6 +62,10 @@ pub fn check_ride(course: &Course, spec: &BikeSpec) -> RideReport {
             })
             .collect();
         report.jumps.push((jump.name.clone(), runs));
+        let flip = try_jump(&mut sim, lip, until, SPEEDS[2], true);
+        if flip.crash.is_none() && sim.state().flips > 0 {
+            report.flips.push(jump.name.clone());
+        }
     }
 
     // Nach einem Sturz muss der Anlauf vom Checkpoint über die nächste Schanze reichen.
@@ -99,7 +105,7 @@ pub fn check_ride(course: &Course, spec: &BikeSpec) -> RideReport {
     report
 }
 
-fn try_jump(sim: &mut Sim, lip: f32, until: f32, speed: f32) -> JumpRun {
+fn try_jump(sim: &mut Sim, lip: f32, until: f32, speed: f32, flip: bool) -> JumpRun {
     sim.start_at((lip - RUN_UP).max(3.0), speed);
     let pilot = Autopilot {
         max_speed: speed,
@@ -114,7 +120,8 @@ fn try_jump(sim: &mut Sim, lip: f32, until: f32, speed: f32) -> JumpRun {
     };
     let mut first_contact = None;
     for _ in 0..6 * TICK_HZ {
-        let input = pilot.drive(sim);
+        let mut input = pilot.drive(sim);
+        input.flip = flip && sim.progress().0 > lip - 1.0;
         sim.step(&input);
         let at = sim.progress().0;
         let state = sim.state();

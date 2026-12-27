@@ -130,6 +130,11 @@ impl Playlist {
         self.prepared == TRACKS.len()
     }
 
+    /// Fertig gebaute und alle mitgelieferten Trails.
+    pub fn progress(&self) -> (usize, usize) {
+        (self.prepared, TRACKS.len())
+    }
+
     /// Lässt ab jetzt `next` laufen, vom Start an. Eingestellte Bikewerte bleiben erhalten, die
     /// bisherige Welt wird für später aufgehoben.
     fn switch(

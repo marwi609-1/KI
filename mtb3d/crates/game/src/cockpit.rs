@@ -38,6 +38,9 @@ const ELBOW: Vec3 = Vec3::new(0.47, 1.16, -0.12);
 const ELBOW_DROP: f32 = 0.5;
 const ELBOW_SPREAD: f32 = 0.35;
 
+/// Streckt die Ärmel, sonst sieht man bei harten Landungen ihr offenes Ende.
+const SLEEVE: f32 = 1.4;
+
 /// Dateien, auf die der Ladebildschirm wartet.
 #[derive(Resource)]
 pub struct CockpitFiles {
@@ -223,5 +226,6 @@ fn update_cockpit(
         );
         let aim = to_front.transform_point3(elbow) - t.translation;
         t.rotation = Quat::from_rotation_arc(Vec3::Z, aim.normalize_or(Vec3::Z));
+        t.scale.z = SLEEVE;
     }
 }

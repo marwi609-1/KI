@@ -4,6 +4,8 @@
 //! regelt der Fahrer die Schräglage aktiv. Kräfte greifen am Schwerpunkt an, nur das Nicken
 //! entsteht aus den Hebelarmen der Räder. So stören sich Federung und Balance nicht.
 
+use std::f32::consts::TAU;
+
 use rapier3d::math::Vector;
 use rapier3d::prelude::*;
 
@@ -17,6 +19,10 @@ const COYOTE_TIME: f32 = 0.08;
 const SLOPE_TIME: f32 = 1.2;
 /// Neigung gegenüber dem Mittel, ab der Pumpen voll wirkt.
 const FULL_PUMP_SLOPE: f32 = 0.13;
+/// Ab hier gilt ein Backflip als fertig gedreht, den Rest richtet die Landehilfe.
+const FLIP_DONE: f32 = TAU - 0.15;
+/// So sanft endet die Drehung: Drehtempo je Radiant Rest, in 1/s.
+const FLIP_EASE: f32 = 5.0;
 /// Flacher als dieser Wert (Normale · oben) gilt als Wand und trägt das Rad nicht.
 const WALL: f32 = 0.2;
 
@@ -29,6 +35,11 @@ pub struct Rider {
     brake: f32,
     preload: bool,
     release: bool,
+    flip: bool,
+    /// Seit dem Druck auf die Tricktaste gab es noch keinen Flip.
+    flip_ready: bool,
+    /// Die Drehung im laufenden Flug ist fertig.
+    flipped: bool,
     crouch: f32,
     since_ground: f32,
     average_slope: Option<f32>,
@@ -59,12 +70,15 @@ impl Rider {
         self.pedal = input.pedal;
         self.release = self.preload && !input.preload;
         self.preload = input.preload;
+        self.flip_ready = input.flip && (self.flip_ready || !self.flip);
+        self.flip = input.flip;
     }
 
-    pub fn crash(&mut self, state: &mut BikeState, reason: CrashReason) {
+    pub fn crash(&mut self, state: &mut BikeState, reason: CrashReason, impact: f32) {
         if state.crash.is_none() {
             state.crash = Some(reason);
             state.crash_time = 0.0;
+            state.crash_impact = impact;
         }
     }
 }
@@ -175,6 +189,8 @@ pub fn apply_forces(
             land(spec, rider, state, normal, v, up, fwd, right);
         }
         state.air_time = 0.0;
+        state.flip = None;
+        rider.flipped = false;
         rider.since_ground = 0.0;
         if state.crash.is_none() {
             ride(
@@ -190,7 +206,22 @@ pub fn apply_forces(
         rider.since_ground += dt;
         state.slide = 0.0;
         if state.crash.is_none() {
-            alpha += fly(world, bike, spec, rider, p, v, w, up, fwd, right, level);
+            // Erst nach dem Absprung, sonst löst schon jede Welle den Flip aus.
+            if rider.flip_ready && state.flip.is_none() && rider.since_ground > COYOTE_TIME {
+                rider.flip_ready = false;
+                rider.flipped = false;
+                state.flip = Some(0.0);
+            }
+            if let Some(turned) = &mut state.flip {
+                *turned += w.dot(right) * dt;
+                alpha += flip(spec, *turned, v, w, right);
+                if *turned > FLIP_DONE {
+                    state.flip = None;
+                    rider.flipped = true;
+                }
+            } else {
+                alpha += fly(world, bike, spec, rider, p, v, w, up, fwd, right, level);
+            }
         }
     }
 
@@ -230,12 +261,14 @@ pub fn apply_forces(
     force -= v.normalize_or_zero() * (rolling * mass);
 
     if state.crash.is_none() && up.y < 0.2 && grounded {
-        rider.crash(state, CrashReason::Tipped);
+        rider.crash(state, CrashReason::Tipped, v.length());
     }
-    state.speed = v.dot(fwd);
+    let flipping = state.flip.is_some();
+    // Kopfüber zeigt das Vorderrad nach hinten, das Tempo bleibt.
+    state.speed = if flipping { v.length() } else { v.dot(fwd) };
     state.grounded = grounded;
     state.crouch = rider.crouch;
-    state.lean = lean_of(up, level);
+    state.lean = if flipping { 0.0 } else { lean_of(up, level) };
 
     let body = &mut world.bodies[bike];
     body.set_linvel(v, true);
@@ -351,6 +384,7 @@ fn land(
     let hit = -v.dot(normal);
     state.last_air_time = state.air_time;
     state.last_landing_speed = hit;
+    state.landings += 1;
     let c = &spec.crash;
     let lean = normal.dot(right).atan2(normal.dot(up)).to_degrees().abs();
     let pitch = normal.dot(fwd).atan2(normal.dot(up)).to_degrees().abs();
@@ -370,9 +404,13 @@ fn land(
     } else if yaw > c.yaw_deg {
         CrashReason::SidewaysLanding
     } else {
+        // Knapp zu wenig gedreht zählt auch, wenn die Landung hält.
+        if rider.flipped || state.flip.is_some() {
+            state.flips += 1;
+        }
         return;
     };
-    rider.crash(state, reason);
+    rider.crash(state, reason, hit);
 }
 
 /// Drehung in der Luft: Eingaben, sonst Ausrichtung an der voraussichtlichen Landung.
@@ -420,6 +458,16 @@ fn fly(
 
     let wanted = right * pitch_rate + Vector::Y * yaw_rate + fwd * roll_rate;
     (wanted - w) / air.response
+}
+
+/// Backflip: volle Drehung nach hinten, die Querachse bleibt dabei waagerecht und quer zum Flug.
+fn flip(spec: &BikeSpec, turned: f32, v: Vector, w: Vector, right: Vector) -> Vector {
+    let rate = spec.air.flip_rate_deg.to_radians();
+    let turn = (FLIP_EASE * (TAU - turned)).min(rate);
+    let across = Vector::new(v.x, 0.0, v.z).cross(Vector::Y);
+    let across = across.normalize_or(right);
+    let wanted = right * turn + right.cross(across) * 5.0;
+    (wanted - w) / spec.air.flip_response
 }
 
 /// Bodennormale dort, wo die Flugbahn den Boden trifft.

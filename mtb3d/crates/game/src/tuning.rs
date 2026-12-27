@@ -202,6 +202,7 @@ fn bike_groups(ui: &mut egui::Ui, spec: &mut BikeSpec) {
             (&mut a.pitch_rate_deg, 0.0..=250.0, "Nicken (°/s)"),
             (&mut a.yaw_rate_deg, 0.0..=200.0, "Drehen (°/s)"),
             (&mut a.response, 0.05..=0.5, "Ansprechzeit (s)"),
+            (&mut a.flip_rate_deg, 250.0..=800.0, "Backflip (°/s)"),
         ],
     );
     let c = &mut spec.crash;
@@ -231,6 +232,8 @@ fn camera_group(ui: &mut egui::Ui, c: &mut EgoCamera) {
                 "Horizont kippt mit (0 = ruhig)",
             ),
             (&mut c.look_into_turn, 0.0..=0.8, "Blick in die Kurve"),
+            (&mut c.shake, 0.0..=2.0, "Stöße bei Landung und Sturz"),
+            (&mut c.flip_view, 0.0..=1.0, "Backflip: 1 = Blick dreht mit"),
             (&mut c.pitch_share, 0.0..=1.0, "Blick folgt dem Gefälle"),
             (&mut c.pitch_decay, 1.0..=25.0, "Nicken (niedrig = weich)"),
             (&mut c.vertical_decay, 3.0..=40.0, "Stöße (niedrig = weich)"),

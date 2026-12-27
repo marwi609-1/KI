@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Peer's Bike Simulator</title>
-    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren auf Zeit mit Tastatur oder Gamepad auf vier Trails mit Sprüngen, Wald, Musik und Zieleinlauf mit Zuschauern, der längste dauert rund fünf Minuten. Dazu Titelbild mit Trailauswahl, Zwischenzeiten, Bestzeiten, Pause und eine Messfahrt für die Bildrate." />
+    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren auf Zeit mit Tastatur oder Gamepad auf vier Trails mit Sprüngen, Backflip, Wald, Musik und Zieleinlauf mit Zuschauern, der längste dauert rund fünf Minuten. Dazu Titelbild mit Trailauswahl, Zwischenzeiten, Bestzeiten, Pause und eine Messfahrt für die Bildrate." />
     <script>
       // Hochauflösende Bildschirme: höchstens so viele Bildpunkte rechnen wie bei 2560 × 1440,
       // den Rest skaliert der Browser. winit liest die Auflösung aus `devicePixelRatio`, außer
@@ -22,7 +22,7 @@
         }
       }
     </script>
-    <link data-trunk rel="rust" href="../crates/game/Cargo.toml" data-bin="game" data-wasm-opt="z" />
+    <link data-trunk rel="rust" href="../crates/game/Cargo.toml" data-bin="game" data-wasm-opt="z" data-initializer="initializer.js" />
     <link data-trunk rel="copy-dir" href="../content" data-target-path="assets" />
     <style>
       html, body { margin: 0; height: 100%; background: #2c3329; overflow: hidden; }
@@ -44,6 +44,10 @@
       #title[data-state="menu"] .menu { display: grid; gap: 10px; }
       #panel p { padding: 14px 20px; border-radius: 10px; background: #0f1722d0; }
       #panel small { display: block; margin-top: 2px; font-size: 15px; font-weight: 400; }
+      .bar { display: block; height: 8px; margin: 10px 0 8px; border-radius: 4px; background: #ffffff2e; overflow: hidden; }
+      .bar i { display: block; height: 100%; border-radius: 4px; background: #f0872a; transform: translateX(-100%); transition: transform 0.3s; }
+      /* Beim Vorbereiten der Grafik steht das Spiel. Diese Bewegung läuft trotzdem weiter. */
+      .bar.last i { transition: transform 15s cubic-bezier(0.1, 0.6, 0.4, 1); }
       #panel .press { width: fit-content; background: #f0872a; color: #1a1206; text-shadow: none; animation: pulse 1.6s infinite alternate; }
       @keyframes pulse { to { background: #ffb25c; } }
       @media (prefers-reduced-motion: reduce) { #panel .press { animation: none; } #title { transition: none; } }
@@ -92,7 +96,7 @@
       <img src="assets/title/title.webp" alt="Peer's Bike Simulator" onerror="this.remove()" />
       <h1>Peer's Bike Simulator</h1>
       <div id="panel">
-        <p class="loading" role="status"><span>Lädt …</span><small>Beim ersten Mal kann das bis zu 30 Sekunden dauern.</small></p>
+        <p class="loading" role="status"><span>Lädt …</span><span class="bar" aria-hidden="true"><i></i></span><small>Beim ersten Mal kann das bis zu 30 Sekunden dauern.</small></p>
         <p class="press">Klicken oder Taste drücken</p>
         <!-- Kennungen wie in `crates/game/src/tracks.rs`. -->
         <div class="menu">
@@ -193,10 +197,30 @@
       for (const layer of [title, menu]) layer.addEventListener("mousedown", (e) => e.preventDefault());
       tracks.forEach(listen);
 
-      // Trunk meldet, wenn das WASM-Modul gestartet ist. Danach lädt das Spiel Texturen und
-      // übersetzt Shader. Dabei steht der Browser bis zu 20 Sekunden, das ist kein Absturz.
-      addEventListener("TrunkApplicationStarted", () => {
+      // Ladebalken. Am Ende übersetzt das Spiel Shader. Dabei steht der Browser bis zu 20
+      // Sekunden, das ist kein Absturz.
+      const bar = title.querySelector(".bar");
+      const load = (share) => (bar.firstChild.style.transform = `translateX(${(share - 1) * 100}%)`);
+      // Der Download ist der größte Teil, dann folgen Bilder und Trails, zuletzt die Grafik.
+      addEventListener("mtb3d-download", ({ detail }) => load(0.6 * detail));
+      addEventListener("mtb3d-progress", ({ detail }) => {
+        const share = Number(detail);
+        load(0.6 + 0.25 * share);
+        if (share < 1) return;
         title.querySelector(".loading span").textContent = "Grafik wird vorbereitet …";
+        bar.classList.add("last");
+        load(0.99);
+      });
+      // Sturz: Der Controller vibriert, wenn Browser und Gerät das können.
+      addEventListener("mtb3d-crash", ({ detail }) => {
+        const strength = Number(detail);
+        const duration = 200 + 350 * strength;
+        for (const pad of navigator.getGamepads?.() ?? []) {
+          const motor = pad?.vibrationActuator;
+          if (motor?.playEffect) {
+            motor.playEffect("dual-rumble", { duration, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {});
+          } else pad?.hapticActuators?.[0]?.pulse?.(strength, duration);
+        }
       });
       // Meldungen des Spiels, siehe `menu.rs`.
       addEventListener("mtb3d-ready", () => {

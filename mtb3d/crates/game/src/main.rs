@@ -7,6 +7,7 @@
 mod bench;
 mod camera;
 mod cockpit;
+mod dust;
 mod finish;
 mod fonts;
 mod gpu_wait;
@@ -65,7 +66,7 @@ fn main() {
         surroundings::SurroundingsPlugin,
         finish::FinishPlugin,
         cockpit::CockpitPlugin,
-        camera::EgoCameraPlugin,
+        (camera::EgoCameraPlugin, dust::DustPlugin),
         hud::HudPlugin,
         sound::SoundPlugin,
         records::RecordsPlugin,

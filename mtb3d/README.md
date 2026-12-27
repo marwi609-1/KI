@@ -15,6 +15,7 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `tools/blender/` | Blender-Add-on für Trails, Anleitung in [`tools/blender/README.md`](tools/blender/README.md) |
 | `tools/cockpit/` | Baut Lenker, Bremsen, Gabel, Vorderrad, Handschuhe und Ärmel samt Texturen |
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
+| `tools/wasm-size.sh` | Ruft Trunk nach dem Bau auf: trägt die echte Größe des WASM-Moduls für den Ladebalken ein |
 | `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Musik und Titelbild liegen nicht im Repo (siehe `PLAN.md`), ohne sie läuft das Spiel ohne Musik und zeigt den Namen als Text |
 | `tools/signs/` | Zeichnet Zielbanner, Banden und Flaggen mit dem Spielnamen |
 | `tools/nature/` | Baut Bäume, Felsen, Gras und Farn samt Texturen aus Poly-Haven-Modellen |
@@ -67,6 +68,7 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Treten | W | rechter Trigger |
 | Bremsen | S | linker Trigger |
 | Tief gehen (halten), springen oder pumpen (loslassen) | Leertaste | A (Süd) |
+| Backflip, nur in der Luft, braucht einen großen Sprung | E | B (Ost) |
 | Letzter Checkpoint | R | Y (Nord) |
 | Neustart | Enter | – |
 | Pause, von dort weiter, neu starten oder zur Trailauswahl | Esc oder P | Start oder Select |
