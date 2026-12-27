@@ -431,16 +431,31 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   Der höhere 95-%-Wert kommt nicht vom Nachladen (höchstens 0,4 ms je Stück). Der Prozessor ist jetzt schneller als die Grafikkarte des Servers, die zu 99 % ausgelastet ist, und wartet deshalb stoßweise. Bei einem Viertel der Bildpunkte auf dem Flowtrail (alter Stand als Schnellbau, neuer als Release): 68,9 statt 58,2 FPS, 95 %: 19,7 statt 23,8 ms. Maßgeblich ist die Messung auf dem Laptop.
 - Start auf dem Server nach 6,7 s (vorher 5,4 s mit drei Trails). Größte Datei 29,06 von 31,46 MB.
 - [ ] Marco fährt die Große Abfahrt: Zeit, Reiz der fünf Teile (ist das Tannendickicht dicht genug?), Verständlichkeit von Start, Pause und Ziel.
-- [ ] Messung auf dem Laptop (F6), Große Abfahrt und Steilhang.
+- Messung Laptop, Große Abfahrt (27.12.2026, GTX 1650, 2547 × 1145): bereit nach 8,7 s, kein Hänger über 0,18 s, beide Zielwerte erreicht. Die Bildrate liegt unter der Grenze von 50 FPS:
+
+| Einstellung | FPS | 95 % | 99 % |
+|---|---|---|---|
+| Referenz: alles an | 42,7 | 29,4 ms | 31,7 ms |
+| ohne Schatten | 41,4 | 32,4 ms | 37,9 ms |
+| ohne Bloom | 42,6 | 28,1 ms | 30,8 ms |
+| einfache Bäume | 35,2 | 33,5 ms | 90,3 ms |
+| ohne Gras | 38,5 | 31,2 ms | 32,6 ms |
+
+  Keine Einstellung bringt etwas, Physik (0,5 ms) und Zahl der Objekte (341, Flowtrail 357 bei 60 FPS) sind unauffällig. Ob der Trail oder der Laptop bremst, zeigt erst eine Vergleichsmessung auf dem Flowtrail in derselben Sitzung.
+- **Entscheidung Marco (27.12.2026):** Beim Fahren fällt es nicht auf, es bleibt vorerst so.
+- [ ] Zurückgestellt, erst wenn es beim Fahren ruckelt: Vergleich auf dem Laptop (F6), frisch gestartet und am Netzteil: Flowtrail, Große Abfahrt, noch einmal Flowtrail. Steilhang neu messen.
 - [ ] Eigenes Musikstück für die Große Abfahrt (Marco, ElevenLabs). Bis dahin läuft das Stück des Flowtrails.
 
 ### Phase 5: Feinschliff
 
 - **TODO Ton** (Entscheidung Marco, 26.12.2026), ersetzt die ursprünglich geplanten CC0-Sounds:
   - [x] **Vom Spiel selbst erzeugt:** Wind (lauter und heller mit dem Tempo) und Rollen (nach Tempo, Federdruck, Rutschen und Bodenkontakt, in der Luft still, neben dem Trail dumpfer). Kostet keinen Download. `game/src/sound.rs`, Web Audio, Regler im Panel F2. Gebaut am 26.12.2026, Lautstärken von Marco im Panel eingestellt (26.12.2026): insgesamt rund ein Achtel des ersten Entwurfs, Rollen im Vordergrund, Wind kaum hörbar. Die ElevenLabs-Sounds richten sich danach. Kostet keine messbare Bildrate (Server, je drei Läufe: 56 bis 57 FPS mit und ohne Ton). Der Server lag damit an diesem Abend niedriger als bei den Messungen davor (62,5), Ursache offen. Unterschiede je Untergrund folgen mit Phase 3.
-  - [ ] **Von ElevenLabs:** Landung (mehrere Varianten, Lautstärke nach Aufprall), Sturz, Wald als Schleife. Guthaben am 26.12.2026: 37.644 von 40.000 Credits (Starter-Tarif).
-  - [ ] Vor dem Erzeugen: Credits je Sound nachsehen und eine kurze Liste mit Marco abstimmen. Lizenz des Tarifs prüfen, denn die Dateien liegen im öffentlichen Repo. Ergebnis in `content/LICENSES.md`. `CLAUDE.md` erlaubt bisher nur CC0 oder Eigenes, dort braucht es eine Ausnahme.
-  - [ ] API-Schlüssel nur in `.env` (ignoriert), nie im Spiel oder Repo. Erzeugt wird einmalig auf dem Server, das Spiel lädt nur fertige Dateien. Budget 1,5 MB.
+  - [x] **Countdown** (Wunsch Marco, 27.12.2026): je ein Ton zu 3, 2, 1 und ein hoher, langer zu „Los!“. Erzeugt das Spiel selbst, Lautstärke im Panel unter „Effekte“. Der Smoke-Test zählt die vier Töne.
+  - [x] **Von ElevenLabs** (27.12.2026): drei Landungen, zwei Stürze und der Wald als Schleife von 30 s, je vier Fassungen für zusammen 256 Credits. Marco hat Claudes Vorschläge übernommen: weich 3, mittel 4, hart 2 gemischt mit mittel 4 (allein fehlte der Bass), Überschlag 2, Rutschen 1, Wald 2. Originale in `quellen/toene/`, Spieldateien in `content/sounds/` (0,63 MB), erzeugt mit `tools/sounds/bake_sounds.py`. Klang im Spiel beurteilt Marco.
+  - [x] Landung nach Aufpralltempo: ab 0,5 m/s weich, ab 2,5 mittel, ab 4,5 hart, dazu stufenlos lauter und in vier Tonhöhen. Die Grenzen folgen den Landungen des Autopiloten auf allen Trails. Beim Sturz erklingt je nach Ursache Überschlag oder Rutschen. Der Wald läuft leise hinter der Musik, auch in der Pause, nicht im Titelbild. Regler „Effekte“ und „Wald“ im Panel F2.
+  - [x] Die Töne bleiben wie die Musik aus dem öffentlichen Repo (`.gitignore`). Ohne sie läuft das Spiel fehlerfrei, geprüft mit einem Bau ohne den Ordner.
+  - [ ] Vor einem öffentlichen Link die ElevenLabs-Bedingungen für Soundeffekte lesen. Bisher ist nur die Musik geprüft.
+  - [x] Kein API-Schlüssel im Spiel oder Repo, erzeugt wurde über den ElevenLabs-Zugang von Claude. Das Spiel lädt nur fertige Dateien. Budget 1,5 MB, belegt sind 0,63 MB.
   - [x] Browser geben Ton erst nach einem Tastendruck oder Klick frei, Gamepad-Knöpfe zählen nicht überall. Taste M schaltet stumm. In einem verdeckten Tab ruht der Ton.
   - Offen: Freilauf-Klicken, von beiden Quellen möglich.
 - **Musik** (Wunsch Marco, 26.12.2026): Jeder Trail hat ein eigenes Stück, von Marco mit ElevenLabs gemacht. Originale in `quellen/musik/`.
@@ -457,11 +472,11 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [x] Tests in `sim/tests/flip.rs`, und `pruefen` nennt für jeden Trail die Sprünge, an denen der Flip bei 50 km/h gelingt: Abschnitt 1 Table und Double. Steilhang beide Doubles, Table, Zieldouble. Große Abfahrt Waldtable, Sprung 2, 3 und 6, Hangdouble, Zielsprung. Flowtrail keiner, dort klappt es nur an Table 2 mit zusätzlichem Absprung.
   - [x] **No-Hander** (Wunsch Marco, 27.12.2026, eigene Taste): Wer im Backflip Y hält, auf dem Controller A, lässt den Lenker los und streckt die Arme aus. Gemeint ist der untere Knopf oder ein zweiter Druck auf den rechten, denn „A“ steht auf Xbox-Controllern unten und auf Joy-Con rechts, und rechts startet den Backflip. Kurz vor Ende der Drehung greifen die Hände auf jeden Fall zu. Reine Darstellung (`game/src/cockpit.rs`), Fahrphysik und Bestzeiten bleiben gleich. Die Hände sind dafür eigene Netze, die offene Hand entsteht in `bake_cockpit.py` aus demselben Handschuh (Modell +200 KB, Texturen unverändert, kein weiterer Shader).
   - [ ] Marco: Übelkeit und Drehtempo beurteilen.
-  - [ ] Marco: No-Hander beurteilen (Haltung der Arme, Zeitpunkt).
+  - [x] No-Hander passt (Marco, 27.12.2026).
 - **Vibration bei Sturz** (Wunsch Marco, 26.12.2026):
   - [x] Der Controller vibriert, Stärke nach Aufprall. Das Spiel meldet den Sturz an die Seite, `web/index.html` spricht die Gamepad-Schnittstelle des Browsers an. Bevys eigene Vibration tut im Browser nichts (`gilrs-core` 0.6.8). Geprüft bisher nur mit einem nachgebildeten Controller.
   - [x] Kommt am Controller an, war Marco aber zu schwach (27.12.2026). Jetzt laufen beide Motoren gleich stark mit 70 bis 100 % (vorher 40 bis 100 %, der schwache Motor nur 60 % davon), und der Stoß dauert 0,63 bis 0,9 s statt 0,34 bis 0,55 s. 100 % ist die Grenze der Browser-Schnittstelle.
-  - [ ] Marco beurteilt die neue Stärke.
+  - [x] Stärke passt (Marco, 27.12.2026).
   - [x] Ersatz an der Tastatur: Beim Sturz wackelt das Bild.
 - **Zieldrift mit Seitenansicht** (Wunsch Marco, 27.12.2026, gebaut am 27.12.2026): Nach dem Zieleinlauf stellt sich das Bike quer und rutscht aus. Die Kamera löst sich aus dem Helm, schwenkt um das Bike und zeigt es am Ende schräg von vorn, mit Zielbogen und Zuschauern dahinter.
   - [x] **Fahrer und Bike von außen:** selbst gebaut mit `tools/rider/bake_rider.py`, ohne fremde Modelle (635 KB Modell, 676 KB Texturen). Rad, Lenker, Hände und Unterarme kommen vom vorhandenen Vorderteil. Material der Welt, also kein weiterer Shader. Die Haltung entsteht in `game/src/rider.rs`: Arme und Beine beugen sich zwischen festen Punkten, der innere Fuß geht vom Pedal und setzt im Stand auf. Der Fahrer ist nur in der Seitenansicht eingeschaltet.
@@ -469,14 +484,14 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [x] **Kamera:** weicher Schwenk statt Schnitt, 0,7 s nach hinten, dann in 2 s um das Bike herum, über die Seite mit mehr Platz. Sie bleibt dabei innerhalb der Banden. Die Ergebnistabelle kommt 1,1 s nach dem Stillstand und steht links neben dem Bike.
   - [x] Die Zielzeit steht ab der Ziellinie fest. `sim/tests/drift.rs` prüft alle Trails mit 2 bis 20 m/s und beiden Lenkrichtungen: kein Sturz, höchstens 3,1 m neben der Mitte. Dazu 60 Zieleinläufe mit vollem Lenkeinschlag nach außen, auch dabei bleibt das Bike vor den Banden (Grenze `LANE_LIMIT` in `sim/src/bike.rs`).
   - Messung Server (Release, alles an, je zwei Läufe im Wechsel, 27.12.2026): Flowtrail 37,6/38,3 → 44,2/43,3 FPS, Steilhang 42,7/42,7 → 39,7/40,5 FPS. Ein Trail schneller, einer langsamer: Messungenauigkeit, siehe Starthütte. Der Fahrer ist unterwegs unsichtbar, die Zahl der Objekte gleich. Laptop noch offen. Größte Datei 29,21 MB.
-  - [ ] Marco beurteilt: Schwenk (zu schnell, Übelkeit?), Aussehen des Fahrers, Länge des Drifts.
+  - [x] Zieldrift passt (Marco, 27.12.2026).
 - **Starthütte** (Wunsch Marco, 27.12.2026, gebaut am 27.12.2026): Jeder Trail beginnt in einer überdachten Hütte auf einem Holzpodest, rund 1,6 m über dem Trail. Eine Rampe mit Banden führt bis 14,5 m auf den Trail.
   - [x] Entsteht wie der Zielbereich automatisch auf jedem Trail (`track/src/start.rs`), auch auf Trails aus Blender. Die Trail-Dateien ändern sich nicht. Darstellung in `game/src/start.rs`, zwei Netze, Holz und Startschild aus `tools/start/bake_start.py` (116 KB), kein weiterer Shader.
   - [x] `sim/tests/start.rs` prüft alle Trails: Das Bike steht im Countdown still, kommt ohne Sturz und ohne Abheben die Rampe hinunter, und die Banden halten es auch bei vollem Lenkeinschlag.
   - Der Autopilot ist dadurch 0,35 s schneller (Abschnitt 1: 54,58 → 54,23 s). Gespeicherte Bestzeiten bleiben gültig, sie sind nun etwas leichter zu schlagen.
   - Messung Server, Flowtrail, Mittel über alle fünf Varianten der Messfahrt: vorher 41,0, nachher 41,7 FPS, also kein Unterschied. Größte Datei 29,24 MB.
   - Dabei gelernt: Die Zahl einer einzelnen Variante schwankt auf dem Server je Bau zwischen 37 und 48 FPS, auch bei gleichem Bild. Sie wiederholt sich innerhalb eines Baus und sieht deshalb verlässlich aus. Künftig das Mittel aller Varianten vergleichen. Eine feste Zeichenreihenfolge der Materialien ändert daran nichts (ausprobiert).
-  - [ ] Marco beurteilt: Höhe, Aussehen, Gefühl auf der Rampe.
+  - [x] Starthütte passt (Marco, 27.12.2026).
 - **Eröffnungsbildschirm** (Wunsch Marco, 26.12.2026, vorgezogen):
   - [x] Titelbild mit Spielname, Titelmusik und Auswahl der Trails. Es ist schon beim Laden zu sehen. Browser erlauben Ton erst nach einer Eingabe, deshalb zuerst „Klicken oder Taste drücken“, dann Musik und Auswahl. Bedienbar mit Maus, Tastatur und Gamepad. Aus der Fahrt geht es über die Pause zurück.
   - Bild und Auswahl stehen als HTML in `web/index.html`, der Zustand in `game/src/menu.rs`. Hinter dem Titelbild steht die Simulation.

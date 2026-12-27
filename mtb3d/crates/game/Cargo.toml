@@ -65,7 +65,7 @@ web-sys = { version = "0.3", features = [
   "CustomEvent", "CustomEventInit", "Storage",
   # Abfrage, ob die Grafikkarte fertig ist (gpu_wait.rs).
   "Document", "Element", "HtmlCanvasElement", "WebGl2RenderingContext", "WebGlSync",
-  # Wind, Rollen und Musik (sound.rs).
+  # Fahrgeräusche, Töne und Musik (sound.rs).
   "BaseAudioContext", "AudioContext", "AudioNode", "AudioParam", "AudioDestinationNode",
   "AudioScheduledSourceNode", "AudioBuffer", "AudioBufferSourceNode", "BiquadFilterNode",
   "BiquadFilterType", "GainNode",

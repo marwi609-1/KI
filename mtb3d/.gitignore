@@ -9,6 +9,8 @@
 /content/music
 # Titelbild (ElevenLabs) bleibt vorerst ebenfalls lokal
 /content/title
+# Töne von ElevenLabs bleiben ebenfalls lokal
+/content/sounds
 *.blend
 *.blend1
 /dist-quick/

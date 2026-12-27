@@ -54,6 +54,16 @@ const browser = await chromium.launch({
     : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 const page = await browser.newPage({ viewport: gpu ? { width: 1920, height: 1080 } : { width: 960, height: 540 } });
+// Merkt sich die Länge jedes einzeln gespielten Tons. Daran sind Landung und Sturz zu erkennen.
+await page.addInitScript(() => {
+  window.played = [];
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...when) {
+    if (!this.loop) window.played.push(this.buffer.duration);
+    return start.apply(this, when);
+  };
+});
+const played = () => page.evaluate(() => window.played.splice(0));
 // Hört am Ausgang des Spiels mit: Lautstärke gesamt und getrennt nach tief und hell.
 await page.addInitScript(() => {
   const connect = AudioNode.prototype.connect;
@@ -107,9 +117,12 @@ const expect = (ok, text) => {
   if (!ok) errors.push(`Ton: ${text}`);
 };
 const levels = {};
-// Musik und Titelbild liegen nicht im öffentlichen Repo. Ohne sie muss das Spiel genauso laufen.
+// Musik, Töne und Titelbild liegen nicht im öffentlichen Repo. Ohne sie muss das Spiel genauso laufen.
 const has = (file) => existsSync(join(root, "assets", file));
 const music = has("music/title.mp3") && has("music/abschnitt1.mp3");
+const sounds = has("sounds/crash_tumble.mp3") && has("sounds/landing_soft.mp3") && has("sounds/forest.mp3");
+const isLanding = (seconds) => seconds > 0.4 && seconds < 0.7;
+const isCrash = (seconds) => seconds > 0.95;
 const allowed = (url) => url.endsWith("/title/title.webp") && !has("title/title.webp");
 const errors = [];
 const logs = [];
@@ -126,6 +139,14 @@ let playMusic;
 const musicAllowed = new Promise((ok) => (playMusic = ok));
 await page.route("**/assets/music/*", async (route) => {
   if (!route.request().url().endsWith("/title.mp3")) await musicAllowed;
+  await route.continue().catch(() => {});
+});
+
+// Der Wald wartet, bis Stille und Countdown gemessen sind.
+let playForest;
+const forestAllowed = new Promise((ok) => (playForest = ok));
+await page.route("**/assets/sounds/forest.mp3", async (route) => {
+  await forestAllowed;
   await route.continue().catch(() => {});
 });
 
@@ -182,8 +203,8 @@ try {
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await page.waitForSelector("#title.gone", { state: "attached", timeout: 10_000 });
-  // Die Titelmusik blendet aus.
-  await page.waitForTimeout(3_000);
+  // Die Titelmusik blendet aus, und der Startton des Countdowns verklingt.
+  await page.waitForTimeout(4_000);
   await shot("01-start");
   levels.stand = await listen(500);
   await page.keyboard.down("KeyW");
@@ -248,12 +269,26 @@ try {
       await page.keyboard.press("F8");
       return page.evaluate(() => window.rumbles.splice(0));
     };
+    await played();
     const landed = await flip(2, 4_000);
     if (landed.length) errors.push("Backflip am Table misslingt");
-    const [effect] = await flip(5, 2_300);
+    let heardSounds = await played();
+    console.log(`Töne am Table: ${heardSounds.map((d) => d.toFixed(2))}`);
+    expect(heardSounds.some(isLanding) === sounds, `Landung klingt falsch: ${heardSounds}`);
+    expect(!heardSounds.some(isCrash), "Sturzton ohne Sturz");
+    const falls = await flip(5, 2_300);
+    const [effect] = falls;
     if (effect?.[0] !== "dual-rumble" || !(effect[1].strongMagnitude >= 0.7 && effect[1].weakMagnitude >= 0.7)) errors.push("Controller vibriert beim Sturz nicht");
+    heardSounds = await played();
+    // Je Sturz ein Ton und eine Vibration.
+    expect(heardSounds.filter(isCrash).length === (sounds ? falls.length : 0), `${falls.length} Stürze klingen falsch: ${heardSounds}`);
     // Musik: Am Start steht das Bike, zu hören ist nur das Stück. Jeder Trail hat ein eigenes.
     await page.keyboard.press("Enter");
+    // Countdown: drei Schläge und ein langer Ton zum Start, noch ohne Musik.
+    levels.countdown = await listen(3_400);
+    const heard = levels.countdown.all.map((s) => s.rms > levels.countdown.peak * 0.12);
+    const tones = heard.filter((on, i) => on && !heard[i - 1] && !heard[i - 2]).length;
+    expect(tones === 4, `Countdown hat ${tones} statt 4 Töne`);
     playMusic();
     await page.waitForTimeout(2_500);
     levels.musik = await listen(2_000);
@@ -268,10 +303,23 @@ try {
       const shown = waitLog(`Strecke ${name}`, 10_000);
       await page.keyboard.press("Digit9");
       await shown;
-      await page.waitForTimeout(1_500);
+      // Erst nach den Tönen des Countdowns messen.
+      await page.waitForTimeout(3_400);
       if (levels.musik) {
         const l = (levels[`musik ${name}`] = await listen(1_000));
         if (music) expect(l.rms > 0.015 === (name !== "Testhang"), `falsche Musik auf ${name}`);
+      }
+      if (name === "Testhang") {
+        // Ohne Musik und in der Pause bleibt nur der Wald.
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(1_000);
+        levels.ohneWald = await listen(300);
+        playForest();
+        await page.waitForTimeout(2_500);
+        levels.wald = await listen(2_000);
+        await page.keyboard.press("Escape");
+        expect(levels.ohneWald.rms < 1e-3, "in der Pause nicht still");
+        expect(levels.wald.rms > 0.003 === sounds, "Wald klingt falsch");
       }
       const file = `05-${name.toLowerCase().replace(" ", "-")}`;
       await shot(file);
@@ -305,6 +353,7 @@ try {
   }
   // Über die Pause zurück zum Titelbild und mit der Taste 2 auf den Flowtrail.
   playMusic();
+  playForest();
   await page.keyboard.down("KeyW");
   await page.waitForTimeout(1_000);
   await page.keyboard.up("KeyW");

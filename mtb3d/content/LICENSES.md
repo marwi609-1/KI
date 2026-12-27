@@ -17,3 +17,5 @@
 | `textures/start.jpg` | eigene Zeichnung (`tools/start/bake_start.py`), Schrift Fira Sans | – | wie der Code | 27.12.2026 | – |
 | `textures/signs.jpg` | eigene Zeichnung (`tools/signs/bake_signs.py`), Schrift Fira Sans | – | wie der Code | 26.12.2026 | – |
 | `fonts/FiraSans-SemiBold-subset.ttf` | [Fira Sans](https://github.com/mozilla/Fira) | Mozilla, Carrois | SIL OFL 1.1 (`fonts/OFL.txt`) | aus `trucks/` | auf Latin-1 reduziert |
+
+Nicht im öffentlichen Repo: Musik (`music/`), Töne (`sounds/`) und Titelbild (`title/`), von Marco und Claude mit ElevenLabs erzeugt (Starter-Tarif, 26. und 27.12.2026).
