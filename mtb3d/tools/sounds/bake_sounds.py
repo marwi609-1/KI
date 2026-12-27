@@ -41,10 +41,10 @@ def level(x, window=480):
     return np.sqrt(np.mean(mono[: count * window].reshape(-1, window) ** 2, 1)) + 1e-7
 
 
-def cut(x):
-    """Vom Aufschlag bis zum Ausklang."""
+def cut(x, onset=12):
+    """Vom Aufschlag bis zum Ausklang. Es beginnt, wo der Ton `onset` dB unter der Spitze liegt."""
     db = 20 * np.log10(level(x))
-    start = max(0, np.argmax(db > db.max() - 12) * 480 - 480)
+    start = max(0, np.argmax(db > db.max() - onset) * 480 - 480)
     end = (np.flatnonzero(db > db.max() - 42)[-1] + 1) * 480
     x = x[start:end].copy()
     rise, fall = min(240, len(x)), min(RATE // 12, len(x))
@@ -81,6 +81,15 @@ def main():
     hard[: len(rattle)] += rattle
     hard[: len(thud)] += thud
     save("landing_hard", loudness(hard, 0.24), "192k")
+
+    # Zuschauer: Einer schwillt beim Heranfahren an, ab der Ziellinie jubeln die übrigen gestaffelt.
+    save("cheer_near", loudness(cut(load("jubel-4"), 24), LOUD), "128k")
+    parts = [(0.0, "jubel-1", 12), (0.8, "jubel-2", 18), (2.6, "jubel-3", 18)]
+    parts = [(int(at * RATE), loudness(cut(load(take), onset), LOUD)) for at, take, onset in parts]
+    crowd = np.zeros((max(at + len(x) for at, x in parts), 2))
+    for at, x in parts:
+        crowd[at : at + len(x)] += x
+    save("cheer_finish", loudness(crowd, LOUD), "128k")
 
     # Schon als Schleife erzeugt. Anlauf und Reserve fangen die Pausen ab, die MP3 an den Enden lässt.
     x = load("wald-2")

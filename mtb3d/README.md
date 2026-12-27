@@ -17,8 +17,8 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `tools/rider/` | Baut den Fahrer und das Heck des Bikes für die Seitenansicht am Ziel, samt Texturen |
 | `tools/env/` | Umrechnung eines HDRI in Himmel und Umgebungslicht |
 | `tools/wasm-size.sh` | Ruft Trunk nach dem Bau auf: trägt die echte Größe des WASM-Moduls für den Ladebalken ein |
-| `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Musik, Töne und Titelbild liegen nicht im Repo (siehe `PLAN.md`). Ohne sie läuft das Spiel ohne Musik, Landungs-, Sturz- und Waldgeräusche und zeigt den Namen als Text |
-| `tools/sounds/` | Schneidet die Töne für Landung, Sturz und Wald zu und gleicht ihre Lautstärke an |
+| `tools/music/` | Macht aus einem Stück eine nahtlose Schleife für einen Trail. Musik, Töne und Titelbild liegen nicht im Repo (siehe `PLAN.md`). Ohne sie läuft das Spiel ohne Musik, Landungs-, Sturz-, Jubel- und Waldgeräusche und zeigt den Namen als Text |
+| `tools/sounds/` | Schneidet die Töne für Landung, Sturz, Jubel und Wald zu und gleicht ihre Lautstärke an |
 | `tools/signs/` | Zeichnet Zielbanner, Banden und Flaggen mit dem Spielnamen |
 | `tools/nature/` | Baut Bäume, Felsen, Gras und Farn samt Texturen aus Poly-Haven-Modellen |
 | `tools/start/` | Zeichnet Holz und Startschild der Starthütte |

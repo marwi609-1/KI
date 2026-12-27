@@ -1,5 +1,5 @@
 //! Fahrgeräusche, einzelne Töne und Musik. Wind, Rollen und Countdown erzeugt das Spiel selbst,
-//! Landung, Sturz und Wald sind Dateien.
+//! Landung, Sturz, Jubel und Wald sind Dateien.
 //!
 //! Der Browser spielt Rauschen in Schleife und filtert es. Hier werden je Bild nur Lautstärken
 //! und Filter nachgeführt. Das Abspielen läuft in einem eigenen Thread des Browsers und knackt
@@ -25,7 +25,15 @@ impl Plugin for SoundPlugin {
             .add_systems(Startup, engine::listen)
             .add_systems(
                 Update,
-                (mute, update, countdown, bumps, load_sounds, play_music)
+                (
+                    mute,
+                    update,
+                    countdown,
+                    bumps,
+                    cheer,
+                    load_sounds,
+                    play_music,
+                )
                     .chain()
                     .after(sim_bridge::interpolate),
             );
@@ -38,7 +46,7 @@ pub struct SoundSettings {
     pub master: f32,
     pub wind: f32,
     pub roll: f32,
-    /// Countdown, Landung und Sturz.
+    /// Countdown, Landung, Sturz und Jubel.
     pub effects: f32,
     pub forest: f32,
     pub music: f32,
@@ -76,6 +84,10 @@ const CRASH_LEVEL: f32 = 1.4;
 const LANDING_FROM: f32 = 0.5;
 const LANDING_MEDIUM: f32 = 2.5;
 const LANDING_HARD: f32 = 4.5;
+/// Jubel beim Heranfahren und ab der Ziellinie.
+const CHEER_LEVEL: [f32; 2] = [0.7, 1.4];
+/// So weit vor der Ziellinie fängt er an, in Metern.
+const CHEER_FROM: f32 = 40.0;
 /// Leise hinter der Musik, zu hören vor allem im Stand.
 const FOREST_LEVEL: f32 = 1.5;
 /// Die Stücke sind auf −16 LUFS gebracht.
@@ -97,17 +109,21 @@ enum Sound {
     LandingHard,
     CrashTumble,
     CrashSlide,
+    CheerNear,
+    CheerFinish,
     /// Läuft als Schleife, sobald er geladen ist.
     Forest,
 }
 
 /// Dateien unter `content/sounds/`, erzeugt mit `tools/sounds/bake_sounds.py`.
-const FILES: [(Sound, &str); 6] = [
+const FILES: [(Sound, &str); 8] = [
     (Sound::LandingSoft, "landing_soft"),
     (Sound::LandingMedium, "landing_medium"),
     (Sound::LandingHard, "landing_hard"),
     (Sound::CrashTumble, "crash_tumble"),
     (Sound::CrashSlide, "crash_slide"),
+    (Sound::CheerNear, "cheer_near"),
+    (Sound::CheerFinish, "cheer_finish"),
     (Sound::Forest, "forest"),
 ];
 
@@ -124,6 +140,8 @@ struct Mix {
     gravel: f32,
     gravel_hz: f32,
     gravel_rate: f32,
+    /// Blendet den Jubel aus, sobald das Bike nicht mehr im Ziel ist.
+    crowd: f32,
     forest: f32,
     music: f32,
 }
@@ -165,6 +183,7 @@ fn mix(state: &BikeState, off_trail: f32, time: f32, set: &SoundSettings) -> Mix
         gravel: GRAVEL_LEVEL * (rolling * (1.0 - 0.6 * off_trail) + slide) * set.roll,
         gravel_hz: (1500.0 + 900.0 * v.min(1.6)) * (1.0 - 0.4 * off_trail),
         gravel_rate: 0.45 + 0.6 * v.min(1.8),
+        crowd: 0.0,
         forest: FOREST_LEVEL * set.forest,
         music: MUSIC_LEVEL * set.music,
     }
@@ -192,6 +211,9 @@ fn update(
         Screen::Riding | Screen::Result => view.state,
     };
     let mut mix = mix(&state, off_trail, time.elapsed_secs(), &settings);
+    if *screen != Screen::Title && cheering(&sim) > 0 {
+        mix.crowd = 1.0;
+    }
     match *screen {
         Screen::Title => mix.forest = 0.0,
         Screen::Paused => mix.music *= PAUSE_MUSIC,
@@ -274,6 +296,26 @@ fn crash_sound(reason: CrashReason) -> Sound {
         | CrashReason::Tipped
         | CrashReason::LeftTrail => Sound::CrashSlide,
     }
+}
+
+/// 1 kurz vor dem Ziel, 2 dahinter, sonst 0.
+fn cheering(sim: &SimState) -> usize {
+    let course = sim.0.course();
+    let close = course.finish.is_some() && sim.0.progress().0 > course.goal() - CHEER_FROM;
+    match sim.0.finished() {
+        Some(_) => 2,
+        None => usize::from(close),
+    }
+}
+
+/// Die Zuschauer jubeln, wenn das Bike auf das Ziel zufährt, und noch einmal an der Ziellinie.
+fn cheer(sim: Res<SimState>, settings: Res<SoundSettings>, mut last: Local<usize>) {
+    let stage = cheering(&sim);
+    if stage > *last {
+        let sound = [Sound::CheerNear, Sound::CheerFinish][stage - 1];
+        engine::play(sound, CHEER_LEVEL[stage - 1] * settings.effects, 1.0);
+    }
+    *last = stage;
 }
 
 /// Töne, die noch laden.
@@ -380,6 +422,7 @@ mod engine {
         gravel: Voice,
         /// Einzelne Töne in der Reihenfolge von `Sound`, `None`: nicht geladen.
         sounds: [Option<AudioBuffer>; Sound::Forest as usize],
+        crowd: GainNode,
         forest: GainNode,
         /// Lautstärke aller Stücke.
         music: GainNode,
@@ -462,7 +505,7 @@ mod engine {
         ENGINE.with_borrow(|slot| {
             if let Some(engine) = slot
                 && let Some(Some(buffer)) = engine.sounds.get(sound as usize)
-                && let Err(error) = engine.play(buffer, level, pitch)
+                && let Err(error) = engine.play(buffer, engine.output(sound), level, pitch)
             {
                 warn!("Kein Ton {sound:?}: {error:?}");
             }
@@ -573,6 +616,7 @@ mod engine {
                 gain.connect_with_audio_node(&master)?;
                 Ok(gain)
             };
+            let crowd = silent()?;
             let forest = silent()?;
             let music = silent()?;
             Ok(Self {
@@ -582,6 +626,7 @@ mod engine {
                 rumble,
                 gravel,
                 sounds,
+                crowd,
                 forest,
                 music,
                 song: None,
@@ -589,15 +634,28 @@ mod engine {
             })
         }
 
+        fn output(&self, sound: Sound) -> &GainNode {
+            match sound {
+                Sound::CheerNear | Sound::CheerFinish => &self.crowd,
+                _ => &self.master,
+            }
+        }
+
         /// Spielt einen Klang einmal ab, der Browser räumt danach selbst auf.
-        fn play(&self, buffer: &AudioBuffer, level: f32, pitch: f32) -> Result<(), JsValue> {
+        fn play(
+            &self,
+            buffer: &AudioBuffer,
+            target: &GainNode,
+            level: f32,
+            pitch: f32,
+        ) -> Result<(), JsValue> {
             let source = self.context.create_buffer_source()?;
             source.set_buffer(Some(buffer));
             source.playback_rate().set_value(pitch);
             let gain = self.context.create_gain()?;
             gain.gain().set_value(level);
             source.connect_with_audio_node(&gain)?;
-            gain.connect_with_audio_node(&self.master)?;
+            gain.connect_with_audio_node(target)?;
             source.start()
         }
 
@@ -650,6 +708,7 @@ mod engine {
             to(self.gravel.gain.gain(), m.gravel, FAST);
             to(self.gravel.filter.frequency(), m.gravel_hz, SLOW);
             to(self.gravel.source.playback_rate(), m.gravel_rate, SLOW);
+            to(self.crowd.gain(), m.crowd, SLOW);
             to(self.forest.gain(), m.forest, SLOW);
             to(self.music.gain(), m.music, SLOW);
         }

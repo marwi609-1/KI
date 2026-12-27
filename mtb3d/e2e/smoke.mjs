@@ -122,7 +122,8 @@ const has = (file) => existsSync(join(root, "assets", file));
 const music = has("music/title.mp3") && has("music/abschnitt1.mp3");
 const sounds = has("sounds/crash_tumble.mp3") && has("sounds/landing_soft.mp3") && has("sounds/forest.mp3");
 const isLanding = (seconds) => seconds > 0.4 && seconds < 0.7;
-const isCrash = (seconds) => seconds > 0.95;
+const isCrash = (seconds) => seconds > 0.95 && seconds < 2;
+const isCheer = (seconds) => seconds > 3;
 const allowed = (url) => url.endsWith("/title/title.webp") && !has("title/title.webp");
 const errors = [];
 const logs = [];
@@ -282,6 +283,14 @@ try {
     heardSounds = await played();
     // Je Sturz ein Ton und eine Vibration.
     expect(heardSounds.filter(isCrash).length === (sounds ? falls.length : 0), `${falls.length} Stürze klingen falsch: ${heardSounds}`);
+    // Jubel: kurz vor dem Ziel einmal und an der Ziellinie noch einmal.
+    await page.keyboard.press("Digit0");
+    await page.keyboard.press("F8");
+    levels.jubel = await listen(8_000);
+    await page.keyboard.press("F8");
+    heardSounds = await played();
+    console.log(`Töne am Ziel: ${heardSounds.map((d) => d.toFixed(2))}`);
+    expect(heardSounds.filter(isCheer).length === (sounds ? 2 : 0), `Jubel klingt falsch: ${heardSounds}`);
     // Musik: Am Start steht das Bike, zu hören ist nur das Stück. Jeder Trail hat ein eigenes.
     await page.keyboard.press("Enter");
     // Countdown: drei Schläge und ein langer Ton zum Start, noch ohne Musik.
