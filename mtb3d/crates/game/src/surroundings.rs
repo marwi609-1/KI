@@ -45,6 +45,7 @@ enum Content {
     Trail(usize),
     Hill(usize),
     Plants(Vec<usize>),
+    Roots(usize),
     Woods {
         trees: Vec<usize>,
         rocks: Vec<usize>,
@@ -106,6 +107,10 @@ fn divide(
     }
     for (i, mesh) in course.hill.iter().enumerate() {
         add(extent(mesh), DRAW_DISTANCE, Content::Hill(i));
+    }
+    for (i, field) in course.roots.iter().enumerate() {
+        let (center, range) = nature::root_extent(field);
+        add((center, 0.0), range, Content::Roots(i));
     }
     if variant.plants {
         for (center, radius, range, plants) in nature::plant_groups(course) {
@@ -199,6 +204,15 @@ fn follow_bike(
                     plants,
                     piece.center,
                     piece.range,
+                )]
+            }
+            Content::Roots(i) => {
+                let field = &course.roots[*i];
+                vec![nature::spawn_roots(
+                    &mut commands,
+                    &mut meshes,
+                    &models,
+                    field,
                 )]
             }
             Content::Woods { trees, rocks } => {

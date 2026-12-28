@@ -8,7 +8,8 @@ use crate::course::{
     Section, Tree, cross_section, forest_floor, smoothstep, split_rows, stations, trail_mesh,
 };
 use crate::finish::{self, RUN_OUT, with_run_out};
-use crate::schema::{ForestDesc, SectionDesc, TrailDesc, TrailPoint};
+use crate::roots::RootField;
+use crate::schema::{FeatureDesc, ForestDesc, SectionDesc, ShapeDesc, TrailDesc, TrailPoint};
 use crate::start;
 use crate::terrain::HeightGrid;
 
@@ -68,6 +69,7 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
         trees,
         rocks,
         plants,
+        roots: roots(desc, &rows),
         checkpoints: Vec::new(),
         sections: sections(desc, rows.last().map_or(0.0, |r| r.s) - RUN_OUT),
         jumps: desc
@@ -87,6 +89,28 @@ pub fn build(desc: &TrailDesc, terrain_png: &[u8]) -> Result<Course, Vec<String>
     };
     course.checkpoints = checkpoints(desc, &course);
     Ok(course)
+}
+
+fn roots(desc: &TrailDesc, rows: &[Row]) -> Vec<RootField> {
+    let grow = |f: &FeatureDesc| match f.shape {
+        ShapeDesc::Roots {
+            height,
+            length,
+            count,
+        } => {
+            let seed = desc.forest.seed;
+            Some(RootField::grow(
+                rows,
+                snap(f.s),
+                snap(length),
+                height,
+                count,
+                seed,
+            ))
+        }
+        _ => None,
+    };
+    desc.features.iter().filter_map(grow).collect()
 }
 
 /// Rundet auf das Raster der Stützstellen, damit Kanten genau auf einer Reihe liegen.
@@ -328,7 +352,9 @@ fn check(desc: &TrailDesc, rows: &[Row], terrain: &HeightGrid, errors: &mut Vec<
             .filter(|r| (f.s - 5.0..=end).contains(&r.s))
             .map(|r| r.curvature.abs())
             .fold(0.0, f32::max);
-        if bend > 1.0 / 30.0 {
+        // Über Wurzeln geht es auch in der Kurve.
+        let level = matches!(f.shape, ShapeDesc::Roots { .. });
+        if bend > 1.0 / 30.0 && !level {
             errors.push(format!(
                 "{}: liegt in einer Kurve mit {:.0} m Radius, nötig sind 30 m",
                 f.name,

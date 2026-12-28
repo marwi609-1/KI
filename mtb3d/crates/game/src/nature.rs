@@ -16,6 +16,7 @@ use bevy::light::NotShadowCaster;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
 use sim::track::course::{Course, Plant, PlantKind, Rock, Tree};
+use sim::track::roots::{Root, RootField};
 
 use crate::look::{TrailMaterial, trail_material};
 use crate::mips;
@@ -53,6 +54,13 @@ const PLANT_PIECE: f32 = 30.0;
 /// Je eine Hälfte der Pflanzen ist bis zu dieser Entfernung zu sehen, in Metern bis zur Mitte des
 /// Stücks. So wird das Gras nach hinten dünner, statt an einer Linie aufzuhören.
 const PLANT_RANGES: [f32; 2] = [50.0, 80.0];
+
+/// Wurzeln sind bis zu dieser Entfernung vom Rand ihres Felds zu sehen, in Metern.
+const ROOT_RANGE: f32 = 60.0;
+/// Ecken im Querschnitt einer Wurzel. Den Teil unter der Erde zeichnet niemand.
+const ROOT_SIDES: usize = 6;
+/// Lage der Rinde in der Textur: links, oben, Breite, Höhe (`BARK` in `bake_nature.py`).
+const BARK: [f32; 4] = [0.005, 0.76, 0.24, 0.23];
 
 /// Dateien, auf die der Ladebildschirm wartet.
 #[derive(Resource)]
@@ -232,6 +240,48 @@ impl Shape {
         self.indices.extend(model.indices.iter().map(|i| first + i));
     }
 
+    /// Hängt eine Wurzel an: ein Strang, der unten offen ist.
+    fn append_root(&mut self, root: &Root, origin: Vec3) {
+        let first = self.positions.len() as u32;
+        let at = |k: usize| Vec3::from_array(root.points[k].pos);
+        let last = root.points.len() - 1;
+        let mut along = root.look * 7.0;
+        for (k, point) in root.points.iter().enumerate() {
+            let (before, after) = (at(k.saturating_sub(1)), at((k + 1).min(last)));
+            along += before.distance(at(k));
+            let up = Vec3::from_array(point.up);
+            let side = (after - before).cross(up).normalize_or(Vec3::X);
+            let center = at(k) - origin + up * (point.height - point.radius);
+            // Die Rinde läuft in der Textur hin und her, damit keine Naht entsteht.
+            let v = 1.0 - (along * 0.7 % 2.0 - 1.0).abs();
+            for j in 0..ROOT_SIDES {
+                let part = j as f32 / (ROOT_SIDES - 1) as f32;
+                let angle = (part - 0.5) * 3.9;
+                // Breiter als hoch, wie von vielen Reifen plattgefahren.
+                let normal = side * angle.sin() + up * angle.cos();
+                let bulge = side * angle.sin() * 1.35 + up * angle.cos();
+                self.positions.push(center + bulge * point.radius);
+                self.normals.push(normal);
+                self.uvs.push([
+                    BARK[0] + BARK[2] * (0.35 * part + 0.6 * root.look),
+                    BARK[1] + BARK[3] * v,
+                ]);
+                // Oben blank gefahren, am Boden dunkel. Alpha 0,5 heißt Holz, siehe `trail.wesl`.
+                let light = 0.45 + (0.95 + 0.4 * root.look) * angle.cos().max(0.0);
+                self.colors
+                    .push([light * 1.1, light * 0.98, light * 0.86, 0.5]);
+            }
+        }
+        let sides = ROOT_SIDES as u32;
+        for k in 0..last as u32 {
+            for j in 0..sides - 1 {
+                let a = first + k * sides + j;
+                self.indices
+                    .extend([a, a + 1, a + sides + 1, a, a + sides + 1, a + sides]);
+            }
+        }
+    }
+
     fn into_mesh(self) -> Mesh {
         Mesh::new(
             PrimitiveTopology::TriangleList,
@@ -376,6 +426,34 @@ pub fn spawn_plants(
         MeshMaterial3d(models.plant_material.clone()),
         Transform::from_translation(center),
         VisibilityRange::abrupt(0.0, range),
+        NotShadowCaster,
+    );
+    commands.spawn(object).id()
+}
+
+/// Mitte und Sichtweite eines Wurzelfelds. Die Sichtweite zählt bis zur Mitte.
+pub fn root_extent(field: &RootField) -> (Vec2, f32) {
+    let [x, _, z] = field.center;
+    (Vec2::new(x, z), field.length * 0.5 + ROOT_RANGE)
+}
+
+/// Setzt ein Wurzelfeld als ein Netz in die Welt.
+pub fn spawn_roots(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    models: &NatureModels,
+    field: &RootField,
+) -> Entity {
+    let center = Vec3::from_array(field.center);
+    let mut shape = Shape::default();
+    for root in &field.roots {
+        shape.append_root(root, center);
+    }
+    let object = (
+        Mesh3d(meshes.add(shape.into_mesh())),
+        MeshMaterial3d(models.material.clone()),
+        Transform::from_translation(center),
+        VisibilityRange::abrupt(0.0, root_extent(field).1),
         NotShadowCaster,
     );
     commands.spawn(object).id()

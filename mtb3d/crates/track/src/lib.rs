@@ -5,6 +5,7 @@
 
 pub mod course;
 pub mod finish;
+pub mod roots;
 pub mod schema;
 pub mod start;
 pub mod terrain;

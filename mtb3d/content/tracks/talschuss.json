@@ -777,13 +777,13 @@
       }
     },
     {
-      "name": "Wurzeln 1",
+      "name": "Wurzelfeld 1",
       "s": 166.02,
       "shape": {
-        "type": "waves",
-        "height": 0.18,
-        "length": 7.0,
-        "count": 6
+        "type": "roots",
+        "height": 0.06,
+        "length": 42.0,
+        "count": 34
       }
     },
     {
@@ -796,13 +796,13 @@
       }
     },
     {
-      "name": "Wurzeln 2",
-      "s": 378.03,
+      "name": "Wurzelfeld 2",
+      "s": 370.03,
       "shape": {
-        "type": "waves",
-        "height": 0.2,
-        "length": 7.0,
-        "count": 5
+        "type": "roots",
+        "height": 0.07,
+        "length": 48.0,
+        "count": 42
       }
     },
     {
@@ -812,6 +812,16 @@
         "type": "drop",
         "height": 2.0,
         "ramp": 11.0
+      }
+    },
+    {
+      "name": "Wurzelfeld 3",
+      "s": 590.03,
+      "shape": {
+        "type": "roots",
+        "height": 0.07,
+        "length": 22.0,
+        "count": 18
       }
     },
     {

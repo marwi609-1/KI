@@ -37,7 +37,7 @@ Das Spiel prüft den Trail und zeigt oben rechts das Ergebnis: ob der Autopilot 
 | Steilhang | 1220 m | 19 %, stellenweise 42 % | 11 m | 3 m | drei Doubles, drei Drops, Table, Kuppen, Slalom |
 | Große Abfahrt | 3620 m | 18 %, stellenweise 35 % | 14 m | 3,2 bis 5 m | fünf Teile: Gipfelwiese, Flowkurven, Tannendickicht, Sprunglinie, Zielhang |
 | Luftlinie | 2550 m | 26 %, stellenweise 38 % | 12 m | 2,8 bis 4,6 m | sehr schwer: sieben Lücken bis 11 m, Tables bis 4 m Höhe, Klippen bis 3 m |
-| Talschuss | 1500 m | 26 %, stellenweise 41 % | 11 m | 2,9 bis 4,4 m | schwer: zwei Wurzelfelder, vier Felsstufen bis 2,4 m, zwei Lücken bis 8 m, drei Tables bis 3 m, Kuppen |
+| Talschuss | 1500 m | 26 %, stellenweise 41 % | 11 m | 2,9 bis 4,4 m | schwer: drei Wurzelfelder, vier Felsstufen bis 2,4 m, zwei Lücken bis 8 m, drei Tables bis 3 m, Kuppen |
 
 ## Gut zu wissen
 
@@ -47,6 +47,10 @@ Das Spiel prüft den Trail und zeigt oben rechts das Ergebnis: ob der Autopilot 
 - Nur waagerecht verschobene Punkte behalten ihre Höhe. Weit seitlich am Hang entsteht dadurch ein Einschnitt oder Damm, dann hilft **Punkte auf das Gelände legen**.
 - **Trailteile** (Name, Baumdichte, Wiese, Zwischenzeit) haben kein Bedienfeld. Sie stehen bei `pumptrack`, `abfahrt`, `luftlinie` und `talschuss` im Skript unter `parts` und in der JSON-Datei unter `sections`. Verschiebst du die Kurve stark, wandern die Grenzen nicht mit.
 - Damit eine Änderung für alle gilt, kommen beide Dateien nach `content/tracks/`. Die `.blend`-Datei bleibt lokal, sie wird nicht versioniert.
+
+## Wurzelfelder
+
+**Wurzeln** gibt es unter denselben Knöpfen wie die Schanzen. „Länge“ ist das ganze Feld (3 bis 60 m), „Anzahl“ die Zahl der Hauptwurzeln (höchstens 60), „Höhe“ höchstens 0,12 m. Gut fährt sich etwa eine Wurzel je Meter mit 0,06 bis 0,07 m. Verlauf und Verzweigung entstehen im Spiel, Blender zeigt nur Rippen. Als einziges Hindernis dürfen sie auch in Kurven liegen.
 
 ## Prüfen
 

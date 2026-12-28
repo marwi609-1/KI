@@ -115,6 +115,12 @@ pub enum ShapeDesc {
         length: f32,
         count: u32,
     },
+    /// Wurzelfeld: Höhe über dem Boden, Länge des Felds und Zahl der Wurzeln.
+    Roots {
+        height: f32,
+        length: f32,
+        count: u32,
+    },
 }
 
 impl ShapeDesc {
@@ -151,6 +157,9 @@ impl ShapeDesc {
                 length: snap(length),
                 height,
             },
+            Self::Roots { length, .. } => Feature::Roots {
+                length: snap(length),
+            },
         }
     }
 
@@ -182,6 +191,17 @@ impl ShapeDesc {
                 length,
                 count,
             } => (height, length * 0.5, vec![length, count as f32]),
+            Self::Roots {
+                height,
+                length,
+                count,
+            } => {
+                let fits = (0.02..=0.12).contains(&height)
+                    && (3.0..=60.0).contains(&length)
+                    && (1..=60).contains(&count);
+                return (!fits)
+                    .then_some("Wurzeln: 0,02 bis 0,12 m hoch, 3 bis 60 m lang, 1 bis 60 Stück");
+            }
         };
         if !(0.1..=4.0).contains(&height) {
             Some("Höhe muss zwischen 0,1 und 4 m liegen")

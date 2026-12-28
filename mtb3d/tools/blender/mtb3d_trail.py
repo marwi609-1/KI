@@ -136,6 +136,7 @@ SHAPES = {
     "double": ("Double", ("height", "ramp", "gap", "landing")),
     "drop": ("Drop", ("height", "ramp")),
     "waves": ("Wellen", ("height", "length", "count")),
+    "roots": ("Wurzeln", ("height", "length", "count")),
 }
 
 DEFAULTS = {
@@ -143,6 +144,8 @@ DEFAULTS = {
     "double": {"height": 1.4, "ramp": 7.0, "gap": 5.5, "landing": 13.0},
     "drop": {"height": 1.2, "ramp": 8.0},
     "waves": {"height": 0.8, "length": 12.0, "count": 3},
+    # Hier ist length das ganze Feld, nicht der Abstand.
+    "roots": {"height": 0.06, "length": 20.0, "count": 16},
 }
 
 
@@ -167,6 +170,10 @@ def shape_profile(kind, m):
         n = 8
         up = [(i / n, (i / n) ** 2 * (3 - 2 * i / n)) for i in range(n + 1)]
         return [(m["ramp"] * a, m["height"] * b) for a, b in up] + [(m["ramp"], 0.0)]
+    if kind == "roots":
+        gap = m["length"] / m["count"]
+        bumps = [(gap * (i + 0.5) + d, h) for i in range(int(m["count"])) for d, h in ((-0.1, 0.0), (0.0, m["height"]), (0.1, 0.0))]
+        return [(0.0, 0.0)] + bumps + [(m["length"], 0.0)]
     n = 12
     total = m["length"] * m["count"]
     steps = int(n * m["count"])
@@ -708,7 +715,7 @@ SCENES = {
                 "path": [
                     (104.0, 0.0, (42.0, "Startsprung", "table", {"height": 1.6, "ramp": 9.0, "top": 6.0, "landing": 16.0})),
                     (50.0, -55.0),
-                    (60.0, 0.0, (12.0, "Wurzeln 1", "waves", {"height": 0.18, "length": 7.0, "count": 6})),
+                    (60.0, 0.0, (12.0, "Wurzelfeld 1", "roots", {"height": 0.06, "length": 42.0, "count": 34})),
                     (44.0, 80.0),
                 ],
             },
@@ -721,12 +728,17 @@ SCENES = {
                 "path": [
                     (76.0, 0.0, (30.0, "Stufe 1", "drop", {"height": 1.6, "ramp": 10.0})),
                     (31.0, -95.0),
-                    (58.0, 0.0, (14.0, "Wurzeln 2", "waves", {"height": 0.2, "length": 7.0, "count": 5})),
+                    (58.0, 0.0, (6.0, "Wurzelfeld 2", "roots", {"height": 0.07, "length": 48.0, "count": 42})),
                     (29.0, 60.0),
                     (29.0, -60.0),
                     (76.0, 0.0, (30.0, "Stufe 2", "drop", {"height": 2.0, "ramp": 11.0})),
                     (32.0, 100.0),
-                    (70.0, 0.0, (28.0, "Stufe 3", "drop", {"height": 1.8, "ramp": 10.0})),
+                    (
+                        70.0,
+                        0.0,
+                        (2.0, "Wurzelfeld 3", "roots", {"height": 0.07, "length": 22.0, "count": 18}),
+                        (28.0, "Stufe 3", "drop", {"height": 1.8, "ramp": 10.0}),
+                    ),
                     (34.0, -80.0),
                 ],
             },
@@ -1008,13 +1020,13 @@ if bpy is not None:
             + [(key, label, "") for key, (label, _) in SHAPES.items()]
             + [("tree", "Baum", "")],
         )
-        height: measure("Höhe", 0.1, 4.0, "Höhe in Metern")
+        height: measure("Höhe", 0.02, 4.0, "Höhe in Metern, bei Wurzeln höchstens 0,12")
         ramp: measure("Rampe", 1.0, 30.0, "Länge der Absprungrampe, länger = flacher")
         top: measure("Plateau", 1.0, 40.0, "Länge zwischen Absprung und Landung")
         gap: measure("Lücke", 1.0, 40.0, "Länge zwischen Absprung und Landung")
         landing: measure("Landung", 2.0, 40.0, "Länge der Landerampe")
-        length: measure("Wellenlänge", 3.0, 40.0, "Abstand von Kuppe zu Kuppe")
-        count: IntProperty(name="Anzahl", min=1, max=20, update=measure_changed)
+        length: measure("Länge", 3.0, 60.0, "Wellen: Abstand von Kuppe zu Kuppe, Wurzeln: ganzes Feld")
+        count: IntProperty(name="Anzahl", min=1, max=60, update=measure_changed)
         tree_height: FloatProperty(name="Baumhöhe", default=9.0, min=2.0, max=30.0)
 
     class MTB3D_Scene(bpy.types.PropertyGroup):

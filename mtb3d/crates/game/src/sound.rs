@@ -10,6 +10,7 @@
 //! laden einmal, sobald das Spiel bereit ist.
 
 use bevy::prelude::*;
+use sim::track::course::Feature;
 use sim::{BikeState, CrashReason};
 
 use crate::menu::Screen;
@@ -84,6 +85,8 @@ const MASTER_LEVEL: f32 = 0.25;
 const WIND_LEVEL: f32 = 0.045;
 const RUMBLE_LEVEL: f32 = 0.99;
 const GRAVEL_LEVEL: f32 = 0.66;
+/// So viel lauter rumpelt es über Wurzeln.
+const ROOT_RUMBLE: f32 = 1.8;
 const FREEWHEEL_LEVEL: f32 = 2.0;
 /// 18 Rasten im Freilauf auf 2,3 m Radumfang. Mehr Rasten würden bei hohem Tempo surren.
 const CLICKS_PER_METER: f32 = 7.8;
@@ -212,6 +215,14 @@ fn mix(state: &BikeState, off_trail: f32, time: f32, set: &SoundSettings) -> Mix
     }
 }
 
+/// Ob das Bike gerade über ein Wurzelfeld fährt.
+fn on_roots(sim: &SimState) -> bool {
+    let s = sim.0.progress().0;
+    sim.0.course().jumps.iter().any(|jump| {
+        matches!(jump.feature, Feature::Roots { length } if (0.0..length).contains(&(s - jump.s)))
+    })
+}
+
 /// Tempo des Hinterrads am Umfang in m/s. In der Luft dreht es sich weiter, bis jemand bremst.
 fn spin_wheel(wheel: f32, state: &BikeState, brake: f32, dt: f32) -> f32 {
     // Im Zieldrift blockiert das Rad, nach einem Sturz läuft es aus.
@@ -261,6 +272,9 @@ fn update(
         Screen::Riding | Screen::Result => view.state,
     };
     let mut mix = mix(&state, off_trail, time.elapsed_secs(), &settings);
+    if on_roots(&sim) {
+        mix.rumble *= ROOT_RUMBLE;
+    }
     if *screen != Screen::Title && cheering(&sim) > 0 {
         mix.crowd = 1.0;
     }

@@ -282,6 +282,52 @@ fn talschuss_ist_schnell_und_fahrbar() {
     assert_no_tree_on_track(&course);
 }
 
+/// Wurzeln sind zu spüren, werfen aber niemanden ab und kosten nur etwas Tempo.
+#[test]
+fn wurzelfelder_ruetteln_ohne_sturz() {
+    let course = trail!("talschuss");
+    assert_eq!(course.roots.len(), 3);
+    let mut smooth = course.clone();
+    smooth.roots.clear();
+    let fields: Vec<_> = course
+        .jumps
+        .iter()
+        .filter(|j| matches!(j.feature, track::course::Feature::Roots { .. }))
+        .map(|j| (j.s, j.s + j.feature.length()))
+        .collect();
+    assert_eq!(fields.len(), 3);
+    // Stärkster Stoß in m/s² und Tempo am Ende.
+    let cross = |course: &Course, (from, to): (f32, f32), speed: f32| {
+        let mut sim = Sim::new(course.clone(), BikeSpec::default());
+        sim.start_at(from - 4.0, speed);
+        let pilot = Autopilot {
+            max_speed: speed,
+            ..Default::default()
+        };
+        let (mut hardest, mut last) = (0.0f32, sim.velocity()[1]);
+        while sim.progress().0 < to {
+            let input = pilot.drive(&sim);
+            sim.step(&input);
+            assert_eq!(sim.state().crash, None, "bei {:.0} m", sim.progress().0);
+            assert!(sim.tick() < 3000, "bleibt an einer Wurzel hängen");
+            let now = sim.velocity()[1];
+            if sim.progress().0 > from {
+                hardest = hardest.max((now - last).abs() * TICK_HZ as f32);
+            }
+            last = now;
+        }
+        (hardest, sim.state().speed)
+    };
+    for field in fields {
+        for speed in [2.5, 6.0, 10.0, 14.0, 18.0] {
+            let (jolt, end) = cross(&course, field, speed);
+            let (calm, free) = cross(&smooth, field, speed);
+            assert!(jolt > 6.0 && jolt > 3.0 * calm, "{jolt} statt {calm} m/s²");
+            assert!(end > 0.85 * free, "{end} statt {free} m/s");
+        }
+    }
+}
+
 #[test]
 fn pumptrack_belohnt_pumpen_und_verzeiht_alles() {
     let course = trail!("pumptrack");

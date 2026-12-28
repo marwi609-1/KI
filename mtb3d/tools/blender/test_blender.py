@@ -29,7 +29,7 @@ def main():
     addon.register()
     scene = bpy.context.scene
     start = time.time()
-    assert bpy.ops.mtb3d.start_scene() == {"FINISHED"}
+    assert bpy.ops.mtb3d.start_scene(track="abschnitt1") == {"FINISHED"}
     print(f"Startszene: {time.time() - start:.1f} s")
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -80,6 +80,9 @@ def main():
         assert bpy.ops.mtb3d.add_jump(kind="waves") == {"FINISHED"}
         assert bpy.ops.mtb3d.check() == {"FINISHED"}
         assert "Wellen.001" in scene.mtb3d.report
+        assert bpy.ops.mtb3d.add_jump(kind="roots") == {"FINISHED"}
+        assert bpy.ops.mtb3d.check() == {"FINISHED"}
+        assert "Wurzeln" in scene.mtb3d.report
 
         # Punkte auf das Gelände legen.
         points[7].co.z += 30.0

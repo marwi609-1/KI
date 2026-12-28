@@ -201,6 +201,12 @@ impl Sim {
                 ColliderBuilder::cylinder(rock.size * 0.28, rock.size * 0.36).friction(0.4),
             );
         }
+        for field in course.roots.iter().filter(|f| !f.indices.is_empty()) {
+            let vertices = field.bumps.iter().copied().map(Vector::from_array);
+            let bumps = ColliderBuilder::trimesh(vertices.collect(), field.indices.clone())
+                .expect("Netz ist nicht leer");
+            world.insert(RigidBodyBuilder::fixed(), bumps.friction(0.4));
+        }
         if let Some(finish) = &course.finish {
             insert_finish(&mut world, finish);
         }

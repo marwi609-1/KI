@@ -8,6 +8,7 @@
 use std::f32::consts::{PI, TAU};
 
 use crate::finish::Finish;
+use crate::roots::RootField;
 use crate::start::Start;
 use crate::terrain::HeightGrid;
 
@@ -31,6 +32,10 @@ pub enum Feature {
     Waves {
         length: f32,
         height: f32,
+    },
+    /// Wurzelfeld, der Boden darunter bleibt glatt. Siehe `roots.rs`.
+    Roots {
+        length: f32,
     },
     /// Tisch: Absprung, Plateau, Landung.
     Table {
@@ -200,6 +205,7 @@ pub struct Course {
     pub trees: Vec<Tree>,
     pub rocks: Vec<Rock>,
     pub plants: Vec<Plant>,
+    pub roots: Vec<RootField>,
     pub checkpoints: Vec<Checkpoint>,
     /// Teile des Trails, der erste beginnt am Start. An jedem weiteren gibt es eine Zwischenzeit.
     pub sections: Vec<Section>,
@@ -283,7 +289,7 @@ impl Feature {
             }
         };
         match self {
-            Self::Flat => 0.0,
+            Self::Flat | Self::Roots { .. } => 0.0,
             Self::Waves { length, height } => {
                 let count = (segment / length).floor();
                 if x < count * length {
@@ -336,7 +342,7 @@ impl Feature {
     pub fn length(self) -> f32 {
         match self {
             Self::Flat | Self::Drop { .. } => 0.0,
-            Self::Waves { length, .. } => length,
+            Self::Waves { length, .. } | Self::Roots { length } => length,
             Self::Table {
                 ramp, top, landing, ..
             } => ramp + top + landing,
@@ -767,6 +773,7 @@ impl Course {
             trees: plant_trees(&rows, segments),
             rocks: Vec::new(),
             plants: Vec::new(),
+            roots: Vec::new(),
             sections: Vec::new(),
             checkpoints: Vec::new(),
             terrain: None,
