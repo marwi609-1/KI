@@ -1,0 +1,42 @@
+{
+ "id": "./",
+ "name": "Blubberriff",
+ "short_name": "Blubberriff",
+ "description": "Unterwasser-Jump'n'Run mit Schildkröte Momo",
+ "lang": "de",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#35c6cf",
+ "theme_color": "#8cf0dc",
+ "categories": [
+  "games",
+  "kids"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

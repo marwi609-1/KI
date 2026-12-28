@@ -1,0 +1,5 @@
+# Arbeits- und Ausgabedateien
+*.log
+.DS_Store
+__pycache__/
+screenshots/
