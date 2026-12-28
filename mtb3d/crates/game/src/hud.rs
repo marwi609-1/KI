@@ -26,6 +26,7 @@ impl Plugin for HudPlugin {
                 mark_sections.run_if(resource_changed::<CourseRevision>),
                 update_progress,
                 update_help,
+                choose_help,
                 update_countdown,
                 update_message,
                 fade,
@@ -78,6 +79,10 @@ const HELP: &str = "W Treten · S Bremsen · A/D Lenken, in der Luft drehen\n\
      Pfeil hoch/runter = Gewicht vor/zurück, in der Luft nicken\n\
      E in der Luft = Backflip, braucht einen großen Sprung · dabei Y = No-Hander\n\
      R letzter Checkpoint · Enter Neustart · Esc Pause · M Ton aus/an";
+const HELP_PAD: &str = "Trigger rechts Treten · Trigger links Bremsen · linker Stick Lenken und Gewicht\n\
+     Unterer Knopf halten = tief gehen, loslassen = springen oder pumpen\n\
+     Rechter Knopf in der Luft = Backflip, braucht einen großen Sprung · noch einmal = No-Hander\n\
+     Oberer Knopf letzter Checkpoint · Start Pause";
 const HELP_DEV: &str = "\n1–8 zu einem Checkpoint springen · F4 zum nächsten · 0 vor das Ziel · 9 nächste Strecke\n\
      F2 Regler · F6 Messfahrt · F8 Autopilot\n\
      Trail aus Blender: JSON und PNG zusammen ins Fenster ziehen";
@@ -230,11 +235,31 @@ fn spawn_hud(mut commands: Commands) {
                 n.left = px(12);
             }),
         ))
-        .insert(Text::new(if cfg!(feature = "dev") {
-            format!("{HELP}{HELP_DEV}")
-        } else {
-            HELP.to_string()
-        }));
+        .insert(Text::new(help(false)));
+}
+
+fn help(pad: bool) -> String {
+    let keys = if pad { HELP_PAD } else { HELP };
+    if cfg!(feature = "dev") {
+        format!("{keys}{HELP_DEV}")
+    } else {
+        keys.to_string()
+    }
+}
+
+/// Mit Controller nennt die Hilfe dessen Knöpfe.
+fn choose_help(
+    gamepads: Query<(), With<Gamepad>>,
+    mut shown: Local<bool>,
+    mut text: Query<&mut Text, With<HelpText>>,
+) {
+    let pad = !gamepads.is_empty();
+    if pad != *shown {
+        *shown = pad;
+        for mut t in &mut text {
+            t.0 = help(pad);
+        }
+    }
 }
 
 fn update_speed(view: Res<BikeView>, mut text: Query<&mut Text, With<SpeedText>>) {
@@ -477,11 +502,12 @@ fn update_status(
     let checkpoint = sim.0.checkpoint();
     let name = &course.checkpoints[checkpoint].name;
     let along = sim.0.progress().0;
-    let pad = if gamepads.is_empty() {
-        ""
-    } else {
-        " · Gamepad erkannt"
-    };
+    // Die Namen der gedrückten Knöpfe zeigen, wie Browser und Gerät den Controller belegen.
+    let mut pad = String::new();
+    for gamepad in &gamepads {
+        let pressed: Vec<_> = gamepad.get_pressed().map(|b| format!("{b:?}")).collect();
+        pad += &format!(" · Gamepad {}", pressed.join(" "));
+    }
     for mut t in &mut text {
         t.0 = format!(
             "{:.0} FPS{pad}\n{} · {along:.0} m · Checkpoint {}: {name}\n{}",

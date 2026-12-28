@@ -48,6 +48,7 @@ Prüfen (Playwright muss über `NODE_PATH` auffindbar sein):
 node e2e/smoke.mjs                         # lädt dist/, fährt, meldet Konsolenfehler
 node e2e/size-check.mjs                    # Größenbudgets aus PLAN.md
 node e2e/race.mjs dist-test 1              # Autopilot fährt Trail 1 auf Zeit: Pause, Ergebnis, Bestzeit (5 = Große Abfahrt, 5 Minuten; 6 = Luftlinie, 3 Minuten; 7 = Talschuss, 2 Minuten)
+node e2e/ipad.mjs dist-test                # stellt das iPad mit Controller nach: Tippen, Ton, Auswahl, Pause
 ```
 
 Test-Link (Release-Optimierung mit Entwicklerwerkzeugen, relative Pfade):
@@ -79,6 +80,7 @@ Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als pr
 | Pause, von dort weiter, neu starten oder zur Trailauswahl | Esc oder P | Start oder Select |
 | In der Trailauswahl | Pfeiltasten und Enter, 1 bis 7 oder Mausklick | Stick oder Steuerkreuz, jede andere Taste außer Select startet |
 | Ton aus und an | M | – |
+| Knöpfe neu belegen | – | im Titelbild auf „Controller einrichten“ tippen oder klicken |
 | Zu einem Checkpoint springen (nur `dev`) | 1 bis 8, F4 zum nächsten, 0 kurz vor das Ziel | – |
 | Nächste Strecke (nur `dev`): Pumptrack, Abschnitt 1, Flowtrail, Steilhang, Große Abfahrt, Luftlinie, Talschuss, Testhang | 9 | – |
 | Trail aus Blender laden (nur `dev`) | JSON und PNG ins Fenster ziehen | – |

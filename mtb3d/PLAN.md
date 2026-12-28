@@ -12,7 +12,7 @@ Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, 
 |---|---|
 | Name | **Peer's Bike Simulator**. Interne Kennung und Ordner bleiben `mtb3d` |
 | Kamera | **Ego.** Sichtbar sind Lenker, Hände und Vorderrad. Verfolgerkamera nur als Dev-Ansicht |
-| Plattform | Desktop-Browser. **Tastatur ist die Hauptsteuerung** (Marcos Vorgabe). Gamepad wird unterstützt, mit Joy-Con getestet. Kein Mobil |
+| Plattform | Desktop-Browser. **Tastatur ist die Hauptsteuerung** (Marcos Vorgabe). Gamepad wird unterstützt, mit Joy-Con getestet. Dazu iPad mit Controller, zurzeit im Test (Wunsch Marco, 28.12.2026). Kein Smartphone, keine Touch-Steuerung |
 | Stack | Wie `trucks`: Rust 1.97.1, Bevy 0.20.1, Rapier 0.36.1, wasm-bindgen 0.2.130, Trunk, WebGL2 |
 | Umfang | **Ein Trail, typische Fahrzeit ca. 5 Minuten**, Zeitfahren, Bestzeit lokal im Browser |
 | Traillänge | ca. 3 km bei rund 10 m/s im Schnitt, ca. 330 m Höhenunterschied (11 % Gefälle im Mittel). Startwerte, das echte Durchschnittstempo steht nach Phase 1 fest |
@@ -533,7 +533,19 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   | Flowtrail | 39,1 und 39,5 | 39,2 und 40,0 | 50,5 und 50,0 ms | 49,5 und 49,2 ms |
   | Steilhang | 44,0 und 43,6 | 43,5 und 43,4 | 40,0 und 44,8 ms | 29,4 und 30,1 ms |
 - [x] **Ladebalken** (27.12.2026): Download bis 60 %, Dateien und Strecken bis 85 %, danach läuft er langsam weiter, während die Grafik vorbereitet wird. Für diesen letzten Teil gibt es keinen echten Messwert. Trunk trägt die Größe des WASM-Moduls vor der Optimierung ein, `tools/wasm-size.sh` korrigiert sie nach dem Bau.
-- [ ] Hinweis auf Touch-Geräten, letzte Optimierung.
+- **iPad mit Joy-Con** (Wunsch Marco, 28.12.2026, später als PWA vom eigenen Server). Gerät: iPad mit M1.
+  - [x] Testfassung: Die Sperre für Touch-Geräte ist weg. Der erste Tipp gibt den Ton frei (Safari erlaubt ihn erst beim `click`), ein Tipp auf das Bild oder ein verlorener Controller hält die Fahrt an. Die Auswahl sagt, ob ein Controller verbunden ist, die Hilfe am Start nennt dessen Knöpfe. Lädt der Browser die Seite während der Fahrt neu, steht das danach im Titelbild. Der Dev-Build zeigt die gedrückten Knöpfe.
+  - [x] Nachgestellt in Chromium mit Touch und simuliertem Controller (`e2e/ipad.mjs`). Safari selbst ist auf dem Homeserver nicht prüfbar.
+  - **Rückmeldung Marco, Runde 1:** Bildrate ok. A meldet South, B East, X West, Y North, und ZR öffnet das Menü.
+  - [x] Safari ordnet Knöpfe nach dem Buchstaben statt nach der Lage. Bei Nintendo-Controllern dreht die Seite das zurück. Warum ZR das Menü öffnet, erklärt Safaris Quelltext nicht, deshalb gibt es im Titelbild „Controller einrichten“: für jede Funktion einen Knopf drücken, die Belegung bleibt auf dem Gerät gespeichert.
+  - **Runde 2:** ZR kommt richtig als 7 an, ZL als 6, B wird beim Einrichten nicht erkannt.
+  - [x] Tasten, Tipper und Fokuswechsel direkt nach einem Knopfdruck zählen auf Touch-Geräten nicht, kurze Aussetzer des Controllers auch nicht. Ob das die Ursache war, zeigt erst das iPad. Funktionen lassen sich beim Einrichten überspringen.
+  - **Runde 3:** Beim Druck auf ZR verliert die Seite den Fokus („Fokus weg“), und das löste die Pause aus.
+  - [x] Auf Touch-Geräten hält ein Fokusverlust die Fahrt nicht mehr an, nur noch eine verdeckte Seite. Das Spiel holt den Fokus zurück.
+  - **Runde 4:** In Safari bleibt der Fokus weg und das Spiel bekommt den Controller nicht zurück, unabhängig vom Code. **Vom Home-Bildschirm als Web-App gestartet, klappt es.** Der Weg am iPad ist also die PWA.
+  - [ ] Vor der Veröffentlichung die Zeile „Zuletzt: …“ in Pause und Einrichten entfernen (nur zur Fehlersuche).
+  - [ ] Danach: Manifest, Symbole, Service Worker, Server mit HTTPS und Komprimierung.
+- [ ] Letzte Optimierung.
 - **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.
 
 ## 8. Risiken

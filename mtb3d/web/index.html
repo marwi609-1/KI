@@ -2,9 +2,9 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Peer's Bike Simulator</title>
-    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren auf Zeit mit Tastatur oder Gamepad auf sieben Trails mit Starthütte, Sprüngen, Backflip, einem Pumptrack zum Aufwärmen, Wald, Musik und Zieleinlauf mit Zuschauern, der längste dauert rund fünf Minuten. Dazu Titelbild mit Trailauswahl, Zwischenzeiten, Bestzeiten, Pause und eine Messfahrt für die Bildrate." />
+    <meta name="claude:search" content="Testversion eines Mountainbike-Downhill-Spiels in 3D aus der Ego-Perspektive. Fahren auf Zeit mit Tastatur oder Gamepad, zum Testen auch auf dem iPad mit Controller, auf sieben Trails mit Starthütte, Sprüngen, Backflip, einem Pumptrack zum Aufwärmen, Wald, Musik und Zieleinlauf mit Zuschauern, der längste dauert rund fünf Minuten. Dazu Titelbild mit Trailauswahl, Zwischenzeiten, Bestzeiten, Pause und eine Messfahrt für die Bildrate." />
     <script>
       // Hochauflösende Bildschirme: höchstens so viele Bildpunkte rechnen wie bei 2560 × 1440,
       // den Rest skaliert der Browser. winit liest die Auflösung aus `devicePixelRatio`, außer
@@ -25,9 +25,11 @@
     <link data-trunk rel="rust" href="../crates/game/Cargo.toml" data-bin="game" data-wasm-opt="z" data-initializer="initializer.js" />
     <link data-trunk rel="copy-dir" href="../content" data-target-path="assets" />
     <style>
+      /* Auf dem iPad darf Tippen und Wischen weder zoomen noch Text markieren. */
+      html { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       html, body { margin: 0; height: 100%; background: #2c3329; overflow: hidden; }
       canvas#game { width: 100%; height: 100%; display: block; outline: none; }
-      #title, #menu, #touch-hint { position: fixed; inset: 0; color: #fff; font: 600 20px system-ui, sans-serif; }
+      #title, #menu { position: fixed; inset: 0; color: #fff; font: 600 20px system-ui, sans-serif; }
       #title { background: #1d2735; transition: opacity 0.5s; user-select: none; cursor: default; }
       #title.gone { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
       #title img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 20%; }
@@ -91,9 +93,19 @@
       #menu .slower { color: #ffb08a; }
       #menu nav { display: grid; gap: 10px; margin-top: 18px; }
       #menu small { font-size: 14px; font-weight: 400; }
+      /* Knöpfe des Controllers zuordnen, nur zu sehen, wenn einer verbunden ist. */
+      #setup-open { display: none; position: absolute; right: 4%; bottom: 4%; padding: 12px 18px; border: 0; border-radius: 10px; background: #0f1722d0; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+      #title.pad[data-state="menu"] #setup-open { display: block; }
+      #setup { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; background: #0f1722e0; color: #fff; font: 400 18px system-ui, sans-serif; }
+      #setup.open { display: flex; }
+      #setup > div { width: min(520px, 89%); max-height: 94%; overflow: auto; }
+      #setup h2 { margin: 0 0 6px; font-size: 30px; }
+      #setup ul { margin: 16px 0; padding: 0; list-style: none; }
+      #setup li { padding: 7px 0; border-top: 1px solid #ffffff2e; }
+      #setup li b { float: right; }
+      #setup small { display: block; min-height: 1.4em; font-size: 14px; overflow-wrap: anywhere; }
+      #setup button { margin: 14px 8px 0 0; padding: 12px 18px; border: 0; border-radius: 10px; background: #f0872a; color: #1a1206; font: inherit; font-weight: 600; cursor: pointer; }
       #title.starting button:not([aria-current="true"]) { opacity: 0.4; }
-      #touch-hint { display: none; align-items: center; justify-content: center; padding: 2rem; text-align: center; background: #1d2735; }
-      @media (hover: none) and (pointer: coarse) { #touch-hint { display: flex; } }
     </style>
   </head>
   <body>
@@ -113,9 +125,23 @@
           <button data-track="abfahrt"><b></b>Große Abfahrt<small>3,6 km · der ganze Berg, rund 5 Minuten</small></button>
           <button data-track="luftlinie"><b></b>Luftlinie<small>2,5 km · sehr schwer, große Schanzen</small></button>
           <button data-track="talschuss"><b></b>Talschuss<small>1,5 km · schwer, schnelle Rennabfahrt</small></button>
-          <small>Pfeiltasten und Enter, 1 bis 7 oder Mausklick · M Ton aus/an</small>
+          <small class="keys">Pfeiltasten und Enter, 1 bis 7 oder Mausklick · M Ton aus/an</small>
         </div>
         <p class="error" role="alert"></p>
+      </div>
+      <button id="setup-open">Controller einrichten</button>
+    </div>
+    <div id="setup" role="dialog" aria-labelledby="setup-title">
+      <div>
+        <h2 id="setup-title"></h2>
+        <span class="text"></span>
+        <ul></ul>
+        <small></small>
+        <small class="trace"></small>
+        <button data-setup="skip">Überspringen</button>
+        <button data-setup="close"></button>
+        <button data-setup="restart">Von vorn</button>
+        <button data-setup="reset">Standardbelegung</button>
       </div>
     </div>
     <!-- Pause und Ergebnis, siehe `crates/game/src/menu.rs`. -->
@@ -129,12 +155,11 @@
         <nav></nav>
       </div>
     </div>
-    <div id="touch-hint">Bitte am Desktop mit Tastatur oder Gamepad spielen.</div>
     <script>
       const title = document.getElementById("title");
       const menu = document.getElementById("menu");
       const canvas = document.getElementById("game");
-      const tracks = [...title.querySelectorAll("button")];
+      const tracks = [...title.querySelectorAll("button[data-track]")];
       let shown = "title"; // Was über dem Spiel liegt: title, pause, result oder nichts ("").
       let buttons = tracks; // Knöpfe, die gerade bedient werden.
       let selected = 0;
@@ -142,6 +167,107 @@
       let padBefore = ""; // Letzte Gamepad-Eingabe, damit jeder Druck nur einmal zählt.
       let deafUntil = 0; // Bis dahin zählen Tasten nicht: Im Ziel tritt noch jemand in die Pedale.
       let touched = false; // Gab es schon eine Eingabe? Vorher erlaubt der Browser keinen Ton.
+
+      // Belegung des Controllers. Menüs und Spiel lesen ihn beide über `navigator.getGamepads`,
+      // deshalb wird hier umgestellt. Nummern wie in der „Standard“-Belegung des Browsers.
+      const ROLES = [
+        [7, "Treten"], [6, "Bremsen"], [0, "Springen und pumpen"],
+        [1, "Backflip"], [3, "Letzter Checkpoint"], [9, "Pause"],
+      ];
+      const PAD_KEY = "mtb3d.pad";
+      const rawPads = navigator.getGamepads?.bind(navigator) ?? (() => []);
+      let learned = {}; // Nummer der Funktion → { id: Controller, button: gemeldeter Knopf }
+      try {
+        const saved = JSON.parse(localStorage.getItem(PAD_KEY) ?? "{}");
+        for (const [role] of ROLES) {
+          const { id, button } = saved?.[role] ?? {};
+          if (typeof id === "string" && Number.isInteger(button)) learned[role] = { id, button };
+        }
+      } catch { /* dann gilt die Standardbelegung */ }
+      const isDown = (b) => b.pressed || b.value > 0.5;
+      // Safari ordnet nach dem Buchstaben auf dem Knopf, bei Nintendo sind A/B und X/Y dadurch
+      // vertauscht. Seine Kennungen enden auf „Gamepad“, die anderer Browser nicht.
+      const lettersSwapped = (id) => /joy-?con|pro controller|nintendo|switch/i.test(id) && /Gamepad$/.test(id);
+      const SWAP = [1, 0, 3, 2];
+      const remap = (pad) => {
+        if (!pad) return pad;
+        const own = Object.values(learned).filter((l) => l.id === pad.id).map((l) => l.button);
+        const swap = lettersSwapped(pad.id);
+        if (!own.length && !swap && pad.mapping === "standard") return pad;
+        const idle = { pressed: false, touched: false, value: 0 };
+        const buttons = Array.from({ length: 17 }, (_, i) => {
+          const l = own.length ? learned[i] : undefined;
+          if (l) return (l.id === pad.id && pad.buttons[l.button]) || idle;
+          const from = swap ? SWAP[i] ?? i : i;
+          return (!own.includes(from) && pad.buttons[from]) || idle;
+        });
+        const { id, index, connected, axes, timestamp, vibrationActuator, hapticActuators } = pad;
+        return { id, index, connected, axes, timestamp, vibrationActuator, hapticActuators, buttons, mapping: "standard" };
+      };
+      navigator.getGamepads = () => Array.from(rawPads(), remap);
+
+      // Touch-Gerät ohne Maus, also das iPad. Gefahren wird dort mit Controller.
+      const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
+      const pads = () => [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
+      const pressedRaw = () => [...rawPads()].filter(Boolean).flatMap((pad) =>
+        [...pad.buttons].flatMap((b, button) => (isDown(b) ? [{ id: pad.id, button, key: `${button} ${pad.id}` }] : [])));
+      // Das iPad kann zu einem Knopfdruck am Controller noch anderes schicken: Tasten, Tipper oder
+      // einen Fokuswechsel. Was kurz nach einem neuen Druck kommt, zählt dort nicht. Die letzten
+      // Eingaben stehen zur Fehlersuche in der Pause und beim Einrichten.
+      const trace = [];
+      const note = (text) => {
+        if (!touch) return;
+        trace.push(text);
+        if (trace.length > 10) trace.shift();
+      };
+      let heldKeys = new Set();
+      let lastPress = -1000;
+      const watchPads = () => {
+        const now = pressedRaw();
+        for (const p of now) {
+          if (heldKeys.has(p.key)) continue;
+          lastPress = performance.now();
+          note(`Knopf ${p.button}`);
+        }
+        heldKeys = new Set(now.map((p) => p.key));
+      };
+      const fromPad = () => {
+        if (!touch) return false;
+        watchPads();
+        return performance.now() - lastPress < 250;
+      };
+      if (touch) {
+        for (const type of ["keydown", "keyup", "pointerdown", "pointerup", "click"]) {
+          addEventListener(type, (e) => {
+            const echo = fromPad();
+            note(`${type} ${e.code ?? e.pointerType ?? ""}${echo ? " (ignoriert)" : ""}`);
+            if (!echo) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }, true);
+        }
+      }
+
+      // Reicht der Speicher nicht, lädt Safari die Seite mitten in der Fahrt neu. Dann bleibt
+      // dieser Merker stehen.
+      const remember = (riding) => {
+        try {
+          if (riding) sessionStorage.setItem("mtb3d.riding", "1");
+          else sessionStorage.removeItem("mtb3d.riding");
+        } catch { /* ohne Speicher keine Meldung */ }
+      };
+      let reloaded = false;
+      try {
+        reloaded = sessionStorage.getItem("mtb3d.riding") === "1";
+      } catch { /* wie oben */ }
+      remember(false);
+      addEventListener("pagehide", () => remember(false));
+      if (touch) {
+        const press = title.querySelector(".press");
+        press.textContent = "Einmal auf den Bildschirm tippen";
+        if (reloaded) press.textContent += " (Der Browser hat das Spiel während der Fahrt neu geladen)";
+      }
+      if (reloaded) console.warn("mtb3d: während der Fahrt neu geladen");
 
       const tell = (detail) => dispatchEvent(new CustomEvent("mtb3d-command", { detail }));
       const select = (i) => {
@@ -174,6 +300,7 @@
       // Öffnet Pause oder Ergebnis. Texte kommen aus dem Trail, deshalb nur als Text einsetzen.
       const openMenu = (kind, { heading, time = "", compare = "", hint = "", rows = [], commands }) => {
         shown = kind;
+        remember(false);
         menu.dataset.kind = kind;
         menu.querySelector("h2").textContent = heading;
         menu.querySelector(".time").textContent = time;
@@ -201,9 +328,75 @@
       };
       const closeMenu = () => delete menu.dataset.kind;
 
+      // Controller einrichten: der Reihe nach für jede Funktion einen Knopf drücken.
+      const setup = document.getElementById("setup");
+      const setupButton = (name) => setup.querySelector(`[data-setup="${name}"]`);
+      let step = 0;
+      let choice = {};
+      let downBefore = new Set();
+      const drawSetup = (message = "") => {
+        const done = step === ROLES.length;
+        setup.querySelector("h2").textContent = done ? "Controller ist eingerichtet" : `Knopf für: ${ROLES[step][1]}`;
+        setup.querySelector(".text").textContent = done
+          ? "Gelenkt wird mit dem linken Stick."
+          : "Drücke jetzt den Knopf, den du dafür nehmen willst. Passiert nichts, nimm einen anderen oder überspringe die Funktion.";
+        setup.querySelector("ul").replaceChildren(...ROLES.slice(0, step).filter(([role]) => choice[role]).map(([role, label]) => {
+          const row = document.createElement("li");
+          row.append(Object.assign(document.createElement("b"), { textContent: `Knopf ${choice[role].button}` }), label);
+          return row;
+        }));
+        const ids = [...rawPads()].filter(Boolean).map((p) => `${p.id} (${p.mapping || "ohne Standard"}, ${p.buttons.length} Knöpfe)`);
+        setup.querySelector("small").textContent = message || ids.join(" · ") || "Kein Controller verbunden";
+        setupButton("skip").hidden = done;
+        setupButton("close").textContent = done ? "Fertig" : "Abbrechen";
+      };
+      const beginSetup = () => {
+        shown = "setup";
+        step = 0;
+        choice = {};
+        downBefore = new Set(pressedRaw().map((p) => p.key));
+        setup.classList.add("open");
+        drawSetup();
+      };
+      const saveSetup = (map) => {
+        learned = map;
+        try {
+          localStorage.setItem(PAD_KEY, JSON.stringify(map));
+        } catch { /* gilt dann bis zum Neuladen */ }
+      };
+      const closeSetup = () => {
+        setup.classList.remove("open");
+        shown = "title";
+        padBefore = "go";
+      };
+      const pollSetup = () => {
+        setup.querySelector(".trace").textContent = trace.length ? `Zuletzt: ${trace.join(" · ")}` : "";
+        const now = pressedRaw();
+        const fresh = now.find((p) => !downBefore.has(p.key));
+        downBefore = new Set(now.map((p) => p.key));
+        if (!fresh || step === ROLES.length) return;
+        const taken = ROLES.slice(0, step).find(([role]) => choice[role]?.id === fresh.id && choice[role].button === fresh.button);
+        if (taken) return drawSetup(`Dieser Knopf ist schon für „${taken[1]}“ vergeben.`);
+        choice[ROLES[step][0]] = { id: fresh.id, button: fresh.button };
+        nextStep();
+      };
+      const nextStep = () => {
+        step += 1;
+        if (step === ROLES.length) saveSetup(choice);
+        drawSetup();
+      };
+      document.getElementById("setup-open").addEventListener("click", beginSetup);
+      setupButton("close").addEventListener("click", closeSetup);
+      setupButton("skip").addEventListener("click", nextStep);
+      setupButton("restart").addEventListener("click", beginSetup);
+      setupButton("reset").addEventListener("click", () => {
+        saveSetup({});
+        closeSetup();
+      });
+
       select(0);
       // Der Tastaturfokus bleibt beim Spiel, auch nach einem Klick auf einen Knopf.
-      for (const layer of [title, menu]) layer.addEventListener("mousedown", (e) => e.preventDefault());
+      for (const layer of [title, menu, setup]) layer.addEventListener("mousedown", (e) => e.preventDefault());
       tracks.forEach(listen);
 
       // Ladebalken. Am Ende übersetzt das Spiel Shader. Dabei steht der Browser bis zu 20
@@ -238,6 +431,7 @@
       });
       addEventListener("mtb3d-riding", () => {
         shown = "";
+        remember(true);
         closeMenu();
         title.classList.remove("starting");
         title.classList.add("gone");
@@ -245,6 +439,7 @@
       });
       addEventListener("mtb3d-title", () => {
         shown = "title";
+        remember(false);
         closeMenu();
         title.classList.remove("gone");
         buttons = tracks;
@@ -269,10 +464,20 @@
         const best = new Map(detail.split("\n").map((line) => line.split("\t")));
         for (const b of tracks) b.querySelector("b").textContent = best.get(b.dataset.track) ?? "";
       });
-      // Wer woanders hinklickt, soll nicht weiterrollen.
+      // Wer woanders hinklickt, soll nicht weiterrollen. Auf dem iPad nimmt schon ein Trigger am
+      // Controller der Seite den Fokus. Dort zählt nur, ob das Spiel noch zu sehen ist, und der
+      // Fokus kommt zurück, denn Safari meldet den Controller nur der Seite, die ihn hat.
       for (const [target, name] of [[window, "blur"], [document, "visibilitychange"]]) {
         target.addEventListener(name, () => {
-          if (!shown && (name === "blur" || document.hidden)) tell("pause");
+          note(name === "blur" ? "Fokus weg" : document.hidden ? "verdeckt" : "sichtbar");
+          if (!shown && (document.hidden || (name === "blur" && !touch))) tell("pause");
+          if (touch && name === "blur" && !document.hidden) {
+            setTimeout(() => {
+              window.focus();
+              canvas.focus();
+              note(document.hasFocus() ? "Fokus zurück" : "Fokus bleibt weg");
+            });
+          }
         });
       }
 
@@ -282,6 +487,7 @@
         // M geht weiter an das Spiel, dort schaltet es den Ton.
         if (e.code === "KeyM") return;
         e.stopPropagation();
+        if (shown === "setup") return e.code === "Escape" && closeSetup();
         if (shown === "title" && title.dataset.state !== "menu") return firstTouch();
         if (performance.now() < deafUntil) return e.preventDefault();
         const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
@@ -304,22 +510,46 @@
       // Ein Klick holt den Tastaturfokus, auch wenn die Seite in einem Rahmen läuft.
       addEventListener("pointerdown", () => {
         canvas.focus();
-        firstTouch();
+        if (!touch) firstTouch();
       });
+      if (touch) {
+        // Safari gibt den Ton erst frei, wenn der Finger wieder oben ist.
+        addEventListener("click", firstTouch);
+        // Ohne Tastatur hält ein Tipp auf das Bild die Fahrt an, ebenso ein verlorener Controller.
+        canvas.addEventListener("pointerup", () => shown || tell("pause"));
+        // Kurze Aussetzer zählen nicht.
+        addEventListener("gamepaddisconnected", () => {
+          note("Controller getrennt");
+          setTimeout(() => shown || pads().length || tell("pause"), 600);
+        });
+        addEventListener("gamepadconnected", () => note("Controller verbunden"));
+        // Browser melden einen Controller erst nach dem ersten Knopfdruck.
+        const keys = title.querySelector(".keys");
+        setInterval(() => {
+          keys.textContent = pads().length
+            ? "Controller verbunden · mit Stick und Knopf wählen, oder tippen"
+            : "Zum Fahren einen Controller über Bluetooth verbinden und einen Knopf drücken";
+        }, 500);
+      }
       // Gamepad: hoch und runter mit Stick oder Steuerkreuz. Start und Select setzen die Pause
       // fort, jede andere Taste wählt aus.
       setInterval(() => {
+        if (touch) watchPads();
+        if (shown === "pause" && trace.length) menu.querySelector(".hint").textContent = `Zuletzt: ${trace.join(" · ")}`;
         if (!shown) return;
-        const pads = [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
-        const down = (i) => pads.some((p) => p.buttons[i]?.pressed);
-        const stick = pads.map((p) => p.axes[1] ?? 0).find((v) => Math.abs(v) > 0.6) ?? 0;
+        if (shown === "setup") return pollSetup();
+        const found = pads();
+        title.classList.toggle("pad", found.length > 0);
+        const down = (i) => found.some((p) => p.buttons[i]?.pressed);
+        const stick = found.map((p) => p.axes[1] ?? 0).find((v) => Math.abs(v) > 0.6) ?? 0;
         const now = down(12) || stick < 0 ? "up" : down(13) || stick > 0 ? "down"
           : shown === "pause" && (down(8) || down(9)) ? "back"
-          : pads.some((p) => p.buttons.some((b, i) => b.pressed && i !== 8)) ? "go" : "";
+          : found.some((p) => p.buttons.some((b, i) => b.pressed && i !== 8)) ? "go" : "";
         // Direkt nach dem Öffnen ist die auslösende Taste noch gedrückt, egal welche.
         const held = padBefore === "go" && now === "back";
         if (now !== padBefore && !held && now && title.dataset.state !== "loading" && performance.now() >= deafUntil) {
-          if (shown === "title" && title.dataset.state === "press") firstTouch();
+          // Auf dem iPad muss es ein Tipp sein, sonst bliebe das Spiel stumm.
+          if (shown === "title" && title.dataset.state === "press") touch || firstTouch();
           else if (now === "back") tell("resume");
           else if (now === "go") start();
           else select(selected + (now === "up" ? -1 : 1));

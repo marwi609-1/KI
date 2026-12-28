@@ -535,13 +535,13 @@ mod engine {
 
     /// Browser geben Ton erst nach einer Eingabe frei. Deshalb entsteht alles beim ersten
     /// Tastendruck oder Klick. Kam der vor dem Spielstart, meldet ihn die Seite mit `mtb3d-wake`
-    /// nach. In einem verdeckten Tab ruht der Ton, denn dort steht das Spiel.
+    /// nach. Safari auf dem iPad gibt den Ton erst beim `click` frei. In einem verdeckten Tab ruht der Ton, denn dort steht das Spiel.
     pub fn listen() {
         let Some(window) = web_sys::window() else {
             return;
         };
         let wake = Closure::<dyn Fn()>::new(wake);
-        for event in ["keydown", "pointerdown", "mtb3d-wake"] {
+        for event in ["keydown", "pointerdown", "click", "mtb3d-wake"] {
             // `true`: vor dem Spiel, das Tastendrücke sonst für sich behält.
             let _ = window.add_event_listener_with_callback_and_bool(
                 event,
