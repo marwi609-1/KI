@@ -1,0 +1,77 @@
+[package]
+name = "game"
+description = "Bevy-App: Darstellung, Kamera, Eingabe, HUD. Logik liegt in sim."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Entwicklerwerkzeuge: Messfahrt (F6), Regler (F2), Trail aus Blender laden. Nie im veröffentlichten Build.
+dev = ["dep:bevy_egui"]
+
+[dependencies]
+sim.workspace = true
+# Einzeln aufgezählt statt Sammel-Feature `3d_bevy_render`: ohne Animation, Morph-Targets und
+# die mehrere MB großen Tonemapping- und SMAA-Tabellen (siehe PLAN.md, Abschnitt 6).
+bevy = { workspace = true, features = [
+  "default_app",
+  "std",
+  "bevy_winit",
+  "bevy_window",
+  "bevy_gilrs",
+  "webgl2",
+  "bevy_camera",
+  "bevy_color",
+  "bevy_image",
+  "bevy_mesh",
+  "bevy_shader",
+  "bevy_material",
+  "bevy_light",
+  "bevy_mikktspace",
+  "bevy_render",
+  "bevy_core_pipeline",
+  "bevy_anti_alias",
+  "bevy_post_process",
+  "bevy_pbr",
+  "bevy_gltf",
+  "bevy_text",
+  "bevy_input_focus",
+  "bevy_ui",
+  "bevy_ui_render",
+  "jpeg",
+  "png",
+  "ktx2",
+  "zstd_rust",
+] }
+
+# Nur für das Kamera- und spätere Tuning-Panel im Feature `dev`.
+bevy_egui = { version = "=0.43.2", optional = true, default-features = false, features = [
+  "render",
+  "default_fonts",
+  "manage_clipboard",
+] }
+
+# Ladezeit ab Seitenaufruf (nur Browser).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { version = "0.3", features = [
+  "Window", "Performance", "Event", "EventTarget",
+  # Menüs auf der Seite (menu.rs) und Bestzeiten (records.rs).
+  "CustomEvent", "CustomEventInit", "Storage",
+  # Abfrage, ob die Grafikkarte fertig ist (gpu_wait.rs).
+  "Document", "Element", "HtmlCanvasElement", "WebGl2RenderingContext", "WebGlSync",
+  # Fahrgeräusche, Töne und Musik (sound.rs).
+  "BaseAudioContext", "AudioContext", "AudioNode", "AudioParam", "AudioDestinationNode",
+  "AudioScheduledSourceNode", "AudioBuffer", "AudioBufferSourceNode", "BiquadFilterNode",
+  "BiquadFilterType", "GainNode",
+  # Dateien ins Fenster ziehen (workshop.rs).
+  "DragEvent", "DataTransfer", "File", "FileList", "Blob",
+] }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"

@@ -1,0 +1,18 @@
+/target
+/dist
+/dist-test
+/e2e/screenshots
+# Blender-Quellen und Originaltexturen bleiben lokal
+/blender
+/quellen
+# Musik (ElevenLabs) darf nicht ins öffentliche Repo, siehe PLAN.md, Phase 5
+/content/music
+# Titelbild (ElevenLabs) bleibt vorerst ebenfalls lokal
+/content/title
+# Töne von ElevenLabs bleiben ebenfalls lokal
+/content/sounds
+*.blend
+*.blend1
+/dist-quick/
+__pycache__/
+/dist-webseite.tar.gz
