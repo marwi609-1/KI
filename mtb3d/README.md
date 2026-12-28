@@ -23,7 +23,9 @@ Downhill im Bikepark aus der Ego-Perspektive, im Browser: Rust, kompiliert zu We
 | `tools/nature/` | Baut Bäume, Felsen, Gras und Farn samt Texturen aus Poly-Haven-Modellen |
 | `tools/start/` | Zeichnet Holz und Startschild der Starthütte |
 | `tools/textures/` | Baut die Bodentexturen aus vier Poly-Haven-Texturen |
-| `web/`, `e2e/` | Einstiegsseite, Browser-Smoke-Test, Größenprüfung |
+| `tools/pwa/`, `tools/webseite.sh` | Offline-Speicher und Paket für die Webseite |
+| `tools/icon/` | Zeichnet das App-Symbol |
+| `web/`, `e2e/` | Einstiegsseite, Browser-Tests, Größenprüfung |
 
 ## Bauen und starten
 
@@ -62,6 +64,23 @@ node e2e/smoke.mjs dist-test --dev --gpu --bench
 `--gpu` nutzt die echte Grafikkarte bei 1920 × 1080. Ohne den Schalter rechnet der Browser in Software, die Bildraten sind dann wertlos.
 
 Der Inhalt von `dist-test/` lässt sich als statische Seite hosten, z. B. als privates Artifact auf claude.ai.
+
+## Auf die Webseite
+
+```bash
+sh tools/webseite.sh                       # Bau ohne Entwicklerwerkzeuge, als PWA nach dist/
+node e2e/pwa.mjs                           # Offline-Speicher, Start ohne Netz, Update
+```
+
+Auf den Server gehört der **Inhalt** von `dist/` (oder `dist-webseite.tar.gz`), in eine eigene Subdomain oder einen Unterordner. Es sind nur statische Dateien.
+
+- **HTTPS** ist Pflicht, sonst gibt es weder Offline-Speicher noch Controller.
+- `.wasm` als `application/wasm` ausliefern und `.wasm`, `.js`, `.json` mit gzip oder Brotli komprimieren.
+- `index.html`, `sw.js`, `manifest.json` und `assets/` mit `Cache-Control: no-cache`, `game-*` darf lange liegen bleiben.
+- Bei einem Update alles ersetzen. `sw.js` kennt die Prüfsumme jeder Datei: Einzeln geänderte Dateien nimmt das Spiel nicht an, bis `tools/pwa/pack.mjs` erneut gelaufen ist.
+- Musik, Töne und Titelbild liegen nicht im Repo, deshalb auf einem Rechner bauen, der sie hat.
+
+Am iPad in Safari öffnen, „Teilen“, „Zum Home-Bildschirm“ und das Spiel von dort starten. In Safari selbst nimmt das iPad der Seite den Controller weg.
 
 ## Steuerung
 

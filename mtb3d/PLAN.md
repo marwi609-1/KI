@@ -12,7 +12,7 @@ Downhill im Bikepark aus der Ego-Perspektive: ein Trail, Sprünge und Schanzen, 
 |---|---|
 | Name | **Peer's Bike Simulator**. Interne Kennung und Ordner bleiben `mtb3d` |
 | Kamera | **Ego.** Sichtbar sind Lenker, Hände und Vorderrad. Verfolgerkamera nur als Dev-Ansicht |
-| Plattform | Desktop-Browser. **Tastatur ist die Hauptsteuerung** (Marcos Vorgabe). Gamepad wird unterstützt, mit Joy-Con getestet. Dazu iPad mit Controller, zurzeit im Test (Wunsch Marco, 28.12.2026). Kein Smartphone, keine Touch-Steuerung |
+| Plattform | Desktop-Browser. **Tastatur ist die Hauptsteuerung** (Marcos Vorgabe). Gamepad wird unterstützt, mit Joy-Con getestet. Dazu iPad mit Controller als PWA vom Home-Bildschirm (Wunsch Marco, 28.12.2026). Kein Smartphone, keine Touch-Steuerung |
 | Stack | Wie `trucks`: Rust 1.97.1, Bevy 0.20.1, Rapier 0.36.1, wasm-bindgen 0.2.130, Trunk, WebGL2 |
 | Umfang | **Ein Trail, typische Fahrzeit ca. 5 Minuten**, Zeitfahren, Bestzeit lokal im Browser |
 | Traillänge | ca. 3 km bei rund 10 m/s im Schnitt, ca. 330 m Höhenunterschied (11 % Gefälle im Mittel). Startwerte, das echte Durchschnittstempo steht nach Phase 1 fest |
@@ -543,8 +543,12 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - **Runde 3:** Beim Druck auf ZR verliert die Seite den Fokus („Fokus weg“), und das löste die Pause aus.
   - [x] Auf Touch-Geräten hält ein Fokusverlust die Fahrt nicht mehr an, nur noch eine verdeckte Seite. Das Spiel holt den Fokus zurück.
   - **Runde 4:** In Safari bleibt der Fokus weg und das Spiel bekommt den Controller nicht zurück, unabhängig vom Code. **Vom Home-Bildschirm als Web-App gestartet, klappt es.** Der Weg am iPad ist also die PWA.
-  - [ ] Vor der Veröffentlichung die Zeile „Zuletzt: …“ in Pause und Einrichten entfernen (nur zur Fehlersuche).
-  - [ ] Danach: Manifest, Symbole, Service Worker, Server mit HTTPS und Komprimierung.
+  - [x] Fehlersuche („Zuletzt: …“) wieder entfernt.
+- **PWA und Webseite** (Wunsch Marco, 28.12.2026). Den Server richtet Marco selbst ein, von hier kommen nur die Dateien (`tools/webseite.sh`).
+  - [x] Manifest, eigenes App-Symbol, Offline-Speicher mit Prüfsummen (`tools/pwa/`). Updates laden nur geänderte Dateien und werden erst angeboten, wenn sie vollständig da sind.
+  - [x] Hinweis auf den Home-Bildschirm in Safari am iPad, Bildschirm bleibt während der Fahrt an.
+  - [ ] Marco: Dateien auf den Server, dort auf dem iPad prüfen: Start vom Home-Bildschirm, Flugmodus, Controller, Ton.
+  - [ ] Vor dem öffentlichen Link: ElevenLabs-Bedingungen für Töne und Titelbild, Impressum und Datenschutz.
 - [ ] Letzte Optimierung.
 - **Abnahme:** Alle Budgets eingehalten, drei fremde Testpersonen kommen ohne Hilfe ins Ziel.
 

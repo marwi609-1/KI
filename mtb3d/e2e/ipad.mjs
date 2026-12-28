@@ -43,6 +43,7 @@ const check = (ok, text) => ok || errors.push(text);
 
 // Controller, der erst nach `connect()` da ist. `press(Nummer, an)` drückt einen Knopf.
 await page.addInitScript(() => {
+  Object.defineProperty(navigator, "standalone", { value: false }); // Safari, nicht vom Home-Bildschirm
   window.audio = [];
   const Original = AudioContext;
   window.AudioContext = class extends Original {
@@ -88,6 +89,7 @@ try {
   await page.waitForTimeout(700);
   check((await text(".press")) === "Einmal auf den Bildschirm tippen", "Aufforderung zum Tippen fehlt");
   check((await text(".keys")).includes("Bluetooth"), "Hinweis auf den Controller fehlt");
+  check(await page.locator("#home").isVisible(), "Hinweis auf den Home-Bildschirm fehlt");
   await page.evaluate(() => connect(true));
   await push(0);
   check((await page.getAttribute("#title", "data-state")) === "press", "Knopf überspringt das Tippen, das Spiel bliebe stumm");

@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "name": "Peer's Bike Simulator",
+  "short_name": "Peer's Bike",
+  "description": "Mountainbike-Downhill in 3D auf Zeit, mit Tastatur oder Controller.",
+  "lang": "de",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1d2735",
+  "theme_color": "#1d2735",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

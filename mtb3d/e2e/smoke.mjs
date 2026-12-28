@@ -53,7 +53,11 @@ const browser = await chromium.launch({
     ? ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu", "--disable-gpu-vsync", "--disable-frame-rate-limit"]
     : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-const page = await browser.newPage({ viewport: gpu ? { width: 1920, height: 1080 } : { width: 960, height: 540 } });
+// Ohne Offline-Speicher: Der Test hält unten die Musik zurück, aus dem Speicher käme sie trotzdem.
+const page = await browser.newPage({
+  viewport: gpu ? { width: 1920, height: 1080 } : { width: 960, height: 540 },
+  serviceWorkers: "block",
+});
 // Merkt sich die Länge jedes einzeln gespielten Tons. Daran sind Landung und Sturz zu erkennen.
 await page.addInitScript(() => {
   window.played = [];
