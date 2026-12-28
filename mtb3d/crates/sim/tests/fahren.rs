@@ -275,7 +275,7 @@ fn landungen_stuerzen_nur_ueber_dem_grenzwert() {
     let land = |height, velocity, axis, degrees, hands: ControlInput| {
         let mut s = plain(120.0);
         drop_in(&mut s, height, velocity, axis, degrees);
-        for _ in 0..ticks(2.0) {
+        for _ in 0..ticks(3.0) {
             s.step(&hands);
             if s.state().crash.is_some() {
                 break;
@@ -285,10 +285,11 @@ fn landungen_stuerzen_nur_ueber_dem_grenzwert() {
     };
     let ahead = [0.0, 0.0, -8.0];
     let (pitch, yaw) = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
-    // Zwei Meter tiefer Fall geht gut, sechs Meter nicht.
+    // Auch ein Fall aus sechs Metern geht gut, 25 Meter nicht.
     assert_eq!(land(3.0, ahead, pitch, 0.0, NONE), None);
+    assert_eq!(land(7.0, ahead, pitch, 0.0, NONE), None);
     assert_eq!(
-        land(7.0, ahead, pitch, 0.0, NONE),
+        land(26.0, ahead, pitch, 0.0, NONE),
         Some(CrashReason::HardLanding)
     );
     // Wer die Front voll nach unten drückt, landet auf der Nase.

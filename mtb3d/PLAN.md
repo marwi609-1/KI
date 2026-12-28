@@ -481,6 +481,7 @@ Im Mittel über dem Ziel, aber der 95-%-Wert liegt genau an der Eingreifgrenze v
   - [x] Tests in `sim/tests/trail.rs`, `start.rs` und `drift.rs`. Musik bis auf Weiteres vom Steilhang. Letzter Eintrag der Auswahl (Taste 7), die übrigen Tasten bleiben.
   - [x] Strecke gefällt („alles gut“, Marco, 28.12.2026).
   - [ ] Marco: Wurzelfelder beurteilen, Bildrate auf dem Laptop.
+- **Harte Landungen** (Reglerwerte von Marco, 28.12.2026): Ein Sturz durch harte Landung kommt erst ab 20 statt 8,5 m/s Aufprall (`crash.landing_speed`), das entspricht einem freien Fall aus 20 m. Schräge, quere und auf der Nase stehende Landungen stürzen wie bisher. Auf den Trails überspringt man mit viel Tempo Landungen jetzt ungestraft, die „Luftlinie“ verzeiht dadurch mehr als bei ihrer Abnahme. Alle übrigen Bike-, Kamera- und Tonwerte sind bestätigt. Bestzeiten beginnen auf allen Trails neu.
 - **Musik** (Wunsch Marco, 26.12.2026): Jeder Trail hat ein eigenes Stück, von Marco mit ElevenLabs gemacht. Originale in `quellen/musik/`.
   - [x] `content/music/<trail>.mp3`, erzeugt mit `tools/music/bake_music.py`: nahtlose Schleife auf ganze Takte, gleiche Lautheit, 128 kbit/s, 1,1 bis 1,5 MB je Stück. Lädt erst nach dem Start und nur für den laufenden Trail. Zählt nicht zum Tonbudget von 1,5 MB, aber zum Download von 20 MB.
   - [x] Zuordnung nach Tempo, Vorschlag Claude: Abschnitt 1 = „Instrumental bi…“ (70 BPM), Flowtrail = „Instrumental li…“ (174 BPM), Steilhang = „Instrumental pu…“ (170 BPM). Von Marco abgenommen (26.12.2026).
