@@ -20,6 +20,7 @@ Sammel-Repo mit unabhängigen Projekten, jedes in einem eigenen Ordner auf obers
 | `umschlagstation/` | Beladungsplanung mit Leitstelle und vier Agenten, Claude Code Agent Teams + Python | `umschlagstation/AGENTS.md` (Trennung `lauf/` und `auswertung/`, Testläufe) |
 | `siedlung/` | Vier Claude-Sitzungen als Bewohner mit gemeinsamem Wald, Python + HTML-Ansicht | `siedlung/README.md` (volle Läufe startet Marco) |
 | `kampfarena/` | „Peer's Kampfarena“, 3D-Arena-Shooter (Ego-Sicht) für Tablets, JavaScript + Three.js ohne Build | `kampfarena/README.md` (Aufbau, Balance-Messung, Stufen) |
+| `blubberriff/` | Unterwasser-Jump'n'Run für Kinder, PWA, eine HTML-Datei | `blubberriff/README.md` (nach Änderungen `version.py` ausführen) |
 
 Vor Arbeit in einem Projekt dessen `README.md` und, falls vorhanden, `CLAUDE.md`/`AGENTS.md`/`PROGRESS.md`/`PLAN.md` lesen. Regeln eines Projekts gelten nur in seinem Ordner.
 
