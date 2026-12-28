@@ -1,0 +1,7 @@
+# Arbeits- und Ausgabedateien
+node_modules/
+dist/
+dist-webseite.tar.gz
+screenshots/
+*.log
+.DS_Store

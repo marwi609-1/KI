@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Peer's Kampfarena</title>
+<meta name="claude:search" content="3D-Arena-Shooter für Tablets aus der Ego-Sicht, mit klaren Block-Figuren. Der Spieler kämpft mit 16 Waffen vom Gewehr bis zum Froststrahl gegen den Roboter KOBOLT, der nach jeder Eliminierung ein Update bekommt. Aufgaben bringen Schlüssel für den Waffen-Shop. Rampen führen auf die Container. Lauf-Stick, Feuer-Stick, drei Schwierigkeitsgrade. Ego-Shooter, First-Person-Shooter, Duell.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f141d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kampfarena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="hud" hidden>
+  <div id="lens"></div>
+  <div id="veins"></div>
+  <div id="hurtdirs"></div>
+  <div id="arrow"><i></i></div>
+  <div id="numbers"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b><u id="charge"></u><span id="blocked">Schild</span></div>
+  <button id="pause" aria-label="Pause"><i></i><i></i></button>
+  <div id="score">
+    <div class="line"><span class="pips you" id="pipsYou"></span><b id="scoreYou">0</b><b class="dots">:</b><b id="scoreBot">0</b><span class="pips bot" id="pipsBot"></span></div>
+    <div class="foe"><span id="botName">KOBOLT 1.0</span><div class="life"><i id="lifeBot"></i></div></div>
+  </div>
+  <div id="health"><b id="hp">100</b><div class="life"><i id="lifeYou"></i></div><span id="weaponName"></span><b id="ammo"></b></div>
+  <div id="move" class="stick"><i></i></div>
+  <div id="fire" class="stick"><i></i></div>
+  <button id="jump" aria-label="Springen"><svg viewBox="0 0 24 24"><path d="M5 14l7-7 7 7M5 20l7-7 7 7"/></svg></button>
+  <button id="scope" aria-label="Zielfernrohr" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+  <div id="weapons"></div>
+  <div id="coach" role="status"></div>
+  <div id="intro"><strong></strong><em></em><p></p></div>
+  <div id="fps" hidden></div>
+  <div id="big" aria-live="assertive"></div>
+</div>
+
+<section id="menu" class="screen">
+  <div class="pitch">
+    <h1><span>Peer's</span> Kampfarena</h1>
+    <p class="sub">Wer zuerst 5-mal eliminiert, gewinnt die Runde. KOBOLT bekommt nach jeder Niederlage ein Update.</p>
+    <div class="levels" id="levels" role="radiogroup" aria-label="Schwierigkeit"></div>
+    <div class="row"><button id="start" class="go">Los geht's</button><button id="toShop" class="shopbtn">Waffen<span class="keys" data-keys></span></button></div>
+    <div class="toggles"><button data-toggle="sound"></button><button data-toggle="music"></button><button data-look></button><button id="install" hidden>Als App installieren</button><button id="update" hidden>Neue Version laden</button><span id="offline" hidden>Offline spielbar</span></div>
+  </div>
+  <p class="line-of" id="menuLine"></p>
+</section>
+
+<section id="paused" class="screen veil" hidden>
+  <div class="panel">
+    <h2>Pause</h2>
+    <button id="resume" class="go">Weiter</button>
+    <button id="quit">Runde abbrechen</button>
+    <div class="toggles"><button data-toggle="sound"></button><button data-toggle="music"></button><button data-look></button></div>
+  </div>
+</section>
+
+<section id="installHelp" class="screen veil" hidden>
+  <div class="panel help">
+    <h2>Als App</h2>
+    <ol>
+      <li>Tippe im Browser auf „Teilen“ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></li>
+      <li>Wähle „Zum Home-Bildschirm“</li>
+      <li>Starte das Spiel über das neue Symbol</li>
+    </ol>
+    <p>Dann läuft es im Vollbild und ohne Internet. Die App hat einen eigenen Spielstand, also installier sie am besten vor der ersten Runde.</p>
+    <button id="installClose" class="go">Alles klar</button>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <p class="line-of" id="resultLine"></p>
+  <div class="pitch">
+    <h2 id="resultTitle"></h2>
+    <div class="score" id="resultScore"></div>
+    <h3 id="doneTitle"></h3>
+    <ul class="done" id="done"></ul>
+    <div class="tasks" id="resultTasks"></div>
+    <div class="tip" id="tip"></div>
+    <div class="offer" id="offer" hidden><p></p><button id="easier" class="go"></button></div>
+    <div class="row"><button id="again" class="go">Nochmal!</button><button id="resultShop" class="shopbtn">Waffen<span class="keys" data-keys></span></button><button id="toMenu">Menü</button></div>
+  </div>
+</section>
+
+<section id="shop" class="screen" hidden>
+  <div class="shelf">
+    <header><button id="shopBack" aria-label="Zurück">‹ Zurück</button><h2>Waffen</h2><span class="keys big" data-keys></span></header>
+    <div id="racks"></div>
+    <div class="tasks" id="shopTasks"></div>
+  </div>
+  <div class="detail">
+    <div class="about"><h3 id="weaponTitle"></h3><p id="weaponInfo"></p><p id="weaponHow"></p></div>
+    <button id="deal"></button>
+    <button id="shopStart" class="go">Runde starten</button>
+  </div>
+</section>
+
+<div id="rotate"><div class="tablet"></div><p>Dreh dein Tablet quer</p></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
