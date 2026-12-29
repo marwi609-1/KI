@@ -3,10 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Blechhausen</title>
-<meta name="claude:search" content="3D-Autospiel im Browser: frei durch eine bunte Stadt am Meer fahren, Münzen, Geldbündel und Geldsäcke einsammeln und im Autohaus zwölf Autos kaufen, vom Rostauto bis zum Raketenauto. Mit Taxifahrten, Rennen, Rampen, Driften, Turbo, Geldtransporter und Tag-Nacht-Wechsel. Open-World-Fahrspiel, Stadt-Fahrsimulator, für Tastatur und Touch.">
+<meta name="claude:search" content="3D-Autospiel im Browser: frei durch eine bunte Stadt am Meer fahren, Münzen, Geldbündel und Geldsäcke einsammeln und im Autohaus zwölf Autos kaufen, vom Rostauto bis zum Raketenauto. Mit Taxifahrten, Rennen, Rampen, Driften, Turbo, Geldtransporter und Tag-Nacht-Wechsel, mit Motorklang und Autoradio. Open-World-Fahrspiel, Stadt-Fahrsimulator, für Tastatur und Touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f6c915">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blechhausen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="menu">
@@ -19,7 +25,7 @@
   <div id="task" hidden><strong></strong><span></span><b></b><button id="cancel">Abbrechen</button></div>
   <div id="hint" role="status"></div>
   <div id="pops"></div>
-  <div id="corner"><button id="bShop">Autohaus</button><button id="bCam">Kamera</button><button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div id="corner"><button id="bShop">Autohaus</button><button id="bRadio">Radio</button><button id="bCam">Kamera</button><button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
   <canvas id="mini" width="320" height="320"></canvas>
   <div id="speedo"><b id="kmh">0</b><span>km/h</span><div id="nitro"><i></i></div><em>Turbo</em></div>
   <div id="stick"><i></i></div>
@@ -28,9 +34,9 @@
 
 <section id="menu">
   <div class="town"><h1>Blechhausen</h1><p>Fahr rum. Sammel Geld. Kauf Autos.</p></div>
-  <button id="start" class="go">Losfahren</button>
+  <div class="row"><button id="start" class="go">Losfahren</button><button id="install" hidden>Als App installieren</button><span id="offline" hidden>Offline spielbar</span></div>
   <div class="keys">
-    <span><kbd>W A S D</kbd> oder Pfeile: fahren</span><span><kbd>Leertaste</kbd> driften</span><span><kbd>Umschalt</kbd> Turbo</span><span><kbd>E</kbd> Autohaus</span><span><kbd>H</kbd> Hupe</span><span><kbd>C</kbd> Kamera</span><span><kbd>R</kbd> zurück auf die Straße</span>
+    <span><kbd>W A S D</kbd> oder Pfeile: fahren</span><span><kbd>Leertaste</kbd> driften</span><span><kbd>Umschalt</kbd> Turbo</span><span><kbd>E</kbd> Autohaus</span><span><kbd>H</kbd> Hupe</span><span><kbd>M</kbd> Radio</span><span><kbd>C</kbd> Kamera</span><span><kbd>R</kbd> zurück auf die Straße</span>
   </div>
   <p class="touchhelp">Links lenken, rechts Gas geben.</p>
 </section>
@@ -51,7 +57,15 @@
   <div class="sheet"><h2>Pause</h2>
     <dl id="totals"></dl>
     <button id="resume" class="go">Weiterfahren</button>
-    <button id="bSound"></button><button id="bGfx"></button><button id="bReset">Neu anfangen</button>
+    <button id="bSound"></button><button id="bRadio2"></button><button id="bGfx"></button><button id="install2" hidden>Als App installieren</button><button id="bReset">Neu anfangen</button>
+  </div>
+</section>
+
+<section id="howto" hidden>
+  <div class="sheet"><h2>Als App installieren</h2>
+    <ol><li>Unten oder oben auf „Teilen“ tippen (Quadrat mit Pfeil nach oben).</li><li>„Zum Home-Bildschirm“ wählen.</li><li>Mit „Hinzufügen“ bestätigen und über das neue Symbol starten.</li></ol>
+    <p>Die App hat einen eigenen Spielstand.</p>
+    <button id="howtoOk" class="go">Alles klar</button>
   </div>
 </section>
 
@@ -62,5 +76,6 @@
 <script src="src/city.js"></script>
 <script src="src/world.js"></script>
 <script src="src/game.js"></script>
+<script src="src/app.js"></script>
 </body>
 </html>

@@ -19,7 +19,7 @@ Sammel-Repo für Projekte, die mit Claude entstanden sind. Jedes Projekt liegt i
 | [`siedlung/`](siedlung/) | Vier Bewohner einer kleinen Siedlung reden, tauschen und teilen sich einen Wald, mit Kartenansicht Tag für Tag | Claude Code (`claude -p`), Python (nur Standardbibliothek), HTML | `cd siedlung && python3 run.py` |
 | [`kampfarena/`](kampfarena/) | „Peer's Kampfarena“: 3D-Arena-Shooter aus der Ego-Sicht für Tablets gegen den Roboter KOBOLT, der nach jeder Niederlage ein Update bekommt, mit 16 Waffen, Aufgaben und Shop | JavaScript-Module, Three.js (liegt bei), ohne Build | `cd kampfarena && npm start`, siehe [`kampfarena/README.md`](kampfarena/README.md) |
 | [`blubberriff/`](blubberriff/) | Unterwasser-Jump'n'Run für Kinder: Eine Schildkröte sucht drei Babys im Riff, als PWA offline spielbar | HTML/CSS/JS, Canvas 2D, ohne Build | `cd blubberriff && python3 -m http.server 8000 --bind 127.0.0.1`, siehe [`blubberriff/README.md`](blubberriff/README.md) |
-| [`blechhausen/`](blechhausen/) | „Blechhausen“: 3D-Autospiel, frei durch eine Stadt fahren, Geld einsammeln und im Autohaus zwölf Autos kaufen | JavaScript, Three.js (liegt bei), ohne Build | `blechhausen/index.html` im Browser öffnen |
+| [`blechhausen/`](blechhausen/) | „Blechhausen“: 3D-Autospiel, frei durch eine Stadt fahren, Geld einsammeln und im Autohaus zwölf Autos kaufen, als PWA offline spielbar | JavaScript, Three.js (liegt bei), ohne Build | `blechhausen/index.html` im Browser öffnen |
 
 ## Konventionen
 

@@ -1,7 +1,7 @@
 // Spielablauf: Fahrphysik, Kamera, Aufträge, Autohaus, Anzeige.
 'use strict';
 const SAVE = 'blechhausen-1';
-const FRESH = () => ({ money: 0, earned: 0, owned: ['rost'], car: 'rost', paint: {}, up: { motor: 0, nitro: 0, magnet: 0 }, stars: [], rides: 0, races: 0, sound: true, high: true });
+const FRESH = () => ({ money: 0, earned: 0, owned: ['rost'], car: 'rost', paint: {}, up: { motor: 0, nitro: 0, magnet: 0 }, stars: [], rides: 0, races: 0, sound: true, radio: 0, high: true });
 const save = { data: FRESH(), load() { try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d) this.data = { ...FRESH(), ...d, up: { ...FRESH().up, ...d.up } }; } catch (e) { /* ohne Speicher spielbar */ } }, put() { try { localStorage.setItem(SAVE, JSON.stringify(this.data)); } catch (e) { /* egal */ } } };
 save.load();
 const S = save.data;
@@ -26,7 +26,7 @@ const input = { gas: 0, brake: 0, steer: 0, drift: false, nitro: false, keys: {}
 let car = null, spec = CARS[0], mode = 'menu', camMode = 0, time = 0, shake = 0, combo = 0, comboT = 0, shopLock = false;
 
 const game = {
-  shout() { pop(['Hey!', 'Huch!', 'Vorsicht!', 'Aufpassen!', 'Olé!'][Math.floor(Math.random() * 5)]); },
+  shout() { audio.shout(); pop(['Hey!', 'Huch!', 'Vorsicht!', 'Aufpassen!', 'Olé!'][Math.floor(Math.random() * 5)]); },
 };
 
 function resize() {
@@ -226,7 +226,7 @@ function hud(dt) {
   if (hintT > 0 && (hintT -= dt) <= 0) $('hint').classList.remove('on');
   comboT -= dt; if (comboT <= 0) combo = 0; const m = multi(), c = $('combo'); c.style.opacity = m > 1 ? 1 : 0; c.querySelector('b').textContent = `Geld ×${m}`; c.querySelector('i').style.width = clamp(comboT / 3.2, 0, 1) * 100 + '%';
   $('stars').lastChild.textContent = `${S.stars.length}/${city.stars.length}`; $('stars').style.left = m > 1 ? '' : 'calc(18px + env(safe-area-inset-left))';
-  const q = quest.now, t = $('task'); t.hidden = !q;
+  const q = quest.now, t = $('task'); t.hidden = !q; document.body.classList.toggle('tasking', !!q); // während eines Auftrags hat das Autohaus zu
   if (q) { t.children[0].textContent = q.kind === 'ride' ? q.who : `Rennen, Tor ${q.i + 1} von ${q.c.length}`; t.children[1].textContent = q.kind === 'ride' ? `noch ${Math.round(Math.hypot(q.x - p.x, q.z - p.z) / 10) * 10} m, Lohn ${euro(q.pay * (spec.id === 'taxi' ? 2 : 1))}` : `Preisgeld ${euro(q.pay)} und Zeitbonus`; t.children[2].textContent = Math.max(0, Math.ceil(q.left)) + ' s'; t.classList.toggle('late', q.left < 8); }
   if ((miniT += dt) > .045) { miniT = 0; drawMini(); }
 }
@@ -268,20 +268,21 @@ function cam(dt) {
 
 // ---------- Eingabe ----------
 const KEY = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'nitro', ShiftRight: 'nitro' };
-const horn = () => { audio.horn(); if (spec.id === 'polizei') { p.siren = !p.siren; hint(p.siren ? 'Blaulicht an!' : 'Blaulicht aus.', 1.5); } };
+const horn = () => { audio.horn(spec.id); if (spec.id === 'polizei') { p.siren = !p.siren; hint(p.siren ? 'Blaulicht an!' : 'Blaulicht aus.', 1.5); } };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (mode === 'drive' && KEY[e.code]) { input.keys[KEY[e.code]] = true; e.preventDefault(); return; }
   if (e.repeat) return;
   if (mode === 'menu' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); begin(); }
-  else if (mode === 'drive') { if (e.code === 'KeyE') openShop(); else if (e.code === 'KeyH') horn(); else if (e.code === 'KeyC') nextCam(); else if (e.code === 'KeyR') toRoad(); else if (e.code === 'Escape' || e.code === 'KeyP') setPause(true); }
+  else if (mode === 'drive') { if (e.code === 'KeyE') openShop(); else if (e.code === 'KeyH') horn(); else if (e.code === 'KeyC') nextCam(); else if (e.code === 'KeyM') nextRadio(); else if (e.code === 'KeyR') toRoad(); else if (e.code === 'Escape' || e.code === 'KeyP') setPause(true); }
   else if (mode === 'shop') { if (e.code === 'Escape' || e.code === 'KeyE') closeShop(); else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { e.preventDefault(); choose((CARS.indexOf(sel) + (e.code === 'ArrowRight' ? 1 : CARS.length - 1)) % CARS.length); } }
   else if (mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) setPause(false);
 });
 addEventListener('keyup', e => { if (KEY[e.code]) input.keys[KEY[e.code]] = false; });
 const release = () => { input.keys = {}; input.pad = {}; input.stick = 0; $('stick').firstElementChild.style.transform = ''; document.querySelectorAll('#pads .on').forEach(b => b.classList.remove('on')); };
 addEventListener('blur', release);
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'drive') setPause(true); });
+for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, () => audio.wake(), true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) audio.sleep(); else audio.wake(); if (document.hidden && mode === 'drive') setPause(true); });
 for (const [id, k] of [['tGas', 'gas'], ['tBrake', 'brake'], ['tNitro', 'nitro'], ['tDrift', 'drift']]) { const b = $(id), set = v => e => { e.preventDefault(); input.pad[k] = v; b.classList.toggle('on', v); if (v) b.setPointerCapture(e.pointerId); }; b.addEventListener('pointerdown', set(true)); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, set(false)); }
 $('tHorn').addEventListener('pointerdown', horn);
 { const st = $('stick'); let id = null; const mv = e => { const r = st.getBoundingClientRect(), v = clamp((e.clientX - r.left - r.width / 2) / (r.width * .36), -1, 1); input.stick = v; st.firstElementChild.style.transform = `translateX(${v * r.width * .27}px)`; };
@@ -294,6 +295,8 @@ function readInput() {
   input.gas = Math.max(k.gas || q.gas ? 1 : 0, b(7)); input.brake = Math.max(k.brake || q.brake ? 1 : 0, b(6)); input.steer = clamp((k.right ? 1 : 0) - (k.left ? 1 : 0) + Math.sign(input.stick) * Math.abs(input.stick) ** 1.4 + ax, -1, 1);
   input.drift = !!(k.drift || q.drift || b(0)); input.nitro = !!(k.nitro || q.nitro || b(2) || b(5));
 }
+const radioName = () => STATIONS[S.radio]?.name || 'aus';
+const nextRadio = () => { S.radio = (S.radio + 1) % (STATIONS.length + 1); audio.tune(S.radio); hint(`Radio: ${radioName()}`, 2); $('bRadio2').textContent = `Radio: ${radioName()}`; save.put(); };
 const nextCam = () => { camMode = (camMode + 1) % 3; camSnap = true; };
 
 // ---------- Autohaus ----------
@@ -330,11 +333,11 @@ function choose(i) {
   const sh = $('shelf'), sc = sh.scrollLeft; sh.innerHTML = CARS.map((q, k) => { const o = S.owned.includes(q.id); return `<button data-i="${k}" class="${o ? 'mine' : q.price > S.money ? 'poor' : ''}" aria-pressed="${q === sel}"><img src="${thumbs[q.id]}" alt="">${q.name}<small>${o ? 'gehört dir' : euro(q.price)}</small></button>`; }).join(''); sh.scrollLeft = sc;
   const e = sh.children[i]; sh.scrollTo({ left: e.offsetLeft - sh.clientWidth / 2 + e.clientWidth / 2, behavior: calm ? 'auto' : 'smooth' });
 }
-$('shelf').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.i); });
+$('shelf').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { audio.click(); choose(+b.dataset.i); } });
 $('paints').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = PAINTS[+b.dataset.c]; if (c) S.paint[sel.id] = c; else delete S.paint[sel.id]; audio.noise(5000, .3, .12); if (S.car === sel.id) setCar(sel.id); choose(CARS.indexOf(sel)); save.put(); });
-$('tuning').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.t, c = TUNE[k].cost[S.up[k]]; if (!c || c > S.money) return audio.no(); S.money -= c; S.up[k]++; money.magnet = S.up.magnet * 3; audio.win(); choose(CARS.indexOf(sel)); save.put(); });
+$('tuning').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.t, c = TUNE[k].cost[S.up[k]]; if (!c || c > S.money) return audio.no(); S.money -= c; S.up[k]++; money.magnet = S.up.magnet * 3; audio.buy(); choose(CARS.indexOf(sel)); save.put(); });
 $('buy').addEventListener('click', () => {
-  if (!S.owned.includes(sel.id)) { if (sel.price > S.money) return audio.no(); S.money -= sel.price; S.owned.push(sel.id); setCar(sel.id); audio.win(); choose(CARS.indexOf(sel)); showA += TAU; save.put(); return; }
+  if (!S.owned.includes(sel.id)) { if (sel.price > S.money) return audio.no(); S.money -= sel.price; S.owned.push(sel.id); setCar(sel.id); audio.buy(); choose(CARS.indexOf(sel)); showA += TAU; save.put(); return; }
   setCar(sel.id); save.put(); closeShop();
 });
 function openShop() { if (quest.now) { hint('Erst den Auftrag fertig fahren.', 2); return; } mode = 'shop'; shopLock = true; release(); $('shop').hidden = false; document.body.classList.add('shopping'); choose(Math.max(0, CARS.findIndex(c => c.id === S.car))); }
@@ -342,24 +345,31 @@ function closeShop() { mode = 'drive'; shown = S.money; $('shop').hidden = true;
 $('bLeave').addEventListener('click', closeShop);
 
 // ---------- Menü und Pause ----------
-function begin() { if (mode !== 'menu') return; audio.start(); audio.mute(!S.sound); mode = 'drive'; document.body.classList.remove('menu'); camSnap = true; hint(S.earned ? 'Willkommen zurück!' : 'Sammel Geld ein! Beim roten A auf der Karte gibt es neue Autos.', 6); document.activeElement?.blur(); }
+function begin() { if (mode !== 'menu') return; audio.start(); audio.mute(!S.sound); audio.tune(S.radio); mode = 'drive'; document.body.classList.remove('menu'); camSnap = true; hint(S.earned ? 'Willkommen zurück!' : 'Sammel Geld ein! Beim roten A auf der Karte gibt es neue Autos.', 6); document.activeElement?.blur(); }
 $('start').addEventListener('click', begin);
 let resetAsk = false;
 function setPause(v) {
   mode = v ? 'pause' : 'drive'; $('pause').hidden = !v; release(); resetAsk = false;
+  audio.duck(v ? 'pause' : '');
   if (!v) return;
-  audio.engine(0, 1, 0, 0, 0, true); $('bReset').textContent = 'Neu anfangen'; $('bSound').textContent = S.sound ? 'Ton: an' : 'Ton: aus'; $('bGfx').textContent = S.high ? 'Grafik: schön' : 'Grafik: schnell';
+  audio.engine(spec.id, 0, 1, 0, 0, 0, true); $('bRadio2').textContent = `Radio: ${radioName()}`; $('bReset').textContent = 'Neu anfangen'; $('bSound').textContent = S.sound ? 'Ton: an' : 'Ton: aus'; $('bGfx').textContent = S.high ? 'Grafik: schön' : 'Grafik: schnell';
   $('totals').innerHTML = [['Verdient', euro(S.earned)], ['Autos', `${S.owned.length} von ${CARS.length}`], ['Sterne', `${S.stars.length} von ${city.stars.length}`], ['Fahrgäste', S.rides], ['Rennen', S.races]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); save.put();
 }
 $('bPause').addEventListener('click', () => setPause(true)); $('resume').addEventListener('click', () => setPause(false));
-$('bShop').addEventListener('click', openShop); $('bCam').addEventListener('click', nextCam); $('cancel').addEventListener('click', () => quest.end(false));
+$('bShop').addEventListener('click', openShop); $('bCam').addEventListener('click', nextCam); $('bRadio').addEventListener('click', nextRadio); $('bRadio2').addEventListener('click', nextRadio); $('cancel').addEventListener('click', () => quest.end(false));
 $('bSound').addEventListener('click', () => { S.sound = !S.sound; audio.mute(!S.sound); $('bSound').textContent = S.sound ? 'Ton: an' : 'Ton: aus'; });
 function quality() { renderer.shadowMap.enabled = S.high; sky.sun.castShadow = S.high; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); resize(); }
 $('bGfx').addEventListener('click', () => { S.high = !S.high; $('bGfx').textContent = S.high ? 'Grafik: schön' : 'Grafik: schnell'; quality(); });
 $('bReset').addEventListener('click', () => { if (!resetAsk) { resetAsk = true; $('bReset').textContent = 'Wirklich alles löschen?'; return; } save.data = FRESH(); save.put(); location.reload(); });
 
 // ---------- Ablauf ----------
-let acc = 0, saveT = 0, last = 0;
+let acc = 0, saveT = 0, last = 0, beepAt = 0;
+function sounds(dt) {
+  audio.duck('');
+  let water = 0; for (const o of city.props) if (o.water > 0) water = Math.max(water, 1 - Math.hypot(o.hx - p.x, o.hz - p.z) / 40);
+  audio.ambient(dt, clamp((Math.max(Math.abs(p.x), Math.abs(p.z)) - 270) / 55, 0, 1), sky.night, water, p.siren);
+  const left = quest.now ? Math.ceil(quest.now.left) : 0; if (left && left <= 6 && left !== beepAt) audio.beep(); beepAt = left; // letzte Sekunden
+}
 function tick(dt) {
   time += dt;
   if (mode === 'drive' || mode === 'menu') {
@@ -368,7 +378,7 @@ function tick(dt) {
       hitTraffic(dt); quest.update(dt); money.update(dt, p, p.r, pick);
       if (p.skidding && p.speed > 8 && p.slip > 3) { p.drift += dt; p.nitro = Math.min(1, p.nitro + dt * .12); } else { if (p.drift > 1.1) { const b = Math.round(p.drift * p.drift * 14) * 10 * (spec.id === 'rallye' ? 2 : 1); earn(b, `Drift! +${euro(b)}`, true); } p.drift = 0; }
       p.nitro = Math.min(1, p.nitro + dt * (spec.id === 'formel' ? .07 : .035) * (p.boost ? 0 : 1));
-      audio.engine(p.speed, upTop(), input.gas, p.skidding ? clamp(p.slip / 9, .3, 1) : 0, p.boost); hud(dt);
+      sounds(dt); audio.engine(spec.id, p.speed, upTop(), input.gas, p.skidding ? clamp(p.slip / 9, .3, 1) : 0, p.boost); hud(dt);
       if ((saveT += dt) > 8) { saveT = 0; save.put(); }
     } else money.update(dt, { x: 1e4, y: 0, z: 1e4 }, 0, () => {});
     traffic.update(dt, p); people.update(dt, p, time); props.update(dt, p, p.r); pose(dt); fx.update(dt); sky.update(dt, p);
@@ -378,7 +388,7 @@ function tick(dt) {
     const L = lamp; L.intensity = sky.night * 260; if (sky.night > .02) { L.position.set(p.x + Math.sin(p.h) * 1.5, p.visY + 1.3, p.z + Math.cos(p.h) * 1.5); L.target.position.set(p.x + Math.sin(p.h) * 20, p.visY, p.z + Math.cos(p.h) * 20); }
     renderer.render(scene, camera);
   } else if (mode === 'shop') {
-    audio.engine(0, 1, 0, 0, 0, true); showA += dt * .45; showCar.root.rotation.y = showA; for (const w of showCar.wheels) w.piv.rotation.y = w.front ? .35 : 0;
+    audio.engine(spec.id, 0, 1, 0, 0, 0, true); audio.duck('shop'); showA += dt * .45; showCar.root.rotation.y = showA; for (const w of showCar.wheels) w.piv.rotation.y = w.front ? .35 : 0;
     const port = innerWidth < innerHeight, a = innerWidth / innerHeight; showCam.aspect = a; showCam.fov = port ? 46 : 32; showCam.position.set(0, 3.6, port ? 17 : 14); showCam.lookAt(0, port ? -1.5 : .6, 0); showCam.updateProjectionMatrix(); renderer.render(show, showCam);
   }
 }

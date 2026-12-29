@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Blechhausen",
+  "short_name": "Blechhausen",
+  "description": "Fahr durch die Stadt, sammel Geld und kauf dir coole Autos.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f6c915",
+  "theme_color": "#f6c915",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

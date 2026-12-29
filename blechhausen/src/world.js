@@ -193,7 +193,7 @@ const traffic = {
         } else if (!c.turning && d < 14 && this.held[key] && this.held[key] !== c) want = 4;
         if (c.turning) want = Math.min(want, 7);
         for (const q of this.cars) if (q !== c && !q.off) { const ax = q.x - c.x, az = q.z - c.z, a = ax * fx_ + az * fz; if (a > 0 && a < 11 && Math.abs(ax * fz - az * fx_) < 2 && Math.cos(q.h - c.h) > -.3) want = Math.min(want, Math.max(0, (a - 6.5) * 2)); }
-        { const ax = p.x - c.x, az = p.z - c.z, a = ax * fx_ + az * fz, s = Math.abs(ax * fz - az * fx_); if (!c.van && a > 0 && a < 13 && s < 2.4 && p.y < 2) want = Math.min(want, Math.max(0, (a - 7) * 2)); if (p.siren && a < 25 && a > -40 && s < 8) want = 0; if (c.van && Math.hypot(ax, az) < 35) want *= 1.35; }
+        { const ax = p.x - c.x, az = p.z - c.z, a = ax * fx_ + az * fz, s = Math.abs(ax * fz - az * fx_); if (!c.van && a > 0 && a < 13 && s < 2.4 && p.y < 2) { want = Math.min(want, Math.max(0, (a - 7) * 2)); if (c.v < 1 && !p.siren && (c.wait = (c.wait || 0) + dt) > 2.5) { c.wait = -3; if (mode === 'drive') audio.horn('auto', .6); } } if (p.siren && a < 25 && a > -40 && s < 8) want = 0; if (c.van && Math.hypot(ax, az) < 35) want *= 1.35; }
         c.stuck = c.v < .5 ? c.stuck + dt : 0; if (c.stuck > 14 && Math.hypot(p.x - c.x, p.z - c.z) > 60) { this.place(c, p); continue; }
         c.v = lerp(c.v, want, 1 - Math.exp(-(want < c.v ? 5 : 1.6) * dt));
         c.h += clamp(angDiff(Math.atan2(dx, dz), c.h) * 3.4, -2.2, 2.2) * dt * clamp(c.v / 4, 0, 1); c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt;

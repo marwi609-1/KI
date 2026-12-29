@@ -101,7 +101,7 @@ kbd{font:800 14px Barlow,sans-serif;border:2px solid var(--ink);border-radius:5p
 #shelf small{font-size:15px;font-weight:600}
 #shelf .mine small{color:var(--gruen)}#shelf .poor small{color:#8a3030}
 
-#pause{position:fixed;inset:0;display:grid;place-items:center;background:#0d2b45a8;z-index:5}
+#pause,#howto{position:fixed;inset:0;display:grid;place-items:center;background:#0d2b45a8;z-index:5}
 .sheet{background:#fff;border-radius:16px;padding:24px 28px;display:grid;gap:12px;width:min(360px,90vw)}
 .sheet h2{font-size:36px;font-weight:800;line-height:1}
 #totals{display:grid;grid-template-columns:1fr auto;gap:4px 16px}#totals dd{font-weight:800;text-align:right}
@@ -125,3 +125,20 @@ kbd{font:800 14px Barlow,sans-serif;border:2px solid var(--ink);border-radius:5p
 @media(max-height:480px){#card{top:58px;gap:5px}#card h3{font-size:20px}#cStats{gap:2px 10px;font-size:13px}#cStats dd{height:8px}#paints button{width:26px;min-height:26px}#card .go{font-size:17px;padding:5px;min-height:40px}#menu{gap:12px}.touch #mini{width:100px;height:100px;top:calc(94px + env(safe-area-inset-top))}
   #pads button{width:64px;height:64px;font-size:13px}#pads #tGas{width:84px;height:84px}.sheet{gap:6px;padding:14px 20px}.sheet h2{font-size:24px}}
 @media(prefers-reduced-motion:reduce){#purse.hit{animation:none}}
+@media(max-width:1000px){#bRadio{display:none}}
+@media(max-height:560px){.sheet{width:min(600px,94vw);grid-template-columns:1fr 1fr}.sheet h2,.sheet #totals,.sheet .go{grid-column:1/3}#totals{grid-template-columns:repeat(2,1fr auto)}}
+/* Hinweis nie über oder unter der Karte: quer zwischen Karte und Tacho, hochkant rechts neben der Karte */
+.touch #hint{max-width:min(560px,calc(100vw - 340px - env(safe-area-inset-left) - env(safe-area-inset-right)))}
+@media(max-width:760px) and (orientation:portrait){
+  #task{top:calc(140px + env(safe-area-inset-top))}
+  .touch #mini{top:calc(216px + env(safe-area-inset-top))}
+  .touch #hint{left:calc(160px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));top:calc(214px + env(safe-area-inset-top));transform:none;width:auto;max-width:none;font-size:17px;line-height:1.25;padding:8px 12px}
+}
+@media(orientation:landscape),(min-width:761px){.touch #mini{top:calc(126px + env(safe-area-inset-top))}}
+@media(max-height:480px){.touch #mini{top:calc(108px + env(safe-area-inset-top))}.touch #hint{font-size:16px;line-height:1.2;padding:6px 12px;top:84px}}
+@media(max-width:1000px){.tasking #bShop{display:none}}
+@media(max-width:380px){#corner #bCam{display:none}}
+@media(max-width:850px) and (orientation:landscape){.tasking #bCam{display:none}}
+.row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+#offline{background:#fffffff0;border-radius:8px;padding:5px 12px;font-size:15px}
+#howto{z-index:6}#howto h2{font-size:28px}#howto ol{margin:0;padding-left:22px;display:grid;gap:6px}#howto .sheet{grid-template-columns:1fr;width:min(420px,92vw)}#howto .go{grid-column:1}
