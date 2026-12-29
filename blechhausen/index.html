@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Blechhausen</title>
+<meta name="claude:search" content="3D-Autospiel im Browser: frei durch eine bunte Stadt am Meer fahren, Münzen, Geldbündel und Geldsäcke einsammeln und im Autohaus zwölf Autos kaufen, vom Rostauto bis zum Raketenauto. Mit Taxifahrten, Rennen, Rampen, Driften, Turbo, Geldtransporter und Tag-Nacht-Wechsel. Open-World-Fahrspiel, Stadt-Fahrsimulator, für Tastatur und Touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f6c915">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="stage"></canvas>
+
+<div id="hud">
+  <div id="purse" class="plate"><i>D</i><b id="money">0 €</b></div>
+  <div id="combo"><b></b><span><i></i></span></div>
+  <div id="stars"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg><b></b></div>
+  <div id="task" hidden><strong></strong><span></span><b></b><button id="cancel">Abbrechen</button></div>
+  <div id="hint" role="status"></div>
+  <div id="pops"></div>
+  <div id="corner"><button id="bShop">Autohaus</button><button id="bCam">Kamera</button><button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <canvas id="mini" width="320" height="320"></canvas>
+  <div id="speedo"><b id="kmh">0</b><span>km/h</span><div id="nitro"><i></i></div><em>Turbo</em></div>
+  <div id="stick"><i></i></div>
+  <div id="pads"><button id="tNitro">Turbo</button><button id="tBrake">Bremse</button><button id="tGas">Gas</button><button id="tDrift">Drift</button><button id="tHorn">Hupe</button></div>
+</div>
+
+<section id="menu">
+  <div class="town"><h1>Blechhausen</h1><p>Fahr rum. Sammel Geld. Kauf Autos.</p></div>
+  <button id="start" class="go">Losfahren</button>
+  <div class="keys">
+    <span><kbd>W A S D</kbd> oder Pfeile: fahren</span><span><kbd>Leertaste</kbd> driften</span><span><kbd>Umschalt</kbd> Turbo</span><span><kbd>E</kbd> Autohaus</span><span><kbd>H</kbd> Hupe</span><span><kbd>C</kbd> Kamera</span><span><kbd>R</kbd> zurück auf die Straße</span>
+  </div>
+  <p class="touchhelp">Links lenken, rechts Gas geben.</p>
+</section>
+
+<section id="shop" hidden>
+  <header><h2>Autohaus Vollgas</h2><div class="plate"><i>D</i><b id="shopMoney"></b></div><button id="bLeave">Weiterfahren</button></header>
+  <div id="card">
+    <h3 id="cName"></h3><p id="cPerk"></p>
+    <dl id="cStats"></dl>
+    <div id="paints" role="group" aria-label="Lackfarbe"></div>
+    <button id="buy" class="go"></button>
+  </div>
+  <div id="tuning"></div>
+  <div id="shelf"></div>
+</section>
+
+<section id="pause" hidden>
+  <div class="sheet"><h2>Pause</h2>
+    <dl id="totals"></dl>
+    <button id="resume" class="go">Weiterfahren</button>
+    <button id="bSound"></button><button id="bGfx"></button><button id="bReset">Neu anfangen</button>
+  </div>
+</section>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/util.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/cars.js"></script>
+<script src="src/city.js"></script>
+<script src="src/world.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>

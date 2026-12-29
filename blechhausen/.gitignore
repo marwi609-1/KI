@@ -1,0 +1,4 @@
+# Arbeits- und Ausgabedateien
+*.log
+.DS_Store
+screenshots/
