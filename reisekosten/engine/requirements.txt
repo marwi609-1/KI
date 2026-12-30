@@ -1,0 +1,5 @@
+fastapi==0.170.8
+fpdf2==2.9.0
+pydantic==2.14.4
+tzdata==2026.6
+uvicorn==0.58.0

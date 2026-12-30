@@ -1,0 +1,131 @@
+{
+  "additionalProperties": false,
+  "description": "Angaben, die auf einem einzelnen Beleg stehen.",
+  "properties": {
+    "category": {
+      "description": "travel = Bahn, Flug, Taxi, ÖPNV, Mietwagen; lodging = Hotel; incidental = Parken, Maut, Gepäck, Telefon; fuel = Tanken/Laden; food = Restaurant, Lebensmittel; unclear = nicht eindeutig zuzuordnen",
+      "enum": [
+        "travel",
+        "lodging",
+        "incidental",
+        "fuel",
+        "food",
+        "unclear"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "issuer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Aussteller des Belegs",
+      "title": "Issuer"
+    },
+    "recipient": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Rechnungsempfänger wörtlich, einschließlich Firma; null, wenn nicht angegeben",
+      "title": "Recipient"
+    },
+    "document_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Belegdatum, JJJJ-MM-TT",
+      "title": "Document Date"
+    },
+    "service_start": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Reise-, Leistungs- oder Anreisetag, JJJJ-MM-TT",
+      "title": "Service Start"
+    },
+    "service_end": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Ende der Leistung oder Abreisetag, JJJJ-MM-TT",
+      "title": "Service End"
+    },
+    "amount": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Bruttogesamtbetrag mit Dezimalpunkt und zwei Nachkommastellen, z. B. 1234.50; null, wenn unlesbar oder nicht eindeutig",
+      "title": "Amount"
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "ISO-4217-Code, z. B. EUR",
+      "title": "Currency"
+    },
+    "breakfast_included": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Nur Hotel: true, wenn der Beleg ein Frühstück ausweist oder einschließt, sonst false; null, wenn unleserlich",
+      "title": "Breakfast Included"
+    }
+  },
+  "required": [
+    "category",
+    "issuer",
+    "recipient",
+    "document_date",
+    "service_start",
+    "service_end",
+    "amount",
+    "currency",
+    "breakfast_included"
+  ],
+  "title": "ReceiptExtraction",
+  "type": "object"
+}
