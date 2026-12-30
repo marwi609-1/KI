@@ -1,0 +1,36 @@
+{
+  "employer": "Muster GmbH",
+  "trip": {
+    "traveler": "Erika Beispiel",
+    "email": "erika@example.com",
+    "purpose": "Kundentermin",
+    "destination": "Hamburg",
+    "country": "Deutschland",
+    "start": {
+      "date": "2027-03-09",
+      "time": "20:00"
+    },
+    "end": {
+      "date": "2027-03-10",
+      "time": "04:30"
+    },
+    "overnight": false,
+    "meals": [
+      {
+        "date": "2027-03-09",
+        "provided": [
+          "Abendessen"
+        ]
+      },
+      {
+        "date": "2027-03-10",
+        "provided": [
+          "Keine"
+        ]
+      }
+    ],
+    "transport": "Bahn",
+    "kilometers": null
+  },
+  "receipts": []
+}

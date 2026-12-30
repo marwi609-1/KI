@@ -1,7 +1,7 @@
 """Prüft den laufenden Stack über das Formular, vom Upload bis zum Ergebnis.
 
 Aufruf bei laufendem `docker compose up`: python3 scripts/e2e.py
-Nur Standardbibliothek. Braucht die Vorgabe llm-muster in .env; legt Vorgänge in der
+Nur Standardbibliothek. Braucht llm-muster in .env (siehe .env.example); legt Vorgänge in der
 Datenbank an.
 """
 

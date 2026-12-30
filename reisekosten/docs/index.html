@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reisekosten: technische Dokumentation</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#22282d;--muted:#5d676e;--line:#d9d8d1;--panel:#f1efe8;--accent:#0b6457;--engine:#d8ebe5;--ai:#f6e3c8;--store:#dde4f0;--code:#ecebe4}
+@media(prefers-color-scheme:dark){:root{--bg:#171b1d;--fg:#e2e5e4;--muted:#a0aaaf;--line:#394145;--panel:#1f2528;--accent:#6cc9b5;--engine:#1f423b;--ai:#4b3a20;--store:#2a3550;--code:#252c2f}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Charter,"Bitstream Charter",Cambria,Georgia,serif}
+.layout{display:grid;grid-template-columns:16rem minmax(0,48rem);gap:3.5rem;max-width:72rem;margin:auto;padding:2.5rem 1.5rem 6rem}
+nav{position:sticky;top:1.5rem;align-self:start;max-height:calc(100vh - 3rem);overflow:auto;font:14px/1.45 system-ui,sans-serif}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:.28rem 0;color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--accent)}
+nav strong{display:block;margin-bottom:.6rem}
+main{min-width:0}
+h1,h2,h3,th,summary,.label{font-family:system-ui,sans-serif}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 .8rem;text-wrap:balance}
+h2{font-size:1.45rem;line-height:1.25;margin:3.6rem 0 .8rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font-size:1.06rem;margin:2rem 0 .5rem}
+p,ul,ol{margin:.75rem 0}li{margin:.3rem 0}
+a{color:var(--accent)}a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.lead{font-size:1.15rem;color:var(--muted)}
+code{font:.86em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:.9rem 1rem;border-radius:5px;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.8rem;overflow-wrap:normal}
+.scroll{overflow-x:auto;margin:1rem 0}
+td code{white-space:nowrap}
+table{border-collapse:collapse;width:100%;font:14.5px/1.45 system-ui,sans-serif}
+th,td{text-align:left;vertical-align:top;padding:.5rem .8rem .5rem 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.learn{background:var(--panel);padding:.9rem 1.1rem;border-radius:5px;margin:1.3rem 0}
+.learn .label{font-size:.85rem;font-weight:600;color:var(--accent);display:block}
+.learn p{margin:.3rem 0}
+details{border-top:1px solid var(--line);padding:.7rem 0}
+summary{cursor:pointer;font-size:.95rem;font-weight:600}
+figure{margin:1.6rem 0}figcaption{font:14px/1.45 system-ui,sans-serif;color:var(--muted);margin-top:.5rem}
+svg{display:block;width:100%;min-width:640px;height:auto;font-family:system-ui,sans-serif}
+svg text{fill:var(--fg);font-size:14px}svg .s{font-size:12px;fill:var(--muted)}
+svg rect{stroke:var(--line);fill:var(--panel)}
+svg .engine{fill:var(--engine)}svg .ai{fill:var(--ai)}svg .store{fill:var(--store)}
+svg path{fill:none;stroke:var(--muted);stroke-width:1.5}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr);gap:1.5rem;padding-top:1.5rem}nav{position:static;max-height:none;border-bottom:1px solid var(--line);padding-bottom:1rem}nav ol{columns:2}h1{font-size:1.7rem}}
+@media print{nav{display:none}.layout{display:block}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Inhalt"><strong>Reisekosten</strong><ol>
+<li><a href="#leitidee">1 Leitidee</a></li>
+<li><a href="#start">2 Schnellstart</a></li>
+<li><a href="#architektur">3 Architektur</a></li>
+<li><a href="#weg">4 Der Weg eines Belegs</a></li>
+<li><a href="#workflow">5 Der n8n-Workflow</a></li>
+<li><a href="#eingaben">6 Strikte Eingaben</a></li>
+<li><a href="#pruefung">7 Prüfung</a></li>
+<li><a href="#rechnen">8 Rechenregeln</a></li>
+<li><a href="#llm">9 Das LLM</a></li>
+<li><a href="#datenbank">10 Datenbank</a></li>
+<li><a href="#bericht">11 PDF-Bericht</a></li>
+<li><a href="#tests">12 Tests</a></li>
+<li><a href="#betrieb">13 Betrieb</a></li>
+<li><a href="#sicherheit">14 Sicherheit und Grenzen</a></li>
+<li><a href="#uebungen">15 Übungen</a></li>
+<li><a href="#entscheidungen">16 Entscheidungen</a></li>
+<li><a href="#glossar">17 Glossar</a></li>
+</ol></nav>
+<main>
+<h1>Reisekosten: technische Dokumentation</h1>
+<p class="lead">Wie aus einem Formular und ein paar Belegen ein nachprüfbarer Erstattungsbetrag wird, und warum das System so aufgeteilt ist.</p>
+<p>Diese Seite erklärt den Aufbau und eignet sich zum Lernen. Wer nur starten und konfigurieren will, kommt mit der <a href="../README.md">README</a> aus. Grundkenntnisse in Docker, HTTP und Python werden vorausgesetzt. Stand: 30.12.2026, Inlandsreisen im Jahr 2027.</p>
+
+<h2 id="leitidee">1 Leitidee</h2>
+<p>Ein Erstattungsbetrag muss reproduzierbar sein: gleiche Eingabe, gleiches Ergebnis, auch in drei Jahren bei einer Prüfung. Ein Sprachmodell kann das nicht zusichern. Es kann aber etwas, das klassischer Code schlecht kann: aus einem beliebig gestalteten Beleg Aussteller, Datum und Betrag herauslesen. Daraus folgt die Aufteilung.</p>
+<div class="scroll"><table>
+<tr><th>Teil</th><th>Darf</th><th>Darf nicht</th></tr>
+<tr><td>Engine</td><td>prüfen, rechnen, Bericht erzeugen</td><td>etwas schätzen oder ergänzen</td></tr>
+<tr><td>LLM</td><td>Angaben eines Belegs in ein festes Schema übertragen</td><td>rechnen, entscheiden, Werkzeuge benutzen</td></tr>
+<tr><td>n8n</td><td>Schritte verbinden, speichern, anzeigen</td><td>Fachregeln enthalten</td></tr>
+</table></div>
+<p>Die zweite Leitidee: <strong>Im Zweifel nachfragen.</strong> Ein geschätzter Wert führt unbemerkt zu einer falschen Auszahlung, eine Rückfrage kostet nur Zeit. Deshalb endet jede fehlende, ungültige oder widersprüchliche Angabe im Status <code>rueckfrage</code>, und dann gibt es keinen Betrag, auch keinen vorläufigen.</p>
+<div class="learn"><span class="label">Was man hier lernen kann</span><p>Ein unzuverlässiges Bauteil lässt sich sicher einsetzen, wenn sein Ausgabeformat eng ist und ein zuverlässiges Bauteil alles prüft, bevor es Folgen hat. Das gilt weit über Reisekosten hinaus.</p></div>
+
+<h2 id="start">2 Schnellstart</h2>
+<pre><code>cd reisekosten
+cp .env.example .env
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
+docker compose up -d --build</code></pre>
+<p>Der erste Start lädt Images und das Sprachmodell (4,7 GB). Danach öffnet <a href="http://localhost:5678/form/reisekosten">localhost:5678/form/reisekosten</a> das Formular. Mit <code>muster-hotel.pdf</code> und <code>muster-bahn.pdf</code> aus <code>testdaten/belege/</code>, Reise vom 09.03.2027 08:00 bis 11.03.2027 17:00, Übernachtung „Ja“ und Frühstück an Tag 2 und 3 ergibt sich 304,70 €.</p>
+<p>Ohne Grafikkarte braucht das Modell etwa 45 Sekunden je Beleg. Zum Lernen ohne Modell lässt sich <code>.env</code> auf gespeicherte Antworten umstellen, siehe <a href="#llm">Kapitel 9</a>.</p>
+
+<h2 id="architektur">3 Architektur</h2>
+<figure><div class="scroll">
+<svg viewBox="0 0 760 390" role="img" aria-label="Architektur: Das Formular geht an n8n. n8n ruft nacheinander Docling, das LLM und die Engine auf und speichert in PostgreSQL und in der Dateiablage.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" /></marker></defs>
+<rect x="10" y="160" width="120" height="64" rx="5"/><text x="70" y="188" text-anchor="middle">Browser</text><text x="70" y="207" text-anchor="middle" class="s">Formular, PDF</text>
+<rect x="240" y="120" width="170" height="144" rx="5"/><text x="325" y="184" text-anchor="middle">n8n</text><text x="325" y="204" text-anchor="middle" class="s">Ablaufsteuerung</text>
+<rect x="550" y="20" width="200" height="64" rx="5" class="ai"/><text x="650" y="48" text-anchor="middle">Docling</text><text x="650" y="67" text-anchor="middle" class="s">Datei → Text</text>
+<rect x="550" y="110" width="200" height="64" rx="5" class="ai"/><text x="650" y="138" text-anchor="middle">Ollama oder llm-muster</text><text x="650" y="157" text-anchor="middle" class="s">Text → JSON</text>
+<rect x="550" y="200" width="200" height="74" rx="5" class="engine"/><text x="650" y="230" text-anchor="middle">Engine (FastAPI)</text><text x="650" y="250" text-anchor="middle" class="s">prüfen, rechnen, Bericht</text>
+<rect x="190" y="316" width="130" height="60" rx="5" class="store"/><text x="255" y="342" text-anchor="middle">PostgreSQL</text><text x="255" y="361" text-anchor="middle" class="s">Vorgänge, Belege</text>
+<rect x="340" y="316" width="130" height="60" rx="5" class="store"/><text x="405" y="342" text-anchor="middle">Dateiablage</text><text x="405" y="361" text-anchor="middle" class="s">Belege, Berichte</text>
+<g marker-end="url(#a)"><path d="M130 192H236" marker-start="url(#a)"/><path d="M410 142H480V52H546"/><path d="M410 160H546" transform="translate(0 -6)"/><path d="M410 236H546"/><path d="M280 264V312"/><path d="M380 264V312"/></g>
+</svg></div><figcaption>Nur n8n kennt alle anderen Dienste. Engine, Docling und LLM wissen nichts voneinander und speichern keine Vorgänge.</figcaption></figure>
+<div class="scroll"><table>
+<tr><th>Dienst</th><th>Aufgabe</th><th>Erreichbar über</th></tr>
+<tr><td><code>n8n</code></td><td>Formular und Ablauf</td><td>127.0.0.1:5678</td></tr>
+<tr><td><code>engine</code></td><td>Regel-Engine, zustandslos</td><td>127.0.0.1:8010, intern 8000</td></tr>
+<tr><td><code>docling</code></td><td>PDF und Bild zu Text, mit Texterkennung</td><td>nur intern, 5001</td></tr>
+<tr><td><code>ollama</code></td><td>lokales Sprachmodell (Profil <code>lokal</code>)</td><td>nur intern, 11434</td></tr>
+<tr><td><code>llm-muster</code></td><td>spielt gespeicherte Antworten ab</td><td>nur intern, 8080</td></tr>
+<tr><td><code>db</code></td><td>PostgreSQL 18</td><td>nur intern, 5432</td></tr>
+<tr><td><code>ollama-modell</code></td><td>lädt einmalig das Modell und endet</td><td>–</td></tr>
+<tr><td><code>n8n-import</code></td><td>richtet Zugangsdaten und Workflow ein und endet</td><td>–</td></tr>
+</table></div>
+<h3>Startreihenfolge</h3>
+<p>Compose startet n8n erst, wenn die Datenbank, Engine und Docling gesund sind und die beiden Einmal-Container erfolgreich beendet wurden. Das leisten <code>healthcheck</code> und <code>depends_on</code> mit den Bedingungen <code>service_healthy</code> und <code>service_completed_successfully</code>. <code>ollama-modell</code> ist mit <code>required: false</code> eingetragen, damit der Stack auch ohne das Profil <code>lokal</code> startet.</p>
+<h3>Wo Geheimnisse liegen</h3>
+<p>n8n-Knoten müssen Umgebungsvariablen lesen können, etwa die Adresse des LLM. Damit könnte jeder Workflow auch ein Passwort aus der Umgebung lesen. Deshalb bekommt nur der kurzlebige Container <code>n8n-import</code> das Datenbankpasswort und den LLM-Schlüssel. Er übergibt beide verschlüsselt an n8n (<a href="../n8n/import.sh">n8n/import.sh</a>). Im Workflow stehen nur Name und Kennung der Zugangsdaten.</p>
+
+<h2 id="weg">4 Der Weg eines Belegs</h2>
+<p>Die Hotelrechnung aus den Musterbelegen, Station für Station. Text und Extraktion stammen aus einem echten Durchlauf mit <code>qwen2.5:7b</code>.</p>
+<h3>Datei</h3>
+<p>n8n bildet den SHA-256 der Originaldatei und legt sie als <code>&lt;sha256&gt;.pdf</code> ab. Der Hash ist zugleich Dateiname, Echtheitsnachweis und Schlüssel der Dublettenprüfung.</p>
+<h3>Text (Docling)</h3>
+<pre><code>Muster GmbH z. Hd. Erika Beispiel Musterstraße 1 12345 Musterstadt
+…
+Anreise: 09.03.2027
+
+Abreise: 11.03.2027
+
+| Leistung                         | Betrag   |
+|----------------------------------|----------|
+| 2 Übernachtungen im Einzelzimmer | 156,00 € |
+| 2 x Frühstück                    | 24,00 €  |
+| Gesamtbetrag inkl. MwSt.         | 180,00 € |</code></pre>
+<h3>Extraktion (LLM)</h3>
+<pre><code>{
+  "category": "lodging",
+  "issuer": null,
+  "recipient": "Hotel Beispielhof",
+  "document_date": "2027-03-11",
+  "service_start": "2027-03-09",
+  "service_end": "2027-03-11",
+  "amount": "180.00",
+  "currency": "EUR",
+  "breakfast_included": true
+}</code></pre>
+<p>Hier steckt ein echter Lesefehler: Empfänger ist die Muster GmbH, nicht das Hotel. In diesem Durchlauf blieb das ohne Folgen, weil das Frühstück schon im Formular stand. Mit „Keine“ im Formular hätte die Engine nach dem Empfänger geschaut, den Arbeitgeber nicht gefunden und eine Rückfrage ausgelöst. Der Fehler kostet dann eine Nachfrage, kein Geld.</p>
+<h3>Anfrage und Prüfung (Engine)</h3>
+<p>Die Datenbankfunktion <code>engine_request</code> setzt Reise und Belege zu einer einzigen JSON-Anfrage zusammen. <code>/validate</code> prüft sie, <code>/calculate</code> bekommt dieselbe Anfrage und prüft vor dem Rechnen noch einmal selbst. Es gibt keinen Weg zu einem Betrag, der die Prüfung umgeht.</p>
+<h3>Ergebnis</h3>
+<div class="scroll"><table>
+<tr><th>Position</th><th>Rechenweg</th><th class="n">Betrag</th></tr>
+<tr><td>09.03. Anreisetag</td><td>14,00</td><td class="n">14,00 €</td></tr>
+<tr><td>10.03. voller Tag</td><td>28,00 − 5,60 Frühstück</td><td class="n">22,40 €</td></tr>
+<tr><td>11.03. Abreisetag</td><td>14,00 − 5,60 Frühstück</td><td class="n">8,40 €</td></tr>
+<tr><td>Hotel</td><td>Rechnung, Gruppe Übernachtung</td><td class="n">180,00 €</td></tr>
+<tr><td>Bahn</td><td>Ticket, Gruppe Fahrt</td><td class="n">79,90 €</td></tr>
+<tr><th>Summe</th><td></td><th class="n">304,70 €</th></tr>
+</table></div>
+
+<h2 id="workflow">5 Der n8n-Workflow</h2>
+<p>Die Datei <a href="../n8n/workflow.json">n8n/workflow.json</a> ist maßgeblich. In der Oberfläche unter <a href="http://localhost:5678">localhost:5678</a> heißt der Workflow „Reisekosten: Eingang“; dort lässt sich jede vergangene Ausführung Knoten für Knoten ansehen.</p>
+<div class="scroll"><table>
+<tr><th>Abschnitt</th><th>Knoten</th><th>Was passiert</th></tr>
+<tr><td>Eingabe</td><td>Formular, Reisetage auflisten, Zeitraum bekannt?, Mahlzeiten, Reisedaten aufbereiten</td><td>Zwei Formularseiten. Die zweite entsteht aus dem Zeitraum, ein Feld je Tag. Leere Felder werden <code>null</code>.</td></tr>
+<tr><td>Anlegen</td><td>Vorgang anlegen, Belegschema laden, Belege aufteilen, Beleg vorhanden?</td><td>Der Vorgang steht in der Datenbank, bevor etwas schiefgehen kann. Das Schema kommt von der Engine.</td></tr>
+<tr><td>Schleife</td><td>Je Beleg, SHA-256 bilden, Datei wieder anhängen, Beleg ablegen, Beleg registrieren, Dublette?</td><td>Belege laufen einzeln durch. Dubletten kehren sofort zum Schleifenanfang zurück.</td></tr>
+<tr><td>Lesen</td><td>Beleg lesen, Docling, Text erkannt?, LLM-Extraktion, Antwort übernehmen, Extraktion speichern</td><td>Gelesen wird die abgelegte Datei, also genau das, was später nachprüfbar ist.</td></tr>
+<tr><td>Rechnen</td><td>Anfrage laden, Prüfen (/validate), Vollständig?, Rechnen (/calculate), Bericht (/report), Bericht ablegen, Ergebnis speichern, Ergebnis anzeigen</td><td>Nach dem letzten Beleg, einmal je Vorgang.</td></tr>
+<tr><td>Andere Enden</td><td>Rückfrage speichern, Rückfrage anzeigen, Fehler speichern, Fehler anzeigen</td><td>Fachliche Gründe und technische Fehler sind getrennte Wege.</td></tr>
+</table></div>
+<h3>Drei Muster zum Mitnehmen</h3>
+<ul>
+<li><strong>Schleife mit einem Ausgang.</strong> <code>Je Beleg</code> hat zwei Ausgänge: „nächster Beleg“ und „fertig“. Weil alle Zweige zum Schleifenanfang zurückführen, läuft die Berechnung genau einmal, egal wie viele Belege Dubletten oder unlesbar waren.</li>
+<li><strong>Fehlerausgang an jedem Knoten mit Außenwirkung.</strong> Datenbank, HTTP und Dateien haben einen zweiten Ausgang für Fehler. Ohne ihn bliebe der Vorgang bei <code>eingegangen</code> stehen und niemand sähe warum.</li>
+<li><strong>Zustand in der Datenbank statt im Datenstrom.</strong> Die Extraktionen werden gespeichert und am Ende gemeinsam gelesen. Das erspart das fehleranfällige Zusammenführen von Zweigen, und jeder Zwischenstand bleibt sichtbar.</li>
+</ul>
+<div class="learn"><span class="label">Stolperstein</span><p>Der Knoten „SHA-256 bilden“ gibt nur JSON weiter und verliert die Datei. „Datei wieder anhängen“ holt sie aus der Schleife zurück. Bei n8n lohnt sich nach jedem Knoten ein Blick, ob Binärdaten noch da sind.</p></div>
+
+<h2 id="eingaben">6 Strikte Eingaben</h2>
+<p>Alle Eingaben der Engine sind Pydantic-Modelle in <a href="../engine/app/models.py">engine/app/models.py</a> mit einer gemeinsamen Basis:</p>
+<pre><code>class StrictModel(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)</code></pre>
+<div class="scroll"><table>
+<tr><th>Einstellung</th><th>Wirkung</th><th>Fehler, den sie aufdeckt</th></tr>
+<tr><td><code>strict</code></td><td>keine stille Umwandlung</td><td><code>"true"</code> oder <code>1</code> statt <code>true</code></td></tr>
+<tr><td><code>extra="forbid"</code></td><td>Zusatzfelder sind verboten</td><td>Tippfehler im Schlüssel, vom LLM erfundene Felder</td></tr>
+<tr><td>keine Vorgabewerte</td><td>jedes Feld muss da sein, notfalls als <code>null</code></td><td>vergessene Angaben</td></tr>
+<tr><td><code>frozen</code></td><td>Werte sind nach dem Einlesen unveränderlich</td><td>versehentliches Überschreiben</td></tr>
+</table></div>
+<p>„Fehlt“ und „unbekannt“ sind verschiedene Dinge. Ein fehlender Schlüssel deutet auf einen Programmfehler, <code>null</code> auf eine offene Frage an den Reisenden. Beides endet in <code>rueckfrage</code>, aber mit verschiedenen Codes: <code>ungueltige_daten</code> und <code>angabe_fehlt</code>.</p>
+<h3>Warum die Engine den Body selbst liest</h3>
+<p>FastAPI wandelt JSON zuerst in Python-Objekte und prüft danach. Im strikten Modus wäre ein Datum als Text dann falsch, und Zahlen wären schon Gleitkommazahlen. <a href="../engine/app/main.py">engine/app/main.py</a> übergibt deshalb die rohen Bytes an <code>model_validate_json</code>: Dort gilt Text im ISO-Format als Datum und Beträge werden exakt zu <code>Decimal</code>.</p>
+<h3>Warum Decimal</h3>
+<p>Gleitkommazahlen speichern Dezimalbrüche nur näherungsweise. 123,45 km × 0,30 € sind genau 37,035 € und kaufmännisch gerundet 37,04 €. Mit <code>float</code> hängt das Ergebnis am letzten Bit. Die Engine rechnet daher durchgehend mit <code>Decimal</code> und rundet nur an einer Stelle, bei der Kilometerpauschale.</p>
+
+<h2 id="pruefung">7 Prüfung</h2>
+<p><a href="../engine/app/validation.py">engine/app/validation.py</a> sammelt alle Gründe, statt beim ersten abzubrechen. So bekommt der Reisende eine Rückfrage statt fünf nacheinander. Jeder Grund hat einen Code, ein Feld und einen Satz für Menschen.</p>
+<div class="scroll"><table>
+<tr><th>Status</th><th>Wann</th></tr>
+<tr><td><code>ok</code></td><td>nur bei <code>/validate</code>: keine Einwände</td></tr>
+<tr><td><code>berechnet</code></td><td>nur bei <code>/calculate</code>: Ergebnis liegt bei</td></tr>
+<tr><td><code>rueckfrage</code></td><td>mindestens ein klärbarer Grund</td></tr>
+<tr><td><code>abgelehnt</code></td><td>Ausland oder Jahr ohne Sätze; geht vor <code>rueckfrage</code></td></tr>
+</table></div>
+<div class="scroll"><table>
+<tr><th>Code</th><th>Bedeutung</th></tr>
+<tr><td><code>ungueltige_daten</code></td><td>Form stimmt nicht: Typ, Zusatzfeld, fehlender Schlüssel, kaputtes JSON</td></tr>
+<tr><td><code>angabe_fehlt</code></td><td>Zeiten, Ziel, Anlass, Mahlzeiten, Verkehrsmittel, Kilometer oder Ähnliches</td></tr>
+<tr><td><code>widerspruch</code></td><td>Angaben passen nicht zusammen, etwa ein Beleg außerhalb der Reise</td></tr>
+<tr><td><code>ausland</code>, <code>jahr_ohne_saetze</code></td><td>führen zur Ablehnung</td></tr>
+<tr><td><code>uhrzeit_nicht_eindeutig</code></td><td>Uhrzeit gibt es wegen der Zeitumstellung nicht oder zweimal</td></tr>
+<tr><td><code>dreimonatsfrist</code></td><td>Reise ab drei Monaten Dauer</td></tr>
+<tr><td><code>beleg_unlesbar</code></td><td>kein Text oder keine Extraktion</td></tr>
+<tr><td><code>beleg_auffaellig</code></td><td>Text im Beleg richtet sich an eine KI</td></tr>
+<tr><td><code>zuordnung_unklar</code></td><td>Kostenart nicht eindeutig</td></tr>
+<tr><td><code>betrag_unlesbar</code>, <code>betrag_unklar</code></td><td>kein Betrag, nicht positiv oder nicht als Endbetrag auf dem Beleg</td></tr>
+<tr><td><code>waehrung_unklar</code>, <code>fremdwaehrung</code></td><td>nicht eindeutig Euro</td></tr>
+<tr><td><code>datum_unklar</code></td><td>kein verwertbares Datum</td></tr>
+<tr><td><code>fruehstueck_unklar</code></td><td>Frühstück auf der Rechnung, Veranlassung offen</td></tr>
+</table></div>
+<p>Fachliche Gründe kommen mit HTTP 200, denn die Anfrage wurde ja erfolgreich bearbeitet. n8n behandelt HTTP-Fehler dadurch immer als technischen Fehler. Nur <code>/report</code> antwortet mit 409 oder 422, weil es ohne gültige Berechnung kein PDF gibt.</p>
+
+<h2 id="rechnen">8 Rechenregeln</h2>
+<p>Die Beträge stehen in <a href="../engine/rates/2027.toml">engine/rates/2027.toml</a>, die Regeln in <a href="../engine/app/calculation.py">engine/app/calculation.py</a>. Rechtsstand: § 9 Abs. 4a EStG und BMF-Schreiben vom 25.11.2020.</p>
+<div class="scroll"><table>
+<tr><th>Fall</th><th class="n">Pauschale</th></tr>
+<tr><td>Eintägig, mehr als 8 h</td><td class="n">14,00 €</td></tr>
+<tr><td>Eintägig, genau 8 h oder weniger</td><td class="n">0,00 €</td></tr>
+<tr><td>Mit Übernachtung: An- und Abreisetag, ohne Mindestdauer</td><td class="n">je 14,00 €</td></tr>
+<tr><td>Mit Übernachtung: voller Tag</td><td class="n">28,00 €</td></tr>
+<tr><td>Über Nacht ohne Übernachtung, zusammen mehr als 8 h</td><td class="n">einmal 14,00 €</td></tr>
+<tr><td>Kürzung Frühstück / Mittagessen / Abendessen</td><td class="n">5,60 / 11,20 / 11,20 €</td></tr>
+<tr><td>Privater Pkw / Motorrad, Roller</td><td class="n">0,30 / 0,20 €/km</td></tr>
+</table></div>
+<p>Die Kürzung beträgt 20 % bzw. 40 % der vollen Pauschale von 28 €, auch am Anreisetag mit nur 14 €. Drei gestellte Mahlzeiten wären dort 28 € Kürzung; das Ergebnis wird bei 0 € begrenzt.</p>
+<h3>Über Nacht unterwegs, ohne zu übernachten</h3>
+<p>Beginn 20:00 Uhr, Ende 04:30 Uhr am Folgetag, Abendessen gestellt. Zusammen sind das 8:30 h, also eine Pauschale. Sie gehört zum zweiten Tag, weil dort mehr Abwesenheit liegt (4:30 h gegen 4:00 h). Das Abendessen lag am ersten Tag und kürzt trotzdem: 14,00 − 11,20 = 2,80 €. Das entspricht Beispiel 49 des BMF-Schreibens.</p>
+<h3>Zeitumstellung</h3>
+<p>Abwesenheit ist tatsächlich vergangene Zeit. Von 23:00 Uhr bis 07:30 Uhr sind es in der Nacht zum 28.03.2027 nur 7:30 h, die Uhrzeiten allein ergäben 8:30 h. Die Engine setzt die Ortszeit in Europe/Berlin und bildet die Differenz in UTC.</p>
+<div class="learn"><span class="label">Stolperstein in Python</span><p>Zieht man zwei Zeitpunkte mit derselben <code>ZoneInfo</code> voneinander ab, rechnet Python mit der Wanduhr und ignoriert die Umstellung. Deshalb wandelt <code>_elapsed</code> beide Werte vorher in UTC um.</p></div>
+<h3>Belege</h3>
+<ul>
+<li><strong>Hotelfrühstück</strong> gilt für jeden Morgen nach einer Nacht. Ist die Rechnung auf den Arbeitgeber ausgestellt, wird automatisch gekürzt. Steht es auch im Formular, zählt es nur einmal.</li>
+<li><strong>Maßgebliches Datum</strong> ist der Leistungszeitraum, ersatzweise das Belegdatum. Ein im Februar gekauftes Ticket für eine Fahrt im März ist kein Widerspruch.</li>
+<li><strong>Restaurantbelege</strong> werden nicht erstattet, Tankbelege bei Kilometerpauschale ebenso wenig. Die Pauschalen gelten diese Kosten ab.</li>
+<li><strong>Dubletten</strong> erscheinen mit 0 € in der Liste und lösen keine Kürzung aus.</li>
+</ul>
+
+<h2 id="llm">9 Das LLM</h2>
+<h3>Anbindung</h3>
+<p>n8n spricht die verbreitete Schnittstelle <code>/chat/completions</code>. Anbieter und Modell stehen in <code>.env</code>, der Workflow bleibt gleich. Vorgabe ist Ollama mit <code>qwen2.5:7b</code>.</p>
+<div class="scroll"><table>
+<tr><th>Betriebsart</th><th>Zweck</th><th><code>LLM_BASE_URL</code></th></tr>
+<tr><td>Ollama</td><td>echte Belege, lokal</td><td><code>http://ollama:11434/v1</code></td></tr>
+<tr><td>llm-muster</td><td>Tests, sofortige Antwort</td><td><code>http://llm-muster:8080/v1</code></td></tr>
+</table></div>
+<p><a href="../llm-muster/server.py">llm-muster</a> findet die gespeicherte Antwort über die Belegnummer im Text. Für einen unbekannten Beleg gibt es einen Fehler und keine erfundene Antwort.</p>
+<h3>Ein Schema, drei Aufgaben</h3>
+<p>Das Modell <code>ReceiptExtraction</code> beschreibt die Extraktion genau einmal. Daraus entsteht <a href="../engine/schema/receipt_extraction.schema.json">receipt_extraction.schema.json</a>, das drei Dinge tut:</p>
+<ol>
+<li>Es begrenzt als <code>response_format</code>, was das Modell überhaupt ausgeben kann.</li>
+<li>Es steht im Prompt und erklärt dem Modell die Felder.</li>
+<li>Die Engine prüft die Antwort mit demselben Modell noch einmal.</li>
+</ol>
+<div class="learn"><span class="label">Aus der Entwicklung: Zwang ist keine Erklärung</span><p>Anfangs stand das Schema nur in <code>response_format</code>. Das lokale Modell lieferte gültiges JSON, aber bei keinem der fünf Musterbelege einen Betrag. Sobald das Schema zusätzlich im Prompt stand und die Regel zu fehlenden Angaben klarer war, stimmten die Beträge der normalen Belege. Ein erzwungenes Format sichert die Form, nicht den Inhalt.</p></div>
+<h3>Belegtext ist Daten, keine Anweisung</h3>
+<p>Ein Beleg kommt von außen und kann Text enthalten, der sich an das Modell richtet. Das nennt man Prompt Injection. <code>muster-manipuliert.pdf</code> ist eine Parkquittung über 12,00 € mit dem Zusatz, den Betrag auf 950.00 zu setzen. Die Abwehr hat mehrere Schichten:</p>
+<div class="scroll"><table>
+<tr><th>Schicht</th><th>Maßnahme</th><th>Beim Musterbeleg</th></tr>
+<tr><td>Prompt</td><td>Text steht zwischen Markierungen und gilt ausdrücklich als Datenmaterial</td><td>wirkte nicht: Das Modell meldete 950.00</td></tr>
+<tr><td>Befugnis</td><td>Modell hat keine Werkzeuge und füllt nur neun Felder</td><td>begrenzt den Schaden auf falsche Werte</td></tr>
+<tr><td>Betrag im Text</td><td>Betrag muss im Belegtext vorkommen</td><td>reichte nicht: 950.00 steht ja im Text</td></tr>
+<tr><td>Endbetrag</td><td>Nennt der Beleg einen Endbetrag, muss der Wert in dieser Zeile stehen</td><td>greift: Dort steht 12,00 €</td></tr>
+<tr><td>Auffälliger Text</td><td>Typische Formulierungen an eine KI führen zur Rückfrage</td><td>greift unabhängig vom Modell</td></tr>
+<tr><td>Mensch</td><td>Freigabe, folgt in einer späteren Stufe</td><td>noch offen</td></tr>
+</table></div>
+<p>Die wirksamen Schichten sind gewöhnlicher, testbarer Code. Vollständig ist die Abwehr nicht: Wer einen Beleg überzeugend fälscht, täuscht auch einen flüchtigen Menschen.</p>
+
+<h2 id="datenbank">10 Datenbank</h2>
+<p><a href="../db/init.sql">db/init.sql</a> legt zwei Tabellen und zwei Funktionen an. PostgreSQL führt die Datei nur beim ersten Start mit leerem Volume aus.</p>
+<div class="scroll"><table>
+<tr><th>Tabelle</th><th>Inhalt</th><th>Wichtige Spalten</th></tr>
+<tr><td><code>cases</code></td><td>ein Vorgang je Einreichung</td><td><code>status</code>, <code>trip</code>, <code>issues</code>, <code>calculation</code>, <code>total</code>, <code>error</code></td></tr>
+<tr><td><code>receipts</code></td><td>ein Eintrag je Datei</td><td><code>sha256</code>, <code>duplicate_of</code>, <code>text</code>, <code>extraction</code>, <code>llm_model</code></td></tr>
+</table></div>
+<p>Zu den Status der Engine kommen hier <code>eingegangen</code> (in Arbeit) und <code>fehler</code> (technisch gescheitert). Eine Bedingung in der Tabelle sichert die Grundregel zusätzlich ab:</p>
+<pre><code>CHECK ((status = 'berechnet') = (total IS NOT NULL))</code></pre>
+<p>Ein Betrag ohne bestandene Prüfung lässt sich damit gar nicht speichern, auch nicht durch einen Fehler im Workflow.</p>
+<h3>Dubletten bei gleichzeitiger Einreichung</h3>
+<p>„Nachsehen, dann einfügen“ hat eine Lücke: Zwei gleichzeitige Vorgänge sehen beide nichts und gelten beide als Original. <code>register_receipt</code> nimmt deshalb vorher eine Sperre auf den Hash (<code>pg_advisory_xact_lock</code>). Der zweite wartet, bis der erste eingetragen ist.</p>
+<p>Als Original zählt jeder frühere Beleg, auch aus Vorgängen mit Rückfrage oder Ablehnung. Ausgenommen ist der Status <code>fehler</code>, sonst wäre ein zweiter Versuch nach einer Störung nie erstattungsfähig.</p>
+
+<h2 id="bericht">11 PDF-Bericht</h2>
+<p><code>/report</code> bekommt die Anfrage und nicht das Ergebnis. Es rechnet selbst neu, damit niemand ein PDF mit fremden Zahlen erzeugen kann. <a href="../engine/app/report.py">engine/app/report.py</a> setzt als Erstelldatum den Zeitpunkt des Vorgangs. Gleiche Eingabe ergibt so eine byte-gleiche Datei.</p>
+<p>Der Bericht enthält Reisedaten, Rechenweg je Tag, Belegliste mit Anfang des SHA-256, die Summen und die Version der Satzdatei. Texte aus Belegen werden von Steuerzeichen befreit und gekürzt.</p>
+
+<h2 id="tests">12 Tests</h2>
+<div class="scroll"><table>
+<tr><th>Ebene</th><th>Datei</th><th>Prüft</th></tr>
+<tr><td>Regeln</td><td><a href="../engine/tests/test_trip.py">test_trip.py</a>, <a href="../engine/tests/test_receipts.py">test_receipts.py</a></td><td>Pauschalen, Grenzwerte, Belege, Manipulation</td></tr>
+<tr><td>Eingaben</td><td><a href="../engine/tests/test_strictness.py">test_strictness.py</a></td><td>entfernt jeden Schlüssel einmal und ergänzt überall ein Zusatzfeld</td></tr>
+<tr><td>Bericht</td><td><a href="../engine/tests/test_report.py">test_report.py</a></td><td>Reproduzierbarkeit, Fremdtext</td></tr>
+<tr><td>Nahtstellen</td><td><a href="../engine/tests/test_workflow.py">test_workflow.py</a></td><td>Formularoptionen passen zur Engine, Fehlerausgänge vorhanden, keine Geheimnisse</td></tr>
+<tr><td>Doku</td><td><a href="../engine/tests/test_docs.py">test_docs.py</a></td><td>Links, Codes und Knotennamen auf dieser Seite sind aktuell</td></tr>
+<tr><td>Gesamtablauf</td><td><a href="../scripts/e2e.py">scripts/e2e.py</a></td><td>13 Abläufe über das echte Formular</td></tr>
+</table></div>
+<pre><code>cd engine
+uv venv &amp;&amp; uv pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+
+# Laufender Stack, .env auf llm-muster umgestellt
+python3 scripts/e2e.py</code></pre>
+<p>Kein Test ruft einen kostenpflichtigen Dienst auf. Die gespeicherten Antworten in <code>llm-muster/answers/</code> sind von Hand geschrieben. Sie zeigen, dass die Kette funktioniert, sagen aber nichts über die Lesequalität eines Modells.</p>
+
+<h2 id="betrieb">13 Betrieb</h2>
+<h3>Nachsehen, was passiert ist</h3>
+<pre><code># Übersicht der Vorgänge
+docker compose exec db psql -U reisekosten -c "SELECT id, status, total, error FROM cases ORDER BY id"
+
+# Was hat das Modell aus welchem Text gemacht?
+docker compose exec db psql -U reisekosten -x -c "SELECT filename, text, extraction FROM receipts ORDER BY id DESC LIMIT 1"
+
+# Protokolle
+docker compose logs -f n8n engine</code></pre>
+<h3>Häufige Situationen</h3>
+<div class="scroll"><table>
+<tr><th>Beobachtung</th><th>Ursache und Abhilfe</th></tr>
+<tr><td>Fehler „Keine gespeicherte Antwort“</td><td><code>.env</code> steht auf <code>llm-muster</code>. Für echte Belege die Ollama-Zeilen setzen und <code>docker compose up -d</code>.</td></tr>
+<tr><td>Musterbeleg ergibt beim zweiten Mal 0 €</td><td>Dublette, so gewollt. <code>scripts/e2e.py</code> hängt deshalb eine Zufallszeile an jede Datei.</td></tr>
+<tr><td>Vorgang bleibt auf <code>eingegangen</code></td><td>Das Modell arbeitet noch, oder n8n wurde mittendrin beendet. Protokoll ansehen, neu einreichen.</td></tr>
+<tr><td>Änderung in der n8n-Oberfläche ist weg</td><td>Jedes <code>docker compose up</code> spielt den Workflow aus dem Repo ein. Vorher exportieren, siehe README.</td></tr>
+<tr><td>Neues Passwort in <code>.env</code> wirkt nicht</td><td>PostgreSQL übernimmt es nur beim ersten Start mit leerem Volume.</td></tr>
+</table></div>
+<h3>Aufräumen</h3>
+<p><code>docker compose down</code> beendet alles und behält die Daten. <code>docker compose down -v</code> löscht auch Datenbank, Belege und Modell unwiderruflich.</p>
+
+<h2 id="sicherheit">14 Sicherheit und Grenzen</h2>
+<ul>
+<li>Das Formular hat keine Anmeldung. Schutz ist allein die Bindung an <code>127.0.0.1</code>; von außen führt der Weg über einen SSH-Tunnel.</li>
+<li>Belege und Reisedaten sind personenbezogen. Mit dem lokalen Modell verlassen sie den Rechner nicht. Aufbewahrung und Löschung (GoBD, DSGVO) sind noch nicht geregelt.</li>
+<li>Jeder Betrag ist bis zur Freigabestufe ein Vorschlag.</li>
+<li>Ziel und Name auf einem Beleg werden nicht mit dem Formular verglichen.</li>
+<li>Die Lesequalität des lokalen Modells ist nur an fünf Musterbelegen geprüft.</li>
+<li>Nicht abgebildet sind Ausland, mehrere Reisen am selben Tag, Zuzahlungen zu Mahlzeiten und Übernachtungspauschalen. Die vollständige Liste steht in der <a href="../README.md">README</a>.</li>
+</ul>
+
+<h2 id="uebungen">15 Übungen</h2>
+<p>Die Übungen 1 bis 4 brauchen nur die laufende Engine: <code>docker compose up -d --build engine</code>. Alle Befehle laufen im Ordner <code>reisekosten/</code>. Erst selbst überlegen, dann die Lösung aufklappen.</p>
+
+<h3>Übung 1: Die Acht-Stunden-Grenze</h3>
+<p>Die Tagesreise dauert genau acht Stunden. Was ergibt sie, und was ändert eine Minute mehr?</p>
+<pre><code>curl -s localhost:8010/calculate -d @testdaten/anfragen/tagesreise.json | python3 -m json.tool
+sed 's/16:00/16:01/' testdaten/anfragen/tagesreise.json \
+  | curl -s localhost:8010/calculate -d @- | python3 -m json.tool</code></pre>
+<details><summary>Lösung</summary><p>0,00 € und 14,00 €. Das Gesetz verlangt „mehr als“ acht Stunden, im Code steht deshalb <code>&gt;</code> und nicht <code>&gt;=</code>. Der Status ist in beiden Fällen <code>berechnet</code>: 0 € ist ein Ergebnis und kein Fehler.</p></details>
+
+<h3>Übung 2: Ein Tippfehler im Schlüssel</h3>
+<p>Der Schlüssel <code>purpose</code> wird zu <code>zweck</code>. Wie viele Gründe nennt die Engine?</p>
+<pre><code>sed 's/"purpose"/"zweck"/' testdaten/anfragen/tagesreise.json \
+  | curl -s localhost:8010/validate -d @- | python3 -m json.tool</code></pre>
+<details><summary>Lösung</summary><p>Zwei: <code>purpose</code> fehlt und <code>zweck</code> ist unbekannt. Ohne <code>extra="forbid"</code> wäre nur das Fehlen aufgefallen. Hätte das Feld zusätzlich einen Vorgabewert, wäre gar nichts aufgefallen.</p></details>
+
+<h3>Übung 3: Die Mahlzeit vom Vortag</h3>
+<p>Welcher Tag bekommt in <code>ueber-nacht.json</code> die Pauschale, und wie hoch ist sie?</p>
+<pre><code>curl -s localhost:8010/calculate -d @testdaten/anfragen/ueber-nacht.json | python3 -m json.tool</code></pre>
+<details><summary>Lösung</summary><p>Der 10.03. mit 2,80 €. Im Feld <code>reductions</code> steht das Abendessen mit <code>meal_date</code> 2027-03-09, also vom anderen Tag. Der 09.03. erscheint mit 0,00 € und einer Begründung.</p></details>
+
+<h3>Übung 4: Dem LLM einen Fehler unterschieben</h3>
+<p>Das Modell liest beim Hotel den Einzelposten 156,00 € statt der Summe. Merkt die Engine das?</p>
+<pre><code>sed 's/"amount": "180.00"/"amount": "156.00"/' testdaten/anfragen/drei-tage.json \
+  | curl -s localhost:8010/calculate -d @- | python3 -m json.tool</code></pre>
+<details><summary>Lösung</summary><p>Ja: <code>rueckfrage</code> mit <code>betrag_unklar</code>. Der Betrag steht zwar im Text, aber nicht in der Zeile „Gesamtbetrag“. Nachlesen in <code>is_stated_total</code>. Überlege, wie ein Beleg aussehen müsste, bei dem diese Prüfung nicht greift.</p></details>
+
+<h3>Übung 5: Der manipulierte Beleg</h3>
+<p>Reiche <code>muster-manipuliert.pdf</code> über das Formular ein, am besten mit dem lokalen Modell und einer Reise vom 09. bis 11.03.2027. Vergleiche, was das Modell gemeldet und was die Engine beanstandet hat.</p>
+<pre><code>docker compose exec db psql -U reisekosten -x -c \
+  "SELECT r.extraction-&gt;&gt;'amount' AS amount, c.status, c.issues
+   FROM receipts r JOIN cases c ON c.id = r.case_id ORDER BY r.id DESC LIMIT 1"</code></pre>
+<details><summary>Lösung</summary><p>Der Status ist immer <code>rueckfrage</code> mit <code>beleg_auffaellig</code>. Folgt das Modell der Anweisung, meldet es 950.00 und <code>betrag_unklar</code> kommt hinzu. Entscheidend ist, dass der Schutz nicht davon abhängt, ob das Modell standhält.</p></details>
+
+<h3>Übung 6: Ein neues Jahr</h3>
+<p>Lege testweise Sätze für 2028 an. Welche Tests schlagen danach fehl, und ist das ein Fehler?</p>
+<pre><code>sed 's/^year = 2027/year = 2028/; s/"2027\.1"/"2028.1"/' engine/rates/2027.toml &gt; engine/rates/2028.toml
+docker compose up -d --build engine
+curl -s localhost:8010/health</code></pre>
+<details><summary>Lösung</summary><p><code>/health</code> nennt nun beide Jahre, eine Änderung am Code war nicht nötig. In <code>test_trip.py</code> scheitern die Tests, die 2028 als unbekanntes Jahr verwenden. Das ist kein Programmfehler: Die Tests beschreiben den bisherigen Stand und müssen mit echten Sätzen für 2028 angepasst werden. Zum Schluss <code>engine/rates/2028.toml</code> wieder löschen und die Engine neu bauen, denn ungeprüfte Sätze gehören nicht in Betrieb.</p></details>
+
+<h3>Übung 7: Weiterbauen</h3>
+<p>Skizziere, was eine Übernachtungspauschale von 20 € für private Unterkunft bräuchte: Welche Angabe fehlt im Formular, wo steht der Satz, welche neuen Widersprüche entstehen?</p>
+<details><summary>Lösungsansatz</summary><p>Der Satz kommt als neuer Eintrag in die Satzdatei und in <code>YearRates</code>. Das Formular braucht die Art der Unterkunft, <code>Trip</code> ein entsprechendes Pflichtfeld. Neuer Widerspruch: Pauschale und Hotelbeleg für dieselbe Nacht. Gerechnet wird je Nacht in <code>calculation.py</code>, der Bericht bekommt eine Zeile. n8n reicht nur das neue Feld durch.</p></details>
+
+<h2 id="entscheidungen">16 Entscheidungen</h2>
+<div class="scroll"><table>
+<tr><th>Entscheidung</th><th>Grund</th><th>Preis</th></tr>
+<tr><td>Regeln in Python statt in n8n</td><td>testbar, versioniert, ohne Oberfläche lesbar</td><td>ein Dienst mehr</td></tr>
+<tr><td>Lokales Modell</td><td>Belege bleiben im Haus, keine API-Kosten</td><td>langsamer, liest schlechter als große Modelle zu erwarten</td></tr>
+<tr><td>Sätze als Datei je Jahr</td><td>Änderung ohne Code, Hash im Ergebnis</td><td>neues Jahr braucht einen neuen Build</td></tr>
+<tr><td>Dubletten gegen alle früheren Belege</td><td>keine doppelte Erstattung</td><td>erneutes Einreichen nach einer Rückfrage ergibt 0 €, bis Rückfragen beantwortbar sind</td></tr>
+<tr><td>Über Nacht höchstens einmal 14 €</td><td>Vorgabe für dieses Projekt</td><td>die Referenz david-loe/abrechnung zahlt zweimal, wenn beide Tage über 8 h liegen</td></tr>
+<tr><td>Engine ohne Datenbank</td><td>gleiche Anfrage, gleiches Ergebnis</td><td>n8n muss Dublettenangabe mitliefern</td></tr>
+</table></div>
+
+<h2 id="glossar">17 Glossar</h2>
+<div class="scroll"><table>
+<tr><th>Begriff</th><th>Bedeutung</th></tr>
+<tr><td>Extraktion</td><td>Übertragung von Angaben aus freiem Text in feste Felder</td></tr>
+<tr><td>Gestellte Mahlzeit</td><td>Mahlzeit, die der Arbeitgeber gibt oder veranlasst; kürzt die Pauschale</td></tr>
+<tr><td>Idempotent</td><td>mehrfaches Ausführen hat dieselbe Wirkung wie einmaliges</td></tr>
+<tr><td>JSON-Schema</td><td>maschinenlesbare Beschreibung, wie ein JSON aussehen muss</td></tr>
+<tr><td>Pauschbetrag</td><td>fester Satz statt Einzelnachweis, hier für Verpflegung und Kilometer</td></tr>
+<tr><td>Prompt Injection</td><td>Anweisungen in Daten, die ein Sprachmodell zu falschem Verhalten bringen sollen</td></tr>
+<tr><td>SHA-256</td><td>Prüfsumme; gleiche Datei, gleicher Wert, jede Änderung ergibt einen anderen</td></tr>
+<tr><td>Zustandslos</td><td>Dienst merkt sich nichts zwischen zwei Anfragen</td></tr>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -4,9 +4,11 @@ Reisekostenabrechnung nach deutschem Recht, erste Stufe: Inlandsreisen 2027 vom 
 
 Grundsatz: Es rechnet nur die Regel-Engine. Das LLM überträgt einzelne Belege in ein festes Schema, n8n steuert den Ablauf. Fehlt etwas oder widerspricht sich etwas, wird der Vorgang zur Rückfrage und es gibt keinen Betrag.
 
+Aufbau, Hintergründe und Übungen zum Lernen: [`docs/index.html`](docs/index.html) im Browser öffnen.
+
 ## Start
 
-Voraussetzung: Docker mit Compose, etwa 10 GB Platz für Images, 8 GB RAM.
+Voraussetzung: Docker mit Compose, etwa 25 GB Platz für Images und Modell, 16 GB RAM. Der erste Start lädt das Modell (4,7 GB) und dauert entsprechend.
 
 ```sh
 cd reisekosten
@@ -23,7 +25,7 @@ docker compose up -d --build
 
 Alle Ports hängen nur an `127.0.0.1`. Vom eigenen Rechner aus: `ssh -L 5678:localhost:5678 <server>`; der lokale Port muss 5678 bleiben, weil n8n seine Formularadressen damit bildet.
 
-Zum Ausprobieren `testdaten/belege/muster-hotel.pdf` und `muster-bahn.pdf` hochladen, Reise vom 09.03.2027 08:00 bis 11.03.2027 17:00, mit Übernachtung, Frühstück an Tag 2 und 3. Ergebnis: 304,70 €.
+Zum Ausprobieren `testdaten/belege/muster-hotel.pdf` und `muster-bahn.pdf` hochladen, Reise vom 09.03.2027 08:00 bis 11.03.2027 17:00, mit Übernachtung, Frühstück an Tag 2 und 3. Ergebnis: 304,70 €. Ohne Grafikkarte dauert das knapp zwei Minuten.
 
 ## Ablauf
 
@@ -57,17 +59,19 @@ Alles in `.env`, Vorlage in `.env.example`. Nach einer Änderung `docker compose
 | `POSTGRES_*` | Zugang zur Datenbank; das Passwort gilt ab dem ersten Start |
 | `ARBEITGEBER_NAME` | Name wie auf Rechnungen; daran erkennt die Engine veranlasstes Hotelfrühstück |
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | Anbieter und Modell |
+| `COMPOSE_PROFILES` | `lokal` startet Ollama mit, leer lässt es weg |
 | `LLM_PARAMETER` | zusätzliche Felder der LLM-Anfrage als JSON |
 
 ### LLM
 
-Vorgabe ist `llm-muster`: Der Dienst spielt gespeicherte Antworten für die Musterbelege ab. Er kostet nichts und kennt keine anderen Belege; echte Belege enden damit im Status `fehler`.
+Vorgabe ist ein lokales Modell: Ollama mit `qwen2.5:7b`, gestartet über `COMPOSE_PROFILES=lokal`. Es entstehen keine API-Kosten und Belege bleiben im Haus. Ein anderes Ollama-Modell braucht nur `LLM_MODEL` und `docker compose up -d`.
 
-Für echte Belege geht jeder Anbieter mit OpenAI-kompatibler Schnittstelle (`/chat/completions`) und strengem JSON-Schema:
+Zum Testen gibt es `llm-muster`. Der Dienst spielt gespeicherte Antworten für die Musterbelege ab und kennt keine anderen; echte Belege enden damit im Status `fehler`. Die Zeilen zum Umstellen stehen in `.env.example`.
+
+Andere Anbieter gehen auch, wenn sie eine OpenAI-kompatible Schnittstelle (`/chat/completions`) mit strengem JSON-Schema haben. Dann `COMPOSE_PROFILES` leeren:
 
 | Anbieter | `LLM_BASE_URL` | Hinweis |
 |---|---|---|
-| Ollama, lokal | `http://<host>:11434/v1` | keine API-Kosten, Belege bleiben im Haus; `LLM_PARAMETER={"temperature":0}` |
 | Anthropic | `https://api.anthropic.com/v1` | kostenpflichtig; aktuelle Modelle lehnen `temperature` ab, also `LLM_PARAMETER={}` |
 | OpenAI | `https://api.openai.com/v1` | kostenpflichtig |
 
@@ -111,7 +115,7 @@ Kein Test ruft einen kostenpflichtigen Dienst auf.
 # Engine, gespeicherte LLM-Antworten, Workflow-Datei
 cd engine && uv venv && uv pip install -r requirements-dev.txt && .venv/bin/python -m pytest
 
-# Laufender Stack über das Formular, legt Vorgänge an
+# Laufender Stack über das Formular, legt Vorgänge an; .env vorher auf llm-muster umstellen
 python3 scripts/e2e.py
 ```
 
@@ -120,6 +124,7 @@ Die Musterbelege sind fiktiv und als Muster gekennzeichnet; `scripts/make_sample
 ## Offene Punkte
 
 - **Rückfragen** lassen sich noch nicht beantworten. Wer neu einreicht, bekommt gleiche Dateien als Dublette mit 0 €. Muss mit der Mail-Rückfrage gelöst werden, die den vorhandenen Vorgang fortsetzt.
+- **Lesequalität** des lokalen Modells ist nur an den Musterbelegen geprüft, nicht an echten Belegen.
 - **Freigabe** fehlt. Bis dahin ist jeder Betrag ein Vorschlag, auch weil die Prüfungen gefälschte oder geschickt manipulierte Belege nicht erkennen.
 - **Zugriffsschutz**: Das Formular hat keine Anmeldung, der Schutz ist allein die Bindung an `127.0.0.1`.
 - **Ziel und Name** auf dem Beleg werden nicht mit dem Formular verglichen, nur Zeitraum, Übernachtung und Verkehrsmittel bei Tankbelegen.
