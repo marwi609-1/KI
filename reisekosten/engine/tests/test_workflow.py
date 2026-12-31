@@ -59,3 +59,10 @@ def test_no_secrets_in_workflow():
             assert set(credential) == {"id", "name"}
     assert "Bearer" not in RAW
     assert "API_KEY" not in RAW
+
+
+def test_no_account_data_in_workflow():
+    """Ein direkter Export von n8n enthält unter "shared" Name und E-Mail des Kontos."""
+    allowed = {"id", "name", "active", "nodes", "connections", "settings", "pinData"}
+    assert set(WORKFLOW) <= allowed
+    assert not WORKFLOW.get("pinData")
