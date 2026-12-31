@@ -5,7 +5,9 @@ from pathlib import Path
 from typing import TypeVar
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.openapi.utils import get_openapi
 from pydantic import BaseModel, ValidationError
+from pydantic.json_schema import models_json_schema
 
 from .calculation import calculate
 from .models import (
@@ -25,13 +27,36 @@ RATES = load_rates()
 RECEIPT_SCHEMA = json.loads(SCHEMA_PATH.read_text())
 
 app = FastAPI(title="Reisekosten-Engine", version="1.0.0")
+REF_TEMPLATE = "#/components/schemas/{model}"
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 def _body(model: type[BaseModel]) -> dict:
     """Beschreibt den Body für /docs; gelesen wird er in _parse."""
-    schema = model.model_json_schema()
+    schema = {"$ref": REF_TEMPLATE.format(model=model.__name__)}
     return {"requestBody": {"required": True, "content": {"application/json": {"schema": schema}}}}
+
+
+def _openapi() -> dict:
+    """Ergänzt die Eingabemodelle, die FastAPI wegen _parse nicht selbst kennt."""
+    if app.openapi_schema is None:
+        document = get_openapi(title=app.title, version=app.version, routes=app.routes)
+        _, inputs = models_json_schema(
+            [(CalculationRequest, "validation"), (ReportRequest, "validation")],
+            ref_template=REF_TEMPLATE,
+        )
+        # Antwortmodelle von FastAPI behalten Vorrang vor gleichnamigen Teilmodellen.
+        schemas = document["components"]["schemas"]
+        document["components"]["schemas"] = inputs["$defs"] | schemas
+        app.openapi_schema = document
+    return app.openapi_schema
+
+
+app.openapi = _openapi
+
+
+class PDFResponse(Response):
+    media_type = "application/pdf"
 
 
 async def _parse(request: Request, model: type[ModelT]) -> tuple[ModelT | None, list[Issue]]:
@@ -117,8 +142,16 @@ async def calculate_endpoint(request: Request) -> CalculationResponse:
     )
 
 
-@app.post("/report", openapi_extra=_body(ReportRequest), response_class=Response)
-async def report_endpoint(request: Request) -> Response:
+@app.post(
+    "/report",
+    openapi_extra=_body(ReportRequest),
+    response_class=PDFResponse,
+    responses={
+        409: {"description": "Rückfrage oder Ablehnung, deshalb kein Bericht"},
+        422: {"description": "Ungültige Daten"},
+    },
+)
+async def report_endpoint(request: Request) -> PDFResponse:
     """Rechnet neu und gibt den Bericht als PDF zurück."""
     data, issues = await _parse(request, ReportRequest)
     if data is None:
@@ -127,4 +160,4 @@ async def report_endpoint(request: Request) -> Response:
     if status is not Status.OK:
         raise HTTPException(409, {"status": status, "issues": [i.model_dump() for i in issues]})
     pdf = render_report(data, calculate(data.request, RATES))
-    return Response(pdf, media_type="application/pdf")
+    return PDFResponse(pdf)

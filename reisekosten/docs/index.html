@@ -56,24 +56,26 @@ svg path{fill:none;stroke:var(--muted);stroke-width:1.5}
 <li><a href="#start">2 Schnellstart</a></li>
 <li><a href="#architektur">3 Architektur</a></li>
 <li><a href="#weg">4 Der Weg eines Belegs</a></li>
-<li><a href="#workflow">5 Der n8n-Workflow</a></li>
-<li><a href="#eingaben">6 Strikte Eingaben</a></li>
-<li><a href="#pruefung">7 Prüfung</a></li>
-<li><a href="#rechnen">8 Rechenregeln</a></li>
-<li><a href="#llm">9 Das LLM</a></li>
-<li><a href="#datenbank">10 Datenbank</a></li>
-<li><a href="#bericht">11 PDF-Bericht</a></li>
-<li><a href="#tests">12 Tests</a></li>
-<li><a href="#betrieb">13 Betrieb</a></li>
-<li><a href="#sicherheit">14 Sicherheit und Grenzen</a></li>
-<li><a href="#uebungen">15 Übungen</a></li>
-<li><a href="#entscheidungen">16 Entscheidungen</a></li>
-<li><a href="#glossar">17 Glossar</a></li>
+<li><a href="#n8n">5 n8n verstehen</a></li>
+<li><a href="#workflow">6 Der n8n-Workflow</a></li>
+<li><a href="#eingaben">7 Strikte Eingaben</a></li>
+<li><a href="#pruefung">8 Prüfung</a></li>
+<li><a href="#rechnen">9 Rechenregeln</a></li>
+<li><a href="#api">10 Die API der Engine</a></li>
+<li><a href="#llm">11 Das LLM</a></li>
+<li><a href="#datenbank">12 Datenbank</a></li>
+<li><a href="#bericht">13 PDF-Bericht</a></li>
+<li><a href="#tests">14 Tests</a></li>
+<li><a href="#betrieb">15 Betrieb</a></li>
+<li><a href="#sicherheit">16 Sicherheit und Grenzen</a></li>
+<li><a href="#uebungen">17 Übungen</a></li>
+<li><a href="#entscheidungen">18 Entscheidungen</a></li>
+<li><a href="#glossar">19 Glossar</a></li>
 </ol></nav>
 <main>
 <h1>Reisekosten: technische Dokumentation</h1>
 <p class="lead">Wie aus einem Formular und ein paar Belegen ein nachprüfbarer Erstattungsbetrag wird, und warum das System so aufgeteilt ist.</p>
-<p>Diese Seite erklärt den Aufbau und eignet sich zum Lernen. Wer nur starten und konfigurieren will, kommt mit der <a href="../README.md">README</a> aus. Grundkenntnisse in Docker, HTTP und Python werden vorausgesetzt. Stand: 30.12.2026, Inlandsreisen im Jahr 2027.</p>
+<p>Diese Seite erklärt den Aufbau und eignet sich zum Lernen. Wer nur starten und konfigurieren will, kommt mit der <a href="../README.md">README</a> aus. Grundkenntnisse in Docker, HTTP und Python werden vorausgesetzt. Stand: 31.12.2026, Inlandsreisen im Jahr 2027.</p>
 
 <h2 id="leitidee">1 Leitidee</h2>
 <p>Ein Erstattungsbetrag muss reproduzierbar sein: gleiche Eingabe, gleiches Ergebnis, auch in drei Jahren bei einer Prüfung. Ein Sprachmodell kann das nicht zusichern. Es kann aber etwas, das klassischer Code schlecht kann: aus einem beliebig gestalteten Beleg Aussteller, Datum und Betrag herauslesen. Daraus folgt die Aufteilung.</p>
@@ -92,7 +94,7 @@ cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
 docker compose up -d --build</code></pre>
 <p>Der erste Start lädt Images und das Sprachmodell (4,7 GB). Danach öffnet <a href="http://localhost:5678/form/reisekosten">localhost:5678/form/reisekosten</a> das Formular. Mit <code>muster-hotel.pdf</code> und <code>muster-bahn.pdf</code> aus <code>testdaten/belege/</code>, Reise vom 09.03.2027 08:00 bis 11.03.2027 17:00, Übernachtung „Ja“ und Frühstück an Tag 2 und 3 ergibt sich 304,70 €.</p>
-<p>Ohne Grafikkarte braucht das Modell etwa 45 Sekunden je Beleg. Zum Lernen ohne Modell lässt sich <code>.env</code> auf gespeicherte Antworten umstellen, siehe <a href="#llm">Kapitel 9</a>.</p>
+<p>Ohne Grafikkarte braucht das Modell etwa 45 Sekunden je Beleg. Zum Lernen ohne Modell lässt sich <code>.env</code> auf gespeicherte Antworten umstellen, siehe <a href="#llm">Kapitel 11</a>.</p>
 
 <h2 id="architektur">3 Architektur</h2>
 <figure><div class="scroll">
@@ -165,7 +167,117 @@ Abreise: 11.03.2027
 <tr><th>Summe</th><td></td><th class="n">304,70 €</th></tr>
 </table></div>
 
-<h2 id="workflow">5 Der n8n-Workflow</h2>
+<h2 id="n8n">5 n8n verstehen</h2>
+<p>n8n ist ein Werkzeug zur Ablaufsteuerung: Ein Ereignis startet einen Ablauf, Knoten erledigen je einen Schritt, Linien geben die Daten weiter. Dieses Kapitel erklärt die Konzepte an unserem Workflow, das nächste den Workflow selbst. Beschriftungen und Verhalten sind mit Version 3.7.8 geprüft; die Oberfläche ist englisch.</p>
+
+<h3>Sich zurechtfinden</h3>
+<p>Unter <a href="http://localhost:5678">localhost:5678</a> legst du beim ersten Aufruf ein Konto an. Es gilt nur für diese Installation. Der Workflow heißt „Reisekosten: Eingang“ und hat zwei wichtige Ansichten:</p>
+<div class="scroll"><table>
+<tr><th>Reiter</th><th>Zeigt</th><th>Wofür</th></tr>
+<tr><td>Editor</td><td>den Entwurf des Workflows</td><td>verstehen und ändern</td></tr>
+<tr><td>Executions</td><td>vergangene Durchläufe mit ihren Daten</td><td>nachsehen, was wirklich passiert ist</td></tr>
+</table></div>
+<p>Ein Doppelklick öffnet einen Knoten. Links steht, was hineinging (Input), in der Mitte die Einstellungen, rechts, was herauskam (Output). In „Executions“ sind das die echten Daten dieses Durchlaufs. Für die Fehlersuche ist das die wichtigste Ansicht.</p>
+<div class="learn"><span class="label">Kein Fehler</span><p>Bei Ausdrücken mit <code>$env</code> zeigt die Oberfläche „[ERROR: not accessible via UI, please run node]“. Das betrifft nur die Vorschau. Beim Ausführen ist der Wert vorhanden.</p></div>
+
+<h3>Items: So fließen Daten</h3>
+<p>Zwischen Knoten wandert immer eine <strong>Liste von Items</strong>. Jedes Item hat einen Teil <code>json</code> für Werte und bei Bedarf einen Teil <code>binary</code> für Dateien. „Belege aufteilen“ macht aus zwei hochgeladenen Dateien zwei Items:</p>
+<pre><code>[
+  { json: { hasReceipt: true, filename: "muster-hotel.pdf" }, binary: { file: … } },
+  { json: { hasReceipt: true, filename: "muster-bahn.pdf"  }, binary: { file: … } }
+]</code></pre>
+<p>Die meisten Knoten arbeiten <strong>einmal je Item</strong>. Das ist bequem, hat aber Folgen: Nach der Schleife kommen bei zwei Belegen zwei Items an, und „Anfrage laden“ würde zweimal abfragen. Dort ist deshalb „Execute Once“ eingeschaltet.</p>
+
+<h3>Ausdrücke: Werte einsetzen</h3>
+<p>Ein Feld ist entweder fester Text oder ein Ausdruck. In der Datei beginnt ein Ausdruck mit <code>=</code>, und zwischen <code>{{ }}</code> steht JavaScript.</p>
+<div class="scroll"><table>
+<tr><th>Schreibweise</th><th>Bedeutung</th><th>Beispiel hier</th></tr>
+<tr><td><code>$json</code></td><td>Werte des aktuellen Items</td><td><code>{{ $json.is_duplicate }}</code> in „Dublette?“</td></tr>
+<tr><td><code>$binary</code></td><td>Dateien des aktuellen Items</td><td>Dateiendung in „Beleg ablegen“</td></tr>
+<tr><td><code>$('Name').first()</code></td><td>erstes Item eines früheren Knotens</td><td>Vorgangsnummer aus „Vorgang anlegen“</td></tr>
+<tr><td><code>$('Name').item</code></td><td>das Item, aus dem das aktuelle entstanden ist</td><td>der passende Beleg in „Extraktion speichern“</td></tr>
+<tr><td><code>$env</code></td><td>Umgebungsvariable des Containers</td><td><code>{{ $env.LLM_BASE_URL }}</code></td></tr>
+<tr><td><code>$prevNode.name</code></td><td>Name des vorigen Knotens</td><td>Ort des Fehlers in „Fehler speichern“</td></tr>
+</table></div>
+<p>In der Schleife ist der Unterschied zwischen <code>first()</code> und <code>item</code> wichtig. Der Vorgang ist für alle Belege derselbe, also <code>first()</code>. Der Beleg wechselt, also <code>item</code>. Wer einen Knoten umbenennt, muss prüfen, ob alle Verweise auf seinen Namen noch stimmen.</p>
+
+<h3>Die verwendeten Knotentypen</h3>
+<div class="scroll"><table>
+<tr><th>Typ</th><th>Aufgabe</th><th>Kommt vor als</th></tr>
+<tr><td>Form Trigger</td><td>zeigt ein Formular und startet den Ablauf</td><td>Formular</td></tr>
+<tr><td>Form</td><td>weitere Seite oder Schlussseite</td><td>Mahlzeiten, Ergebnis anzeigen, Rückfrage anzeigen, Fehler anzeigen</td></tr>
+<tr><td>Code</td><td>eigenes JavaScript</td><td>Reisetage auflisten, Reisedaten aufbereiten, Belege aufteilen, Datei wieder anhängen, Antwort übernehmen</td></tr>
+<tr><td>If</td><td>teilt den Weg nach wahr und falsch</td><td>Zeitraum bekannt?, Beleg vorhanden?, Dublette?, Text erkannt?, Vollständig?</td></tr>
+<tr><td>Loop Over Items</td><td>gibt Items einzeln weiter</td><td>Je Beleg</td></tr>
+<tr><td>HTTP Request</td><td>ruft andere Dienste auf</td><td>Engine, Docling, LLM-Extraktion</td></tr>
+<tr><td>Postgres</td><td>führt SQL aus</td><td>alle Knoten mit „anlegen“, „registrieren“, „laden“ und „speichern“ außer Belegschema laden</td></tr>
+<tr><td>Read/Write Files</td><td>liest und schreibt Dateien</td><td>Beleg ablegen, Beleg lesen, Bericht ablegen</td></tr>
+<tr><td>Crypto</td><td>bildet Prüfsummen</td><td>SHA-256 bilden</td></tr>
+</table></div>
+<p>Die Code-Knoten formen nur Daten um. Sobald dort eine Regel stünde, etwa „ab 8 Stunden“, gehörte sie in die Engine, denn hier erreicht sie kein Test.</p>
+
+<h3>Ein Formular, das wartet</h3>
+<p>Zwei Formularseiten und die Ergebnisseite gehören zu <strong>einer</strong> Ausführung. Nach der ersten Seite hält n8n an, merkt sich den Stand und leitet den Browser auf eine Adresse mit <code>/form-waiting/</code>, der Ausführungsnummer und einer Signatur um. Schickst du die nächste Seite ab, geht es weiter.</p>
+<p>Das erklärt eine Eigenheit: Der Durchlauf steht auf „Waiting“, bis der Browser die Ergebnisseite abgeholt hat. Schließt jemand das Fenster vorher, ist die Abrechnung trotzdem gespeichert. Maßgeblich ist der Status in der Tabelle <code>cases</code>, nicht der in n8n.</p>
+
+<h3>Die Schleife</h3>
+<p>„Je Beleg“ hat zwei Ausgänge: <code>done</code> und <code>loop</code>. Über <code>loop</code> läuft ein Beleg durch den Zweig, dessen Ende zurück zu „Je Beleg“ führt. Sind alle durch, geht es über <code>done</code> weiter. Führt ein Zweig nicht zurück, bleibt die Schleife dort stehen. Deshalb kehren auch „Dublette?“ und „Text erkannt?“ zurück.</p>
+
+<h3>Fehler behandeln</h3>
+<p>Schlägt ein Knoten fehl, bricht n8n normalerweise den Ablauf ab. In den Einstellungen („Settings“) eines Knotens lässt sich das ändern:</p>
+<ul>
+<li><strong>Zweiter Ausgang für Fehler.</strong> In der Datei steht <code>"onError": "continueErrorOutput"</code>. Alle Fehlerausgänge führen zu „Fehler speichern“; nur „Vorgang anlegen“ geht direkt zu „Fehler anzeigen“, weil es noch keinen Vorgang gibt.</li>
+<li><strong>Wiederholen.</strong> Nur „LLM-Extraktion“ versucht es nach drei Sekunden ein zweites Mal. Ein wiederholtes Lesen hat keine Nebenwirkung. Beim Anlegen eines Vorgangs könnte ein zweiter Versuch einen doppelten Eintrag erzeugen.</li>
+</ul>
+<div class="learn"><span class="label">Grün heißt nicht gut</span><p>Ein behandelter Fehler ist für n8n ein Erfolg: Fällt die Engine aus, steht der Durchlauf auf „Success“, denn er lief ordentlich bis „Fehler anzeigen“. Störungen findest du deshalb in <code>cases</code> mit <code>status = 'fehler'</code>. Übung C zeigt das.</p></div>
+
+<h3>Zugangsdaten</h3>
+<p>Passwörter stehen nicht im Knoten, sondern als „Credential“ getrennt und verschlüsselt. Der Knoten nennt nur Kennung und Namen. Hier gibt es zwei: „Reisekosten PostgreSQL“ und „Reisekosten LLM“. Den Schlüssel zur Verschlüsselung erzeugt n8n im Volume <code>n8n_data</code>. Geht das Volume verloren, richtet <code>n8n-import</code> beide Zugangsdaten aus <code>.env</code> neu ein.</p>
+<p>In SQL-Knoten stehen Werte nie direkt im Befehl, sondern als <code>$1</code>, <code>$2</code> und so weiter. Text aus einem Beleg kann so nicht als SQL ausgeführt werden.</p>
+
+<h3>Entwurf und veröffentlichte Version</h3>
+<p>Änderungen im Editor speichert n8n von selbst, aber nur als <strong>Entwurf</strong>. Das Formular benutzt weiter die veröffentlichte Version, bis du oben rechts „Publish“ wählst.</p>
+<div class="scroll"><table>
+<tr><th></th><th>Test</th><th>Betrieb</th></tr>
+<tr><td>Adresse</td><td><code>/form-test/reisekosten</code></td><td><code>/form/reisekosten</code></td></tr>
+<tr><td>Start</td><td>„Execute“ im Editor</td><td>jederzeit</td></tr>
+<tr><td>Version</td><td>Entwurf</td><td>veröffentlichte Version</td></tr>
+<tr><td>Ergebnis</td><td>live im Editor sichtbar</td><td>unter „Executions“</td></tr>
+</table></div>
+<p><strong>Der Test ist keine Trockenübung.</strong> Auch er legt Vorgänge in der echten Datenbank an und registriert Belege, die danach als Dublette gelten.</p>
+
+<h3>Änderungen ins Repo übernehmen</h3>
+<p>Maßgeblich ist <a href="../n8n/workflow.json">n8n/workflow.json</a>. Jedes <code>docker compose up -d</code> spielt diese Datei ein und überschreibt Änderungen aus der Oberfläche. Ein laufendes n8n übernimmt sie nach einigen Sekunden; in dieser Zeit kann das Formular „Problem loading form“ melden. Um eine Änderung zu behalten:</p>
+<pre><code>python3 scripts/export_workflow.py
+git diff n8n/workflow.json</code></pre>
+<p>Bitte nicht den Export von n8n unverändert einchecken: Er enthält <strong>Name und E-Mail-Adresse des n8n-Kontos</strong> und angeheftete Testdaten („Pin data“). <a href="../scripts/export_workflow.py">export_workflow.py</a> lässt beides weg.</p>
+
+<h3>Was n8n selbst speichert</h3>
+<p>n8n führt im Volume <code>n8n_data</code> eine eigene SQLite-Datenbank für Konto, Workflow und Ausführungen. Unsere Vorgänge liegen getrennt davon in PostgreSQL. Zu jeder Ausführung bewahrt n8n die Daten aller Knoten auf, also auch Formularangaben, Belegtexte und die Dateien selbst. Voreingestellt ist eine Löschung nach 336 Stunden (14 Tagen) oder ab 10.000 Ausführungen.</p>
+<p><strong>Wer einen Vorgang in PostgreSQL löscht, löscht diese Kopie nicht mit.</strong> Vor dem Einsatz mit echten Belegen gehört das ins Löschkonzept. Stellschrauben sind, beim Dienst <code>n8n</code> in <code>docker-compose.yml</code>, die Umgebungsvariablen <code>EXECUTIONS_DATA_MAX_AGE</code> (in Stunden) und <code>EXECUTIONS_DATA_SAVE_ON_SUCCESS</code>.</p>
+
+<h3>Übungen zu n8n</h3>
+<p>Am schnellsten geht es mit gespeicherten Antworten, siehe <a href="#llm">Kapitel 11</a>.</p>
+<h3>Übung A: Einen Beleg verfolgen</h3>
+<p>Reiche <code>muster-hotel.pdf</code> ein und öffne danach unter „Executions“ den obersten Durchlauf. Öffne „Docling“, „LLM-Extraktion“ und „Beleg registrieren“. Woher kennt „Extraktion speichern“ die Nummer des Belegs?</p>
+<details><summary>Lösung</summary><p>Der Output von „LLM-Extraktion“ enthält keine Belegnummer. „Extraktion speichern“ holt sie mit <code>$('Beleg registrieren').item.json.receipt_id</code> von einem früheren Knoten. Reichst du dieselbe Datei noch einmal ein, endet der Weg schon bei „Dublette?“: Docling und LLM werden nicht aufgerufen.</p></details>
+<h3>Übung B: Entwurf und Veröffentlichung</h3>
+<ol>
+<li>Öffne im Editor „Formular“ und ändere „Form Title“ in „Testformular“. Lade das Formular neu.</li>
+<li>Wähle „Publish“, bestätige und lade noch einmal neu.</li>
+<li>Stelle den Stand aus dem Repo wieder her:</li>
+</ol>
+<pre><code>docker compose up -d &amp;&amp; docker compose restart n8n</code></pre>
+<details><summary>Lösung</summary><p>Nach Schritt 1 heißt das Formular weiter „Reisekostenabrechnung“, erst nach Schritt 2 „Testformular“. Schritt 3 stellt den alten Titel wieder her, weil <code>n8n-import</code> die Datei aus dem Repo neu einspielt und veröffentlicht.</p></details>
+<h3>Übung C: Ein Dienst fällt aus</h3>
+<p>Halte die Engine an und reiche eine Reise ein. Was steht auf der Ergebnisseite, was in der Datenbank und was unter „Executions“?</p>
+<pre><code>docker compose stop engine
+# Formular ausfüllen und absenden, dann:
+docker compose exec db psql -U reisekosten -c "SELECT id, status, error FROM cases ORDER BY id DESC LIMIT 1"
+docker compose start engine</code></pre>
+<details><summary>Lösung</summary><p>Die Seite meldet nur „Technischer Fehler“, damit keine Interna nach außen gelangen. In der Datenbank steht <code>fehler</code> mit „Belegschema laden: getaddrinfo ENOTFOUND engine“, also Ort und Ursache. n8n zeigt den Durchlauf als „Success“. Weil der Abbruch vor dem Registrieren kam, ist der Beleg auch keine Dublette.</p></details>
+
+<h2 id="workflow">6 Der n8n-Workflow</h2>
 <p>Die Datei <a href="../n8n/workflow.json">n8n/workflow.json</a> ist maßgeblich. In der Oberfläche unter <a href="http://localhost:5678">localhost:5678</a> heißt der Workflow „Reisekosten: Eingang“; dort lässt sich jede vergangene Ausführung Knoten für Knoten ansehen.</p>
 <div class="scroll"><table>
 <tr><th>Abschnitt</th><th>Knoten</th><th>Was passiert</th></tr>
@@ -184,7 +296,7 @@ Abreise: 11.03.2027
 </ul>
 <div class="learn"><span class="label">Stolperstein</span><p>Der Knoten „SHA-256 bilden“ gibt nur JSON weiter und verliert die Datei. „Datei wieder anhängen“ holt sie aus der Schleife zurück. Bei n8n lohnt sich nach jedem Knoten ein Blick, ob Binärdaten noch da sind.</p></div>
 
-<h2 id="eingaben">6 Strikte Eingaben</h2>
+<h2 id="eingaben">7 Strikte Eingaben</h2>
 <p>Alle Eingaben der Engine sind Pydantic-Modelle in <a href="../engine/app/models.py">engine/app/models.py</a> mit einer gemeinsamen Basis:</p>
 <pre><code>class StrictModel(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True)</code></pre>
@@ -201,7 +313,7 @@ Abreise: 11.03.2027
 <h3>Warum Decimal</h3>
 <p>Gleitkommazahlen speichern Dezimalbrüche nur näherungsweise. 123,45 km × 0,30 € sind genau 37,035 € und kaufmännisch gerundet 37,04 €. Mit <code>float</code> hängt das Ergebnis am letzten Bit. Die Engine rechnet daher durchgehend mit <code>Decimal</code> und rundet nur an einer Stelle, bei der Kilometerpauschale.</p>
 
-<h2 id="pruefung">7 Prüfung</h2>
+<h2 id="pruefung">8 Prüfung</h2>
 <p><a href="../engine/app/validation.py">engine/app/validation.py</a> sammelt alle Gründe, statt beim ersten abzubrechen. So bekommt der Reisende eine Rückfrage statt fünf nacheinander. Jeder Grund hat einen Code, ein Feld und einen Satz für Menschen.</p>
 <div class="scroll"><table>
 <tr><th>Status</th><th>Wann</th></tr>
@@ -228,7 +340,7 @@ Abreise: 11.03.2027
 </table></div>
 <p>Fachliche Gründe kommen mit HTTP 200, denn die Anfrage wurde ja erfolgreich bearbeitet. n8n behandelt HTTP-Fehler dadurch immer als technischen Fehler. Nur <code>/report</code> antwortet mit 409 oder 422, weil es ohne gültige Berechnung kein PDF gibt.</p>
 
-<h2 id="rechnen">8 Rechenregeln</h2>
+<h2 id="rechnen">9 Rechenregeln</h2>
 <p>Die Beträge stehen in <a href="../engine/rates/2027.toml">engine/rates/2027.toml</a>, die Regeln in <a href="../engine/app/calculation.py">engine/app/calculation.py</a>. Rechtsstand: § 9 Abs. 4a EStG und BMF-Schreiben vom 25.11.2020.</p>
 <div class="scroll"><table>
 <tr><th>Fall</th><th class="n">Pauschale</th></tr>
@@ -254,7 +366,54 @@ Abreise: 11.03.2027
 <li><strong>Dubletten</strong> erscheinen mit 0 € in der Liste und lösen keine Kürzung aus.</li>
 </ul>
 
-<h2 id="llm">9 Das LLM</h2>
+<h2 id="api">10 Die API der Engine</h2>
+<p>Die Engine ist ein gewöhnlicher HTTP-Dienst. n8n benutzt dieselben Endpunkte, die sich auch von Hand ausprobieren lassen.</p>
+<h3>Swagger UI</h3>
+<p>Unter <a href="http://localhost:8010/docs">http://localhost:8010/docs</a> steht eine interaktive Übersicht. Läuft die Engine auf einem Server, muss der SSH-Tunnel auch diesen Port weiterleiten:</p>
+<pre><code>ssh -L 5678:localhost:5678 -L 8010:localhost:8010 &lt;server&gt;</code></pre>
+<p>Die Seite pflegt niemand von Hand. FastAPI liest Pfade, Methoden und Antwortmodelle aus <a href="../engine/app/main.py">engine/app/main.py</a> und erzeugt daraus eine maschinenlesbare Beschreibung unter <code>/openapi.json</code>. Swagger UI stellt sie dar. Skripte und Stile dafür lädt der Browser von <code>cdn.jsdelivr.net</code>; ohne Internetzugang bleibt die Seite leer, die API selbst funktioniert trotzdem.</p>
+<h3>Die fünf Endpunkte</h3>
+<div class="scroll"><table>
+<tr><th>Endpunkt</th><th>Aufgabe</th><th>Aufrufender n8n-Knoten</th></tr>
+<tr><td><code>GET /health</code></td><td>meldet Bereitschaft und die Jahre mit hinterlegten Sätzen</td><td>keiner; Docker Compose fragt ihn für den <code>healthcheck</code> ab</td></tr>
+<tr><td><code>GET /schema/receipt</code></td><td>liefert das JSON-Schema für die Extraktion</td><td>Belegschema laden</td></tr>
+<tr><td><code>POST /validate</code></td><td>prüft eine Anfrage und nennt alle Gründe</td><td>Prüfen (/validate)</td></tr>
+<tr><td><code>POST /calculate</code></td><td>prüft erneut und berechnet den Betrag</td><td>Rechnen (/calculate)</td></tr>
+<tr><td><code>POST /report</code></td><td>prüft und rechnet erneut, gibt ein PDF zurück</td><td>Bericht (/report)</td></tr>
+</table></div>
+<h3>Wer ruft wen auf?</h3>
+<p>Alle Aufrufe gehen von n8n aus, jeweils per HTTP im internen Docker-Netz:</p>
+<div class="scroll"><table>
+<tr><th>Von</th><th>An</th><th>Adresse</th><th>Zweck</th></tr>
+<tr><td>n8n</td><td>Docling</td><td><code>http://docling:5001/v1/convert/file</code></td><td>Datei zu Text</td></tr>
+<tr><td>n8n</td><td>Ollama</td><td><code>http://ollama:11434/v1/chat/completions</code></td><td>Text zu JSON</td></tr>
+<tr><td>n8n</td><td>Engine</td><td><code>http://engine:8000/…</code></td><td>Schema, Prüfung, Berechnung, Bericht</td></tr>
+</table></div>
+<p><strong>Die Engine spricht nie selbst mit dem LLM.</strong> Sie liefert nur das Schema aus und bekommt später die fertige Extraktion als Teil der Anfrage. Ob diese von Ollama, einem anderen Modell oder von Hand stammt, sieht sie nicht und behandelt sie immer gleich misstrauisch. Deshalb lässt sie sich auch ohne Modell testen.</p>
+<h3>GET und POST</h3>
+<p><code>GET</code> holt etwas ab und schickt keine Daten mit. Beim Öffnen einer Adresse sendet der Browser immer <code>GET</code>, deshalb lassen sich <a href="http://localhost:8010/health">/health</a> und <a href="http://localhost:8010/schema/receipt">/schema/receipt</a> direkt aufrufen. <code>/calculate</code> antwortet in der Adresszeile dagegen mit 405 „Method Not Allowed“, denn es erwartet Reise und Belege im Body eines <code>POST</code>.</p>
+<p><code>POST</code> bedeutet oft „lege etwas an“. Hier nicht: <strong>Die Engine speichert nichts.</strong> Sie hat keinen Zugang zur Datenbank oder zur Dateiablage. <code>POST</code> dient nur dazu, eine große Anfrage mitzuschicken. Vorgänge, Belege und Berichte speichert n8n. Ausprobieren in Swagger erzeugt also keinen Vorgang und keine Dublette.</p>
+<h3>Eingabefelder in Swagger: tatsächlicher Stand</h3>
+<p>Geprüft am 31.12.2026 im Browser mit FastAPI 0.170.8 und Swagger UI 5:</p>
+<ul>
+<li>Alle drei <code>POST</code>-Endpunkte zeigen nach „Try it out“ ein Eingabefeld „Request body“. Eine eingefügte Anfrage kommt mit „Execute“ richtig an.</li>
+<li>Im Feld steht eine Vorlage mit allen Schlüsseln. Sie zeigt den Aufbau, ihre Werte sind aber nur Platzhalter wie <code>"string"</code>. Unverändert abgeschickt führt sie bei <code>/calculate</code> zu <code>rueckfrage</code> mit <code>ungueltige_daten</code>.</li>
+<li>Bei <code>/report</code> sind auch die Antwortcodes 409 und 422 aufgeführt.</li>
+<li>Das PDF von <code>/report</code> stellt Swagger als unlesbaren Text dar. Das ist eine Grenze von Swagger UI, die Datei selbst ist in Ordnung.</li>
+</ul>
+<div class="learn"><span class="label">Aus der Entwicklung: Verweise ins Leere</span><p>Weil die Engine den Body selbst liest (<a href="#eingaben">Kapitel 7</a>), kennt FastAPI dessen Modell nicht und braucht einen Nachtrag. Der erste Versuch schrieb das Schema direkt an den Endpunkt. Pydantic verweist darin mit <code>#/$defs/Trip</code> auf Teilmodelle, doch <code>#</code> meint den Anfang des gesamten Dokuments, und dort gab es kein <code>$defs</code>. Swagger meldete „Could not resolve reference“ und zeigte <code>"trip": "string"</code>. Jetzt trägt <code>_openapi</code> alle Modelle unter <code>components/schemas</code> ein, wo auch FastAPI seine ablegt. <a href="../engine/tests/test_openapi.py">test_openapi.py</a> prüft, dass jeder Verweis ein Ziel hat.</p></div>
+<h3>Übung: Eine Abrechnung in Swagger</h3>
+<ol>
+<li><a href="http://localhost:8010/docs">Swagger UI</a> öffnen, <code>POST /calculate</code> aufklappen und „Try it out“ wählen.</li>
+<li>Den Inhalt des Felds vollständig durch den Inhalt von <a href="../testdaten/anfragen/drei-tage.json">testdaten/anfragen/drei-tage.json</a> ersetzen und „Execute“ wählen.</li>
+<li>Noch einmal „Execute“ wählen. Ändert sich das Ergebnis, weil die Belege nun schon einmal eingereicht wurden?</li>
+<li><code>"country": "Deutschland"</code> durch <code>"country": "Frankreich"</code> ersetzen. Welcher Status und welcher HTTP-Code kommen zurück?</li>
+</ol>
+<details><summary>Lösung</summary><p>Schritt 2 ergibt <code>berechnet</code> mit <code>"total": "304.70"</code>. Schritt 3 liefert dasselbe: Die Engine merkt sich nichts. Eine Dublette erkennt die Datenbank, und n8n teilt sie der Engine im Feld <code>duplicate_of</code> mit. Schritt 4 ergibt <code>abgelehnt</code> mit dem Code <code>ausland</code>, <code>calculation</code> ist <code>null</code>. Der HTTP-Code bleibt 200, denn die Anfrage wurde erfolgreich bearbeitet. <code>/report</code> würde dieselbe Reise mit 409 zurückweisen.</p></details>
+<p>Schritt 2 ohne Browser, im Ordner <code>reisekosten/</code>:</p>
+<pre><code>curl -s localhost:8010/calculate -d @testdaten/anfragen/drei-tage.json | python3 -m json.tool</code></pre>
+
+<h2 id="llm">11 Das LLM</h2>
 <h3>Anbindung</h3>
 <p>n8n spricht die verbreitete Schnittstelle <code>/chat/completions</code>. Anbieter und Modell stehen in <code>.env</code>, der Workflow bleibt gleich. Vorgabe ist Ollama mit <code>qwen2.5:7b</code>.</p>
 <div class="scroll"><table>
@@ -284,7 +443,7 @@ Abreise: 11.03.2027
 </table></div>
 <p>Die wirksamen Schichten sind gewöhnlicher, testbarer Code. Vollständig ist die Abwehr nicht: Wer einen Beleg überzeugend fälscht, täuscht auch einen flüchtigen Menschen.</p>
 
-<h2 id="datenbank">10 Datenbank</h2>
+<h2 id="datenbank">12 Datenbank</h2>
 <p><a href="../db/init.sql">db/init.sql</a> legt zwei Tabellen und zwei Funktionen an. PostgreSQL führt die Datei nur beim ersten Start mit leerem Volume aus.</p>
 <div class="scroll"><table>
 <tr><th>Tabelle</th><th>Inhalt</th><th>Wichtige Spalten</th></tr>
@@ -298,17 +457,18 @@ Abreise: 11.03.2027
 <p>„Nachsehen, dann einfügen“ hat eine Lücke: Zwei gleichzeitige Vorgänge sehen beide nichts und gelten beide als Original. <code>register_receipt</code> nimmt deshalb vorher eine Sperre auf den Hash (<code>pg_advisory_xact_lock</code>). Der zweite wartet, bis der erste eingetragen ist.</p>
 <p>Als Original zählt jeder frühere Beleg, auch aus Vorgängen mit Rückfrage oder Ablehnung. Ausgenommen ist der Status <code>fehler</code>, sonst wäre ein zweiter Versuch nach einer Störung nie erstattungsfähig.</p>
 
-<h2 id="bericht">11 PDF-Bericht</h2>
+<h2 id="bericht">13 PDF-Bericht</h2>
 <p><code>/report</code> bekommt die Anfrage und nicht das Ergebnis. Es rechnet selbst neu, damit niemand ein PDF mit fremden Zahlen erzeugen kann. <a href="../engine/app/report.py">engine/app/report.py</a> setzt als Erstelldatum den Zeitpunkt des Vorgangs. Gleiche Eingabe ergibt so eine byte-gleiche Datei.</p>
 <p>Der Bericht enthält Reisedaten, Rechenweg je Tag, Belegliste mit Anfang des SHA-256, die Summen und die Version der Satzdatei. Texte aus Belegen werden von Steuerzeichen befreit und gekürzt.</p>
 
-<h2 id="tests">12 Tests</h2>
+<h2 id="tests">14 Tests</h2>
 <div class="scroll"><table>
 <tr><th>Ebene</th><th>Datei</th><th>Prüft</th></tr>
 <tr><td>Regeln</td><td><a href="../engine/tests/test_trip.py">test_trip.py</a>, <a href="../engine/tests/test_receipts.py">test_receipts.py</a></td><td>Pauschalen, Grenzwerte, Belege, Manipulation</td></tr>
 <tr><td>Eingaben</td><td><a href="../engine/tests/test_strictness.py">test_strictness.py</a></td><td>entfernt jeden Schlüssel einmal und ergänzt überall ein Zusatzfeld</td></tr>
 <tr><td>Bericht</td><td><a href="../engine/tests/test_report.py">test_report.py</a></td><td>Reproduzierbarkeit, Fremdtext</td></tr>
-<tr><td>Nahtstellen</td><td><a href="../engine/tests/test_workflow.py">test_workflow.py</a></td><td>Formularoptionen passen zur Engine, Fehlerausgänge vorhanden, keine Geheimnisse</td></tr>
+<tr><td>Nahtstellen</td><td><a href="../engine/tests/test_workflow.py">test_workflow.py</a></td><td>Formularoptionen passen zur Engine, Fehlerausgänge vorhanden, keine Geheimnisse oder Kontodaten</td></tr>
+<tr><td>API-Beschreibung</td><td><a href="../engine/tests/test_openapi.py">test_openapi.py</a></td><td>Swagger zeigt die echten Eingabemodelle, alle Verweise lösen sich auf</td></tr>
 <tr><td>Doku</td><td><a href="../engine/tests/test_docs.py">test_docs.py</a></td><td>Links, Codes und Knotennamen auf dieser Seite sind aktuell</td></tr>
 <tr><td>Gesamtablauf</td><td><a href="../scripts/e2e.py">scripts/e2e.py</a></td><td>13 Abläufe über das echte Formular</td></tr>
 </table></div>
@@ -320,7 +480,7 @@ uv venv &amp;&amp; uv pip install -r requirements-dev.txt
 python3 scripts/e2e.py</code></pre>
 <p>Kein Test ruft einen kostenpflichtigen Dienst auf. Die gespeicherten Antworten in <code>llm-muster/answers/</code> sind von Hand geschrieben. Sie zeigen, dass die Kette funktioniert, sagen aber nichts über die Lesequalität eines Modells.</p>
 
-<h2 id="betrieb">13 Betrieb</h2>
+<h2 id="betrieb">15 Betrieb</h2>
 <h3>Nachsehen, was passiert ist</h3>
 <pre><code># Übersicht der Vorgänge
 docker compose exec db psql -U reisekosten -c "SELECT id, status, total, error FROM cases ORDER BY id"
@@ -336,23 +496,24 @@ docker compose logs -f n8n engine</code></pre>
 <tr><td>Fehler „Keine gespeicherte Antwort“</td><td><code>.env</code> steht auf <code>llm-muster</code>. Für echte Belege die Ollama-Zeilen setzen und <code>docker compose up -d</code>.</td></tr>
 <tr><td>Musterbeleg ergibt beim zweiten Mal 0 €</td><td>Dublette, so gewollt. <code>scripts/e2e.py</code> hängt deshalb eine Zufallszeile an jede Datei.</td></tr>
 <tr><td>Vorgang bleibt auf <code>eingegangen</code></td><td>Das Modell arbeitet noch, oder n8n wurde mittendrin beendet. Protokoll ansehen, neu einreichen.</td></tr>
-<tr><td>Änderung in der n8n-Oberfläche ist weg</td><td>Jedes <code>docker compose up</code> spielt den Workflow aus dem Repo ein. Vorher exportieren, siehe README.</td></tr>
+<tr><td>Änderung in der n8n-Oberfläche ist weg</td><td>Jedes <code>docker compose up</code> spielt den Workflow aus dem Repo ein. Vorher sichern, siehe <a href="#n8n">Kapitel 5</a>.</td></tr>
 <tr><td>Neues Passwort in <code>.env</code> wirkt nicht</td><td>PostgreSQL übernimmt es nur beim ersten Start mit leerem Volume.</td></tr>
 </table></div>
 <h3>Aufräumen</h3>
 <p><code>docker compose down</code> beendet alles und behält die Daten. <code>docker compose down -v</code> löscht auch Datenbank, Belege und Modell unwiderruflich.</p>
 
-<h2 id="sicherheit">14 Sicherheit und Grenzen</h2>
+<h2 id="sicherheit">16 Sicherheit und Grenzen</h2>
 <ul>
 <li>Das Formular hat keine Anmeldung. Schutz ist allein die Bindung an <code>127.0.0.1</code>; von außen führt der Weg über einen SSH-Tunnel.</li>
 <li>Belege und Reisedaten sind personenbezogen. Mit dem lokalen Modell verlassen sie den Rechner nicht. Aufbewahrung und Löschung (GoBD, DSGVO) sind noch nicht geregelt.</li>
+<li>n8n bewahrt Ausführungen samt Belegen und Belegtext bis zu 14 Tage zusätzlich auf, siehe <a href="#n8n">Kapitel 5</a>.</li>
 <li>Jeder Betrag ist bis zur Freigabestufe ein Vorschlag.</li>
 <li>Ziel und Name auf einem Beleg werden nicht mit dem Formular verglichen.</li>
 <li>Die Lesequalität des lokalen Modells ist nur an fünf Musterbelegen geprüft.</li>
 <li>Nicht abgebildet sind Ausland, mehrere Reisen am selben Tag, Zuzahlungen zu Mahlzeiten und Übernachtungspauschalen. Die vollständige Liste steht in der <a href="../README.md">README</a>.</li>
 </ul>
 
-<h2 id="uebungen">15 Übungen</h2>
+<h2 id="uebungen">17 Übungen</h2>
 <p>Die Übungen 1 bis 4 brauchen nur die laufende Engine: <code>docker compose up -d --build engine</code>. Alle Befehle laufen im Ordner <code>reisekosten/</code>. Erst selbst überlegen, dann die Lösung aufklappen.</p>
 
 <h3>Übung 1: Die Acht-Stunden-Grenze</h3>
@@ -397,7 +558,7 @@ curl -s localhost:8010/health</code></pre>
 <p>Skizziere, was eine Übernachtungspauschale von 20 € für private Unterkunft bräuchte: Welche Angabe fehlt im Formular, wo steht der Satz, welche neuen Widersprüche entstehen?</p>
 <details><summary>Lösungsansatz</summary><p>Der Satz kommt als neuer Eintrag in die Satzdatei und in <code>YearRates</code>. Das Formular braucht die Art der Unterkunft, <code>Trip</code> ein entsprechendes Pflichtfeld. Neuer Widerspruch: Pauschale und Hotelbeleg für dieselbe Nacht. Gerechnet wird je Nacht in <code>calculation.py</code>, der Bericht bekommt eine Zeile. n8n reicht nur das neue Feld durch.</p></details>
 
-<h2 id="entscheidungen">16 Entscheidungen</h2>
+<h2 id="entscheidungen">18 Entscheidungen</h2>
 <div class="scroll"><table>
 <tr><th>Entscheidung</th><th>Grund</th><th>Preis</th></tr>
 <tr><td>Regeln in Python statt in n8n</td><td>testbar, versioniert, ohne Oberfläche lesbar</td><td>ein Dienst mehr</td></tr>
@@ -408,7 +569,7 @@ curl -s localhost:8010/health</code></pre>
 <tr><td>Engine ohne Datenbank</td><td>gleiche Anfrage, gleiches Ergebnis</td><td>n8n muss Dublettenangabe mitliefern</td></tr>
 </table></div>
 
-<h2 id="glossar">17 Glossar</h2>
+<h2 id="glossar">19 Glossar</h2>
 <div class="scroll"><table>
 <tr><th>Begriff</th><th>Bedeutung</th></tr>
 <tr><td>Extraktion</td><td>Übertragung von Angaben aus freiem Text in feste Felder</td></tr>

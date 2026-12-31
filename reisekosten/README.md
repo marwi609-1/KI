@@ -88,9 +88,10 @@ Eine Datei je Jahr in `engine/rates/`. Ein neues Jahr: `2027.toml` kopieren, Wer
 `n8n/workflow.json` ist maßgeblich und wird bei jedem `docker compose up` eingespielt; Änderungen in der Oberfläche gehen dabei verloren. Vorher sichern:
 
 ```sh
-docker compose exec n8n n8n export:workflow --id=reisekostenEingang --pretty --output=/tmp/w.json
-docker compose cp n8n:/tmp/w.json n8n/workflow.json   # Klammern [ ] um den Workflow sind in Ordnung
+python3 scripts/export_workflow.py
 ```
+
+Den Export von n8n nicht direkt einchecken: Er enthält Name und E-Mail-Adresse des n8n-Kontos. Das Skript lässt sie weg.
 
 Nach einer Änderung an der Datei: `docker compose up -d && docker compose restart n8n`.
 
