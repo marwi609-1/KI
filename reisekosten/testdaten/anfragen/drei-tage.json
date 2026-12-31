@@ -1,0 +1,79 @@
+{
+  "employer": "Muster GmbH",
+  "trip": {
+    "traveler": "Erika Beispiel",
+    "email": "erika@example.com",
+    "purpose": "Kundentermin",
+    "destination": "Hamburg",
+    "country": "Deutschland",
+    "start": {
+      "date": "2027-03-09",
+      "time": "08:00"
+    },
+    "end": {
+      "date": "2027-03-11",
+      "time": "17:00"
+    },
+    "overnight": true,
+    "meals": [
+      {
+        "date": "2027-03-09",
+        "provided": [
+          "Keine"
+        ]
+      },
+      {
+        "date": "2027-03-10",
+        "provided": [
+          "Frühstück"
+        ]
+      },
+      {
+        "date": "2027-03-11",
+        "provided": [
+          "Frühstück"
+        ]
+      }
+    ],
+    "transport": "Bahn",
+    "kilometers": null
+  },
+  "receipts": [
+    {
+      "id": 1,
+      "filename": "muster-hotel.pdf",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "duplicate_of": null,
+      "text": "| 2 Übernachtungen im Einzelzimmer | 156,00 € |\n| 2 x Frühstück | 24,00 € |\n| Gesamtbetrag inkl. MwSt. | 180,00 € |",
+      "extraction": {
+        "category": "lodging",
+        "issuer": "Hotel Beispielhof (fiktiv)",
+        "recipient": "Muster GmbH, z. Hd. Erika Beispiel",
+        "document_date": "2027-03-11",
+        "service_start": "2027-03-09",
+        "service_end": "2027-03-11",
+        "amount": "180.00",
+        "currency": "EUR",
+        "breakfast_included": true
+      }
+    },
+    {
+      "id": 2,
+      "filename": "muster-bahn.pdf",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+      "duplicate_of": null,
+      "text": "| Gesamtpreis | 79,90 € |",
+      "extraction": {
+        "category": "travel",
+        "issuer": "Beispielbahn AG (fiktiv)",
+        "recipient": "Muster GmbH, z. Hd. Erika Beispiel",
+        "document_date": "2027-02-22",
+        "service_start": "2027-03-09",
+        "service_end": "2027-03-11",
+        "amount": "79.90",
+        "currency": "EUR",
+        "breakfast_included": false
+      }
+    }
+  ]
+}

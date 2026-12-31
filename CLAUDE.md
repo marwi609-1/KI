@@ -22,6 +22,7 @@ Sammel-Repo mit unabhängigen Projekten, jedes in einem eigenen Ordner auf obers
 | `kampfarena/` | „Peer's Kampfarena“, 3D-Arena-Shooter (Ego-Sicht) für Tablets, JavaScript + Three.js ohne Build | `kampfarena/README.md` (Aufbau, Balance-Messung, Stufen) |
 | `blubberriff/` | Unterwasser-Jump'n'Run für Kinder, PWA, eine HTML-Datei | `blubberriff/README.md` (nach Änderungen `version.py` ausführen) |
 | `blechhausen/` | 3D-Autospiel: Stadt, Geld sammeln, Autos kaufen, JavaScript + Three.js ohne Build, PWA | `blechhausen/README.md` (nach Änderungen `version.py` ausführen) |
+| `reisekosten/` | Reisekostenabrechnung Inland, Python/FastAPI-Engine + n8n + Docling + PostgreSQL, Docker Compose | `reisekosten/README.md` (nur die Engine rechnet, keine Fachlogik in n8n) |
 
 Vor Arbeit in einem Projekt dessen `README.md` und, falls vorhanden, `CLAUDE.md`/`AGENTS.md`/`PROGRESS.md`/`PLAN.md` lesen. Regeln eines Projekts gelten nur in seinem Ordner.
 

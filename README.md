@@ -20,6 +20,7 @@ Sammel-Repo für Projekte, die mit Claude entstanden sind. Jedes Projekt liegt i
 | [`kampfarena/`](kampfarena/) | „Peer's Kampfarena“: 3D-Arena-Shooter aus der Ego-Sicht für Tablets gegen den Roboter KOBOLT, der nach jeder Niederlage ein Update bekommt, mit 16 Waffen, Aufgaben und Shop | JavaScript-Module, Three.js (liegt bei), ohne Build | `cd kampfarena && npm start`, siehe [`kampfarena/README.md`](kampfarena/README.md) |
 | [`blubberriff/`](blubberriff/) | Unterwasser-Jump'n'Run für Kinder: Eine Schildkröte sucht drei Babys im Riff, als PWA offline spielbar | HTML/CSS/JS, Canvas 2D, ohne Build | `cd blubberriff && python3 -m http.server 8000 --bind 127.0.0.1`, siehe [`blubberriff/README.md`](blubberriff/README.md) |
 | [`blechhausen/`](blechhausen/) | „Blechhausen“: 3D-Autospiel, frei durch eine Stadt fahren, Geld einsammeln und im Autohaus zwölf Autos kaufen, als PWA offline spielbar | JavaScript, Three.js (liegt bei), ohne Build | `blechhausen/index.html` im Browser öffnen |
+| [`reisekosten/`](reisekosten/) | Reisekostenabrechnung nach deutschem Recht, erste Stufe: Formular, Belege lesen, Regel-Engine, PDF-Bericht (Inlandsreisen 2027) | Python/FastAPI, n8n, Docling, PostgreSQL, Docker Compose | `cd reisekosten && docker compose up -d --build` (vorher `.env` anlegen), siehe [`reisekosten/README.md`](reisekosten/README.md) |
 
 ## Konventionen
 

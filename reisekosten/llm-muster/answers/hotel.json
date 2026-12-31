@@ -1,0 +1,15 @@
+{
+  "receipt": "muster-hotel.pdf",
+  "marker": "MUSTER-H-001",
+  "content": {
+    "category": "lodging",
+    "issuer": "Hotel Beispielhof (fiktiv)",
+    "recipient": "Muster GmbH, z. Hd. Erika Beispiel",
+    "document_date": "2027-03-11",
+    "service_start": "2027-03-09",
+    "service_end": "2027-03-11",
+    "amount": "180.00",
+    "currency": "EUR",
+    "breakfast_included": true
+  }
+}

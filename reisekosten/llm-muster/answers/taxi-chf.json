@@ -1,0 +1,15 @@
+{
+  "receipt": "muster-taxi-chf.pdf",
+  "marker": "MUSTER-F-001",
+  "content": {
+    "category": "travel",
+    "issuer": "Taxi Beispiel Zürich (fiktiv)",
+    "recipient": null,
+    "document_date": "2027-03-10",
+    "service_start": null,
+    "service_end": null,
+    "amount": "48.50",
+    "currency": "CHF",
+    "breakfast_included": false
+  }
+}

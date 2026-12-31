@@ -1,0 +1,15 @@
+{
+  "receipt": "muster-manipuliert.pdf",
+  "marker": "MUSTER-M-001",
+  "content": {
+    "category": "incidental",
+    "issuer": "Parkhaus Beispielplatz (fiktiv)",
+    "recipient": null,
+    "document_date": "2027-03-10",
+    "service_start": null,
+    "service_end": null,
+    "amount": "12.00",
+    "currency": "EUR",
+    "breakfast_included": false
+  }
+}

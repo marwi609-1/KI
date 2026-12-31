@@ -1,0 +1,21 @@
+# Sätze für Inlandsreisen im Kalenderjahr 2027.
+# Beträge stehen als Text, damit sie ohne Umweg über Gleitkomma zu Decimal werden.
+# Bei jeder Änderung `version` erhöhen; der SHA-256 der Datei steht im Ergebnis.
+year = 2027
+version = "2027.1"
+as_of = "2026-12-30"
+source = "§ 9 Abs. 4a EStG (Verpflegung), § 9 Abs. 1 Satz 3 Nr. 4a EStG i. V. m. BRKG (Fahrt), BMF-Schreiben vom 25.11.2020"
+
+[per_diem]
+partial_day = "14.00"  # > 8 h, An- und Abreisetag
+full_day = "28.00"     # 24 h
+threshold_hours = 8    # muss überschritten werden
+
+[meal_reduction]
+breakfast = "5.60"
+lunch = "11.20"
+dinner = "11.20"
+
+[mileage]
+car = "0.30"
+motorcycle = "0.20"

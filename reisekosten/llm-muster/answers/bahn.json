@@ -1,0 +1,15 @@
+{
+  "receipt": "muster-bahn.pdf",
+  "marker": "MUSTER-B-001",
+  "content": {
+    "category": "travel",
+    "issuer": "Beispielbahn AG (fiktiv)",
+    "recipient": "Muster GmbH, z. Hd. Erika Beispiel",
+    "document_date": "2027-02-22",
+    "service_start": "2027-03-09",
+    "service_end": "2027-03-11",
+    "amount": "79.90",
+    "currency": "EUR",
+    "breakfast_included": false
+  }
+}

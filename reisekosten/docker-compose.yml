@@ -1,0 +1,136 @@
+name: reisekosten
+
+services:
+  db:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?siehe .env.example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?siehe .env.example}
+      POSTGRES_DB: ${POSTGRES_DB:?siehe .env.example}
+    volumes:
+      - db_data:/var/lib/postgresql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Über TCP, denn während init.sql läuft, lauscht der Server nur auf dem Socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      retries: 40
+
+  engine:
+    build: ./engine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8010:8000"   # /docs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 20
+
+  docling:
+    image: quay.io/docling-project/docling-serve-cpu:v1.43.0
+    restart: unless-stopped
+    environment:
+      DOCLING_SERVE_MAX_SYNC_WAIT: "600"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5001/health')"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+
+  llm-muster:
+    image: python:3.13-slim
+    restart: unless-stopped
+    user: nobody
+    command: ["python", "-u", "/srv/server.py"]
+    volumes:
+      - ./llm-muster:/srv:ro
+
+  # Lokales LLM, nur mit COMPOSE_PROFILES=lokal in .env.
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: [lokal]
+    restart: unless-stopped
+    environment:
+      # Die Vorgabe von 4096 Token würde lange Belege stillschweigend kürzen.
+      OLLAMA_CONTEXT_LENGTH: "8192"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      retries: 40
+
+  # Lädt das Modell beim ersten Start (qwen2.5:7b: 4,7 GB), danach ohne Internet.
+  ollama-modell:
+    image: ollama/ollama:0.40.26
+    profiles: [lokal]
+    entrypoint: ["sh", "-c", 'ollama show "$$LLM_MODEL" > /dev/null 2>&1 || ollama pull "$$LLM_MODEL"']
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      LLM_MODEL: ${LLM_MODEL}
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  n8n-import:
+    image: n8nio/n8n:3.7.8
+    user: root
+    entrypoint: ["sh", "/import/import.sh"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      # n8n legt seinen rotierbaren Schlüssel erst beim Serverstart an. Der Import vor dem
+      # ersten Start verschlüsselt deshalb mit dem Instanzschlüssel, den n8n auch lesen kann.
+      N8N_ENV_FEAT_ENCRYPTION_KEY_ROTATION: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - ./n8n:/import:ro
+      - n8n_data:/home/node/.n8n
+      - files:/home/node/.n8n-files
+
+  n8n:
+    image: n8nio/n8n:3.7.8
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      # Knoten dürfen Umgebungsvariablen lesen. Deshalb stehen hier keine Geheimnisse:
+      # DB-Passwort und LLM-Schlüssel kennt nur n8n-import, n8n hält sie verschlüsselt.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      ARBEITGEBER_NAME: ${ARBEITGEBER_NAME:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:?siehe .env.example}
+      LLM_MODEL: ${LLM_MODEL:?siehe .env.example}
+      LLM_PARAMETER: ${LLM_PARAMETER:-}
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_LISTEN_ADDRESS: 0.0.0.0   # Vorgabe "::" scheitert auf Hosts ohne IPv6
+      GENERIC_TIMEZONE: Europe/Berlin
+      TZ: Europe/Berlin
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - files:/home/node/.n8n-files
+    depends_on:
+      n8n-import:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      engine:
+        condition: service_healthy
+      docling:
+        condition: service_healthy
+      llm-muster:
+        condition: service_started
+      ollama-modell:
+        condition: service_completed_successfully
+        required: false
+
+volumes:
+  db_data:
+  n8n_data:
+  files:
+  ollama_data:
